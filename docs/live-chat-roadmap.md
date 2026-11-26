@@ -64,6 +64,27 @@ Last updated: 2026-11-26.
 - **Fix:** 🔊 in the brief played only after closing it (the hold now applies only to the character's lines).
 - **Released in 0.16.2:** everything above. **After 0.16.2 (not released):** numbers in words with digits in brackets in everything the learner reads; ❓ sheet lines between questions and the keyboard fix; review «Что повторять: Всё / Слова / Фразы» with phrases ≤ 40 % of a batch ([review.md](review.md)), so lines saved from the chat don't crowd out words.
 
+## Plan agreed on 2026-11-27: deeper scenes, scene history, topics for you, story chains
+The user's feedback: dialogues end too fast (few questions); repeating a topic gives almost the same dialogue; there is no view of which topics were already practised; the built-in list is static. Cost is not a concern (Claude subscription), so model calls are fine where they add value.
+
+**Stage 1 — deeper scenes and scene history (Mac + phone):** ✅ done 2026-11-27 (not released). Verified end-to-end with Claude: the first café scene had follow-ups and a complication (no card payment) and did not let the learner leave before paying; the second one got the history and opened with «¡Otra vez aquí, qué bien!».
+- Topics carry their id to the Mac (`clean_topic` keeps it; a custom topic gets `custom-<hash of its text>`).
+- `chats` table in `learner.db`: one row per conversation (topic id, title, level, start, learner turns, goals done). The profile call after a conversation also writes a 2–3 sentence summary of what happened (facts the character may remember).
+- Prompt «SCENE HISTORY» on a repeated topic: the last sessions' summaries and mistakes. Make it different: a new situation inside the same scene, build on what happened, and go one step harder each time (a complication, then two, more open questions, fewer either/or offers).
+- Longer scenes for all topics: follow-up questions after each goal, one realistic complication mid-scene, at least N learner turns before wrapping up (by level, more on repeats), never end with goals open.
+- `POST /chat/stats` → per topic: times, last date, best goals. The setup screen shows «✓ 3 раза · вчера» on each topic (cached in Prefs for offline).
+
+**Stage 2 — «Для вас» and «Тема дня»:**
+- `learner.theme_gaps`: per vocab theme, frequent unknown words + forgotten words (frequency-weighted).
+- `POST /chat/suggest`: one model call with the gaps, the profile focus, recent topics, «Обо мне», the season and the Spain calendar → 4 topics in the `ChatTopic` format + 6–10 target words + «зачем» in Russian.
+- A topic's target words become the conversation's «new» words (brief tags, character introduces them).
+- The phone keeps them in «Для вас» (swipe away, ✓ when done; «Предложить ещё»). «Тема дня» on Home: one suggestion per day.
+
+**Stage 3 — story chains (a game):**
+- A chain = 5–8 linked episodes in one storyline (moving into a flat → contract → internet → the neighbour → empadronamiento), generated from the learner's gaps and life.
+- Episodes unlock one by one (goals done in the previous one); characters and facts carry over (the previous episodes' summaries go into the prompt).
+- Chain progress lives on the Mac; the phone shows the chain as a path with the current episode.
+
 ## Backlog (candidates, in a suggested order)
 1. ~~**Save words and sentences from the chat to review (asked by the user 2026-11-26, top priority).**~~ Done, see above. Today nothing in the chat can be saved except «Итог» → «Фразы в повторение» (all fixes at once).
    - **Words:** the unknown words of a partner bubble (shown on tap, `ChatMsg.words`), the brief words, and the 💡 words get a «＋ учить» action. Save through `UserData.saveWord` with a card built like `WordCards.fromGlossary`: dictionary translation from `Lexicon` if known, else the chat `ru`; the chat line (`reply` + `ru`) as the example. On a word already saved, add the example (`SaveResult.EXAMPLE_ADDED` toast, as in the reader).

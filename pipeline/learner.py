@@ -216,6 +216,10 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
         CREATE INDEX IF NOT EXISTS turns_chat ON turns(chat);
         -- ❓ questions during a chat («how do I say…», a tapped word) and the answers
         CREATE TABLE IF NOT EXISTS asks(chat TEXT, at INT, kind TEXT, q TEXT, answer TEXT);
+        -- one row per conversation: which topic, how far it went; summary = what happened (from the profile call)
+        CREATE TABLE IF NOT EXISTS chats(chat TEXT PRIMARY KEY, topic_id TEXT, title TEXT, level TEXT, started INT,
+            updated INT, turns INT, goals TEXT, goals_total INT, summary TEXT);
+        CREATE INDEX IF NOT EXISTS chats_topic ON chats(topic_id);
         -- the learner profile Claude keeps after each conversation (typical mistakes, what works, what to push)
         CREATE TABLE IF NOT EXISTS profile(id INT PRIMARY KEY CHECK(id = 1), json TEXT, updated INT, chats INT);
     """)
@@ -366,19 +370,21 @@ def prompt_block(b: dict | None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def chat_context(level: str, themes: list[str], record: bool = False) -> tuple[str, dict[str, str]]:
-    """For a new conversation: the prompt sections (learner's words + profile) and word → "review" | "new"
-    (tags for the pre-chat brief). Never fails the chat: a broken mirror means no section."""
+def chat_context(level: str, themes: list[str], record: bool = False, topic_id: str = "",
+                 chat: str = "") -> tuple[str, dict[str, str]]:
+    """For a new conversation: the prompt sections (learner's words + profile + this scene's history) and
+    word → "review" | "new" (tags for the pre-chat brief). Never fails the chat: a broken mirror means no section."""
     try:
         b = brief(level, themes, record=record)
         prof = load_profile()
+        scene = scene_block(topic_id, level, exclude=chat)
     except Exception as err:  # noqa: BLE001
         log(f"⚠️  прогресс ученика: {err}")
         return "", {}
     tags = {}
     if b:
         tags = {w["es"].lower(): "new" for w in b["new"]} | {w["es"].lower(): "review" for w in b["review"]}
-    return prompt_block(b) + profile_block(prof), tags
+    return prompt_block(b) + profile_block(prof) + scene, tags
 
 
 # ------------------------------------------------------------------ conversation journal and learner profile
@@ -401,8 +407,10 @@ PROFILE_SCHEMA = {
         "focus": {"type": "array", "maxItems": 4, "items": {"type": "string"},
                   "description": "what the next conversations should push (structures, frequent verbs/words), English"},
         "note_ru": {"type": "string", "description": "1–2 sentences to the learner in Russian about their progress"},
+        "session": {"type": "string", "description": "2–3 sentences in English about THIS conversation: the situation, "
+                    "names, facts and choices the character could remember next time, and how well the learner coped"},
     },
-    "required": ["mistakes", "can_do", "focus", "note_ru"],
+    "required": ["mistakes", "can_do", "focus", "note_ru", "session"],
     "additionalProperties": False,
 }
 PROFILE_SYSTEM = """You keep a short profile of a Russian-speaking learner of Spanish (Spain) for their conversation \
@@ -417,6 +425,19 @@ and the most frequent verbs/words they avoid or lack.
 Be concrete and short. Real examples from the learner's own lines."""
 
 
+def record_chat_start(chat: str, topic: dict, level: str, path: Path | None = None) -> None:
+    """A conversation starts (kept on a restart of the same chat after a Mac restart)."""
+    now = int(time.time())
+    db = connect(path)
+    try:
+        with db:
+            db.execute("INSERT OR IGNORE INTO chats VALUES (?,?,?,?,?,?,0,'[]',?,'')",
+                       (chat, topic.get("id") or "", (topic.get("title") or topic.get("scene") or "")[:120], level,
+                        now, now, len(topic.get("goals") or [])))
+    finally:
+        db.close()
+
+
 def record_turn(chat: str, topic: str, level: str, said: str, out: dict, path: Path | None = None) -> None:
     """One learner turn of «Живой разговор» → the journal (the opening [START] turn is not the learner's)."""
     if said.startswith("[START]"):
@@ -425,6 +446,8 @@ def record_turn(chat: str, topic: str, level: str, said: str, out: dict, path: P
     db = connect(path)
     try:
         with db:
+            db.execute("UPDATE chats SET turns = turns + 1, goals = ?, updated = ? WHERE chat = ?",
+                       (json.dumps(out.get("goals_done") or []), int(time.time()), chat))
             db.execute("INSERT INTO turns VALUES (?,?,?,?,?,?,?,?,?)",
                        (chat, out["turn"], int(time.time()), topic[:120], level, said[:1000], out["reply"][:1000],
                         fix.get("es", "")[:300], fix.get("ru", "")[:300]))
@@ -442,6 +465,79 @@ def record_ask(chat: str, kind: str, q: str, answer: dict, path: Path | None = N
                        (chat, int(time.time()), kind, q[:500], json.dumps(answer, ensure_ascii=False)))
             db.execute("DELETE FROM asks WHERE rowid IN (SELECT rowid FROM asks ORDER BY rowid DESC LIMIT -1 OFFSET ?)",
                        (KEEP_TURNS,))
+    finally:
+        db.close()
+
+
+# ------------------------------------------------------------------ scene history (a topic done before)
+
+MIN_TURNS = {"A0": 6, "A1": 8, "A2": 10, "B1": 12}  # same as chat.MIN_TURNS
+HISTORY_N = 3
+
+
+def _ago(ts: int) -> str:
+    days = (int(time.time()) - ts) // 86400
+    return "today" if days < 1 else "yesterday" if days < 2 else f"{days} days ago"
+
+
+def topic_history(topic_id: str, exclude: str = "", path: Path | None = None) -> tuple[int, list[dict]]:
+    """How many times the topic was practised (with at least one learner turn) and the last sessions, newest first:
+    when, summary (or the learner's own lines if there is none yet) and their fixes."""
+    if not topic_id:
+        return 0, []
+    path = path or DB_FILE
+    if not path.exists():
+        return 0, []
+    db = connect(path)
+    try:
+        rows = db.execute("SELECT chat, started, turns, goals, goals_total, summary FROM chats WHERE topic_id = ? "
+                          "AND chat != ? AND turns > 0 ORDER BY started DESC", (topic_id, exclude)).fetchall()
+        out = []
+        for chat, started, turns, goals, total, summary in rows[:HISTORY_N]:
+            t = db.execute("SELECT said, fix_es FROM turns WHERE chat = ? ORDER BY rowid", (chat,)).fetchall()
+            out.append({"ago": _ago(started), "turns": turns, "goals": len(json.loads(goals or "[]")), "total": total,
+                        "summary": summary or "The learner said: " + " / ".join(s for s, _ in t[:8]),
+                        "fixes": [f"{s} → {f}" for s, f in t if f][:4]})
+        return len(rows), out
+    finally:
+        db.close()
+
+
+def scene_block(topic_id: str, level: str, exclude: str = "") -> str:
+    """The «SCENE HISTORY» prompt section for a topic done before: vary the situation, build on it, one step harder."""
+    n, hist = topic_history(topic_id, exclude)
+    if not n:
+        return ""
+    step = ("add one realistic complication" if n == 1 else
+            "add two complications and ask more open questions (why, how, what happened)" if n == 2 else
+            "add two or three complications, ask open questions, offer either/or choices only if they are stuck, "
+            "and speak at a natural pace for their level")
+    lines = ["", f"SCENE HISTORY — the learner has practised this scene {n} time(s) before:"]
+    for h in hist:
+        lines.append(f"- {h['ago']}, {h['turns']} turns, goals {h['goals']}/{h['total']}: {h['summary']}"
+                     + (f" Their fixes then: {'; '.join(h['fixes'])}." if h["fixes"] else ""))
+    lines.append("Make this session DIFFERENT: a new situation inside the same scene (another item, problem, person or "
+                 "mood); you may remember them and what happened before. Make it one step harder than last time: "
+                 f"{step}. Aim for at least {MIN_TURNS.get(level, 8) + 2 * min(n, 3)} learner turns this time.")
+    return "\n".join(lines) + "\n"
+
+
+def topic_stats(path: Path | None = None) -> dict[str, dict]:
+    """Per topic id: how many times practised, when last, the best goals reached (for the topic list on the phone)."""
+    path = path or DB_FILE
+    if not path.exists():
+        return {}
+    db = connect(path)
+    try:
+        out: dict[str, dict] = {}
+        for tid, started, turns, goals, total in db.execute(
+                "SELECT topic_id, started, turns, goals, goals_total FROM chats WHERE turns > 0 AND topic_id != ''"):
+            s = out.setdefault(tid, {"count": 0, "last": 0, "best": 0, "goals": total, "turns": 0})
+            s["count"] += 1
+            s["last"] = max(s["last"], started * 1000)
+            s["best"] = max(s["best"], len(json.loads(goals or "[]")))
+            s["turns"] += turns
+        return out
     finally:
         db.close()
 
@@ -528,6 +624,7 @@ def update_profile(chat: str, backend, model: str, effort: str, path: Path | Non
         with db:
             db.execute("INSERT OR REPLACE INTO profile VALUES (1, ?, ?, ?)",
                        (json.dumps(prof, ensure_ascii=False), int(time.time()), (prev or {}).get("chats", 0) + 1))
+            db.execute("UPDATE chats SET summary = ? WHERE chat = ?", (str(out.get("session") or "")[:1000], chat))
     finally:
         db.close()
     return prof

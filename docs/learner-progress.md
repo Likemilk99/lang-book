@@ -38,6 +38,7 @@ The phone mirrors its learning progress to the home server, so «Живой ра
 
 ## Conversation journal and learner profile (Mac only, no app change)
 - **Journal** (`turns` table): every learner turn of «Живой разговор» — what they said, the character's reply, the fix — written by `server.py` after each turn (`learner.record_turn`; the `[START]` turn is not the learner's). Rows are appended (turn numbers restart after a Mac restart). The last 5000 are kept.
+- **Conversations** (`chats` table): one row per conversation — topic id, title, level, start, learner turns, goals done, and a 2–3 sentence summary of what happened (the profile call's `session` field). It feeds «SCENE HISTORY» on a repeated topic (`scene_block`: the last 3 sessions, a new situation, one step harder) and the topic stats on the phone (`topic_stats`).
 - **Questions** (`asks` table): every ❓ question during a chat (how to say something, a tapped word) and the answer. The profile update gets the conversation's questions as gaps: what the learner wanted to say but could not.
 - **Profile** (`profile` table, one row): updated by one model call when a conversation is over (`POST /chat/<id>/end`, or the janitor forgetting it after 3 h) and had at least 2 learner turns (`Hub.profile_update` → `learner.update_profile`).
   - Input: the previous profile, this conversation with its fixes, and the last 40 fixes of earlier conversations.

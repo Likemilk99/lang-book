@@ -95,6 +95,7 @@ import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
+import app.lectura.model.TopicStat
 import app.lectura.model.VocabEntry
 import app.lectura.model.WordInfo
 import app.lectura.model.customChatTopic
@@ -139,6 +140,24 @@ fun LiveChatScreen(onBack: () -> Unit) {
 
 // -------------------------------------------------------------------- выбор темы
 
+/** «✓ 3 раза · вчера · цели 3/3»: a repeated topic is a new situation and one step harder (the Mac remembers). */
+internal fun topicStatText(s: TopicStat, now: Long = System.currentTimeMillis()): String {
+    val times = when {
+        s.count % 10 == 1 && s.count % 100 != 11 -> "раз"
+        s.count % 10 in 2..4 && s.count % 100 !in 12..14 -> "раза"
+        else -> "раз"
+    }
+    val days = ((now - s.last) / 86_400_000L).toInt()
+    val ago = when {
+        s.last <= 0 -> ""
+        days < 1 -> "сегодня"
+        days < 2 -> "вчера"
+        else -> "$days дн. назад"
+    }
+    return listOfNotNull("✓ ${s.count} $times", ago.ifBlank { null }, if (s.goals > 0) "цели ${s.best}/${s.goals}" else null)
+        .joinToString(" · ")
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ChatSetup(onBack: () -> Unit) {
@@ -148,6 +167,8 @@ private fun ChatSetup(onBack: () -> Unit) {
     var custom by rememberSaveable { mutableStateOf(app.prefs.chatCustomTopic) }
     val online = mac.status == MacLink.Status.IDLE || mac.status == MacLink.Status.BUSY
     val ready = online && mac.chat
+    val stats by app.chat.stats.collectAsStateWithLifecycle()
+    LaunchedEffect(ready) { if (ready) app.chat.refreshStats() }
 
     fun start(topic: ChatTopic) {
         app.prefs.chatLevel = level
@@ -206,6 +227,13 @@ private fun ChatSetup(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        stats[t.id]?.let { s ->
+                            Text(
+                                topicStatText(s),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }

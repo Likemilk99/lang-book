@@ -14,6 +14,8 @@ import app.lectura.model.ChatReply
 import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
 import app.lectura.model.Phrase
+import app.lectura.model.TopicStat
+import app.lectura.model.TopicStats
 import app.lectura.playback.ClipPlayer
 import app.lectura.speech.SpeechTts
 import kotlinx.coroutines.CancellationException
@@ -127,6 +129,20 @@ class LiveChat(
     /** Предложения текущего хода по номеру — для голоса телефона и запасного чтения. */
     private val sentences = HashMap<Int, String>()
     private var nextKey = 0
+    private val _stats = MutableStateFlow(
+        runCatching { json.decodeFromString<TopicStats>(prefs.chatStats).topics }.getOrDefault(emptyMap()),
+    )
+    /** Per topic id: how it went (the Mac keeps the history; the last answer is cached for when it is away). */
+    val stats: StateFlow<Map<String, TopicStat>> = _stats.asStateFlow()
+
+    /** Ask the Mac how the topics went (the topic list shows «✓ 3 раза · вчера»). */
+    suspend fun refreshStats() {
+        val r = mac.postJson("/chat/stats", "{}")?.takeIf { it.code == 200 } ?: return
+        val s = runCatching { json.decodeFromString<TopicStats>(r.body) }.getOrNull() ?: return
+        _stats.value = s.topics
+        prefs.chatStats = r.body
+    }
+
     /** The opening line waits until the learner closes «Перед разговором». */
     private val held = MutableStateFlow(false)
 

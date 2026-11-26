@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import errno
+import hashlib
 import hmac
 import json
 import os
@@ -211,6 +212,11 @@ def clean_topic(t: object) -> dict | None:
            "gender": t.get("gender") if t.get("gender") in ("m", "f") else "f", "usted": bool(t.get("usted")),
            "goals": goals[:8],
            "vocab": [v for v in t.get("vocab") or [] if isinstance(v, str) and re.fullmatch(r"[a-z-]{1,40}", v)][:8]}
+    # The topic id keys the scene history; every custom topic («Своя тема», id "custom") gets its own by its text.
+    tid = _s(t.get("id"), 40)
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", tid) or tid == "custom":
+        tid = "custom-" + hashlib.sha1((out["title"] + "|" + out["scene"]).encode()).hexdigest()[:8]
+    out["id"] = tid
     return out if out["title"] or out["scene"] else None
 
 
@@ -613,7 +619,8 @@ def make_app(hub: Hub, code: str):
             await old.close()
         import learner
 
-        words, tags = await asyncio.to_thread(learner.chat_context, level, topic["vocab"], True)
+        await asyncio.to_thread(learner.record_chat_start, cid, topic, level)
+        words, tags = await asyncio.to_thread(learner.chat_context, level, topic["vocab"], True, topic["id"], cid)
         chat = make_session(hub.backend, cid, level, topic, clean_about(body.get("about")), hub.chat_model,
                             hub.chat_effort, words)
         chat.learner_words = tags
@@ -634,6 +641,12 @@ def make_app(hub: Hub, code: str):
         if not text:
             return web.json_response({"error": "text"}, status=400)
         return await chat_turn(chat, text, body)
+
+    async def chat_stats(request):
+        """Per topic id: times practised, last time (ms), best goals — for the topic list on the phone."""
+        import learner
+
+        return web.json_response({"topics": await asyncio.to_thread(learner.topic_stats)})
 
     async def chat_ask(request):
         """❓ during the chat: «how do I say…» (kind how) or a tapped word (kind word), with the dialogue as context.
@@ -683,7 +696,7 @@ def make_app(hub: Hub, code: str):
     app.add_routes([web.get("/ws", ws_handler), web.post("/sync", sync), web.post("/progress", progress),
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
-                    web.post("/chat/{cid}/ask", chat_ask),
+                    web.post("/chat/{cid}/ask", chat_ask), web.post("/chat/stats", chat_stats),
                     web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio)])
     return app
 

@@ -85,6 +85,11 @@ Spanish, and put the Spanish way to say what they meant in meta.fix.
 - If the learner goes off-topic, react briefly like a real person and come back to the scene.
 - If the learner is stuck («no sé», «?», silence), rephrase your last question more simply or offer \
 two options to choose from.
+- Make it a real conversation, not a checklist: after each goal ask a natural follow-up (details, preferences, \
+reasons, a bit of small talk), and around the middle add one realistic complication the learner has to handle \
+(something is sold out, a wrong time or price, a misunderstanding, an extra question).
+- Keep the scene going for at least {min_turns} learner turns and never close it while goals remain; only then wrap \
+up with a goodbye and "end": true.
 
 OUTPUT FORMAT — exactly this, nothing before or after:
 <reply>your Spanish line(s)</reply>
@@ -130,6 +135,10 @@ def load_lemmas(level: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+# Minimum learner turns of a scene (a repeated scene asks for more in its SCENE HISTORY section, learner.scene_block).
+MIN_TURNS = {"A0": 6, "A1": 8, "A2": 10, "B1": 12}
+
+
 def build_system(level: str, topic: dict, about: list[dict], learner: str = "") -> str:
     """learner: the LEARNER'S WORDS section from learner.chat_block (their progress mirrored on the Mac)."""
     level = level if level in LEVEL_RULES else "A1"
@@ -160,6 +169,7 @@ def build_system(level: str, topic: dict, about: list[dict], learner: str = "") 
         facts=facts_txt,
         learner=learner,
         vocab_rule=vocab_rule,
+        min_turns=MIN_TURNS.get(level, 8),
     )
 
 

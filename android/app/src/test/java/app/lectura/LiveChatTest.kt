@@ -8,9 +8,12 @@ import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatVoice
+import app.lectura.model.TopicStat
+import app.lectura.model.TopicStats
 import app.lectura.model.VocabList
 import app.lectura.model.dropNumberGloss
 import app.lectura.ui.nextHintLevel
+import app.lectura.ui.topicStatText
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -98,6 +101,17 @@ class LiveChatTest {
         assertEquals("un euro con ochenta", dropNumberGloss("un euro con ochenta (1,80 €)"))
         // brackets without digits are not a number gloss
         assertEquals("tomar (medicina)", dropNumberGloss("tomar (medicina)"))
+    }
+
+    @Test
+    fun topicStatLine() {
+        val day = 86_400_000L
+        val now = 100 * day
+        assertEquals("✓ 3 раза · вчера · цели 2/3", topicStatText(TopicStat(3, now - day - 1000, 2, 3), now))
+        assertEquals("✓ 1 раз · сегодня", topicStatText(TopicStat(1, now - 1000, 0, 0), now))
+        assertEquals("✓ 11 раз · 5 дн. назад", topicStatText(TopicStat(11, now - 5 * day, 0, 0), now))
+        val stats = json.decodeFromString<TopicStats>("""{"topics":{"doctor":{"count":2,"last":5,"best":3,"goals":3,"turns":17}}}""")
+        assertEquals(17, stats.topics["doctor"]?.turns)
     }
 
     @Test

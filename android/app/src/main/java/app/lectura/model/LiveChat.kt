@@ -55,6 +55,13 @@ private val NUMBER_GLOSS = Regex("""\s*\((?=[^)]*\d)[\d\s.,:/%€$+-]*\)""")
 
 fun dropNumberGloss(s: String): String = s.replace(NUMBER_GLOSS, "")
 
+/** How a topic went so far (POST /chat/stats on the Mac): times practised, last time (ms), best goals reached. */
+@Serializable
+data class TopicStat(val count: Int = 0, val last: Long = 0, val best: Int = 0, val goals: Int = 0, val turns: Int = 0)
+
+@Serializable
+data class TopicStats(val topics: Map<String, TopicStat> = emptyMap())
+
 /** An unknown word of a partner's reply: dictionary form, its form in the reply, dictionary translation. */
 @Serializable
 data class ChatWord(val es: String, val ru: String = "", val form: String = "")
