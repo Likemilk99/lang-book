@@ -7,10 +7,38 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionBatchTest {
-    private fun w(id: Long, reviewed: Boolean, due: Long = id) = SavedWord(
+    private fun w(id: Long, reviewed: Boolean, due: Long = id, phrase: Boolean = false) = SavedWord(
         id = id, key = "w$id", word = "w$id", lemma = "w$id", ru = "", grammar = "", sentence = "", sentenceRu = "",
         bookId = "", createdAt = id, due = due, reps = if (reviewed) 1 else 0, stage = if (reviewed) 1 else 0,
+        kind = if (phrase) SavedWord.KIND_PHRASE else SavedWord.KIND_WORD,
     )
+
+    @Test
+    fun phrasesDoNotCrowdOutWords() {
+        val words = (1L..30L).map { w(it, reviewed = it <= 20) }
+        val phrases = (101L..160L).map { w(it, reviewed = it <= 130, phrase = true) }
+        val b = SessionBatch.pick((words + phrases).shuffled())
+        assertEquals(20, b.size)
+        assertEquals(SessionBatch.MAX_PHRASES, b.count { it.isPhrase })
+        // the «at least 5 new» floor is shared between words and phrases, not doubled
+        assertEquals(SessionBatch.MIN_NEW, b.count { SessionBatch.isNew(it) })
+    }
+
+    @Test
+    fun phrasesFillTheBatchWhenFewWords() {
+        val b = SessionBatch.pick((1L..3L).map { w(it, reviewed = true) } + (101L..150L).map { w(it, reviewed = true, phrase = true) })
+        assertEquals(20, b.size)
+        assertEquals(3, b.count { !it.isPhrase })
+        // only phrases (the «Фразы» choice): no cap
+        assertEquals(20, SessionBatch.pick((101L..150L).map { w(it, reviewed = true, phrase = true) }).size)
+    }
+
+    @Test
+    fun smallBatchesDoNotBreak() {
+        val few = (1L..2L).map { w(it, reviewed = true) } + (101L..140L).map { w(it, reviewed = false, phrase = true) }
+        assertEquals(20, SessionBatch.pick(few).size)
+        assertEquals(1, SessionBatch.pick(listOf(w(1, reviewed = false))).size)
+    }
 
     @Test
     fun atMostTwentyAndOldestNewFirst() {

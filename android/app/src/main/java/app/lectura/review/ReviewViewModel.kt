@@ -60,6 +60,7 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
 
     // Настройки
     var mode by mutableStateOf(ReviewMode.of(app.prefs.reviewMode))
+    var items by mutableStateOf(ReviewItems.of(app.prefs.reviewItems))
     var direction by mutableStateOf(Direction.of(app.prefs.reviewDirection))
     var autoWord by mutableStateOf(app.prefs.reviewAutoWord)
     var autoExample by mutableStateOf(app.prefs.reviewAutoExample)
@@ -144,7 +145,10 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
     }
 
     /** Подход: не больше [SessionBatch.SIZE] слов и фраз. */
-    fun start() = begin(SessionBatch.pick(due), isPractice = false)
+    fun start() = begin(SessionBatch.pick(due.filter(items::accepts)), isPractice = false)
+
+    /** Planned items of the chosen kind ([items]). */
+    val dueChosen: List<SavedWord> get() = due.filter(items::accepts)
 
     /** «Ещё подход»: дождаться записи ответов и взять следующие слова из плановых. */
     fun continueReview() = viewModelScope.launch {
@@ -152,12 +156,19 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
         val now = System.currentTimeMillis()
         due = app.db.words().due(now).shuffled()
         nextDue = app.db.words().nextDue(now)
-        if (due.isNotEmpty()) begin(SessionBatch.pick(due), isPractice = false)
+        val chosen = due.filter(items::accepts)
+        if (chosen.isNotEmpty()) begin(SessionBatch.pick(chosen), isPractice = false)
     }
 
     /** Сколько слов можно взять в дополнительную практику прямо сейчас. */
     val practiceAvailable: Int
-        get() = allWords.count { it.due > System.currentTimeMillis() }.coerceAtMost(PRACTICE_SIZE)
+        get() = practiceCount(items)
+
+    /** How many items of [kind] extra practice could take now. */
+    fun practiceCount(kind: ReviewItems): Int {
+        val now = System.currentTimeMillis()
+        return allWords.count { it.due > now && kind.accepts(it) }.coerceAtMost(PRACTICE_SIZE)
+    }
 
     /** Дополнительная практика: слова, которые пора бы освежить, хотя по плану ещё рано. */
     fun startPractice() = viewModelScope.launch {
@@ -165,13 +176,14 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
         writeJob?.join()
         val fresh = app.db.words().allOnce()
         allWords = fresh
-        begin(Memory.pickForPractice(fresh, PRACTICE_SIZE), isPractice = true)
+        begin(Memory.pickForPractice(fresh.filter(items::accepts), PRACTICE_SIZE), isPractice = true)
     }
 
     private fun begin(items: List<SavedWord>, isPractice: Boolean) {
         practice = isPractice
         dueLeft = 0
         app.prefs.reviewMode = mode.key
+        app.prefs.reviewItems = this.items.key
         app.prefs.reviewDirection = direction.key
         app.prefs.reviewAutoWord = autoWord
         app.prefs.reviewAutoExample = autoExample
@@ -197,7 +209,7 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
             viewModelScope.launch {
                 writeJob?.join()
                 val now = System.currentTimeMillis()
-                dueLeft = if (practice) 0 else app.db.words().due(now).size
+                dueLeft = if (practice) 0 else app.db.words().due(now).count(items::accepts)
                 nextDue = app.db.words().nextDue(now)
                 allWords = app.db.words().allOnce()
                 runCatching { app.userData.snapshotMemory() }

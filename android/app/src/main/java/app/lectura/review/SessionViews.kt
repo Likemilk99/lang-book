@@ -1,8 +1,11 @@
 package app.lectura.review
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,10 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +75,8 @@ private fun ColumnScope.AutoCheckedView(vm: ReviewViewModel, ex: Exercise) {
  */
 @Composable
 fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
-    val phrases = vm.due.count { it.isPhrase }
+    // How many of each kind the session could take: planned ones now, or extra practice.
+    val counts = ReviewItems.entries.associateWith { k -> if (practice) vm.practiceCount(k) else vm.due.count(k::accepts) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
     if (!practice) MemoryCard(vm.allWords, Modifier.padding(bottom = 12.dp))
     Card(Modifier.fillMaxWidth()) {
@@ -87,13 +91,6 @@ fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
                 )
             } else {
                 Text("К повторению: ${countText(vm.due.size)}", style = MaterialTheme.typography.titleLarge)
-                if (phrases > 0) {
-                    Text(
-                        "слов: ${vm.due.size - phrases}, фраз: $phrases",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (vm.due.size > SessionBatch.SIZE) {
                     Text(
                         "За один подход — ${SessionBatch.SIZE}: сначала те, что вы уже учили и можете забыть, потом новые. " +
@@ -104,6 +101,8 @@ fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
                     )
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            ItemsChoice(vm, counts)
             Spacer(Modifier.height(16.dp))
             SessionSettings(vm)
 
@@ -120,8 +119,12 @@ fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
                     Text("Назад")
                 }
             } else {
-                Button(onClick = { vm.start() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Text("Начать (${minOf(vm.due.size, SessionBatch.SIZE)})")
+                Button(
+                    onClick = { vm.start() },
+                    enabled = vm.dueChosen.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Text("Начать (${minOf(vm.dueChosen.size, SessionBatch.SIZE)})")
                 }
                 if (vm.practiceAvailable > 0) {
                     OutlinedButton(onClick = { vm.startPractice() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -131,6 +134,33 @@ fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
             }
         }
     }
+    }
+}
+
+/**
+ * «Что повторять»: all (words and phrases, phrases ≤ 40 % of a batch while words wait), only words or only phrases.
+ * The numbers are what the session could take now; the choice is remembered.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ItemsChoice(vm: ReviewViewModel, counts: Map<ReviewItems, Int>) {
+    Text("Что повторять", style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReviewItems.entries.forEach { k ->
+            FilterChip(
+                selected = vm.items == k,
+                onClick = { vm.items = k },
+                label = { Text("${k.label} (${counts[k] ?: 0})") },
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+    if (vm.items == ReviewItems.ALL && (counts[ReviewItems.PHRASES] ?: 0) > SessionBatch.MAX_PHRASES) {
+        Text(
+            "Фраз в подходе не больше ${SessionBatch.MAX_PHRASES} из ${SessionBatch.SIZE}, пока ждут слова.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -62,6 +62,7 @@ Last updated: 2026-11-26.
 - **Save from the chat:** «＋ учить» on unknown words, any tapped word of a line (offline dictionary or the Mac), the whole line, fixes, brief words, ❓ answers; long press on 💡 words.
 - **❓ «Как сказать…»:** `POST /chat/<id>/ask`, measured 4–6 s (Sonnet one-shot); the answer's example fits the current moment. Questions feed the profile.
 - **Fix:** 🔊 in the brief played only after closing it (the hold now applies only to the character's lines).
+- **Released in 0.16.2:** everything above. **After 0.16.2 (not released):** numbers in words with digits in brackets in everything the learner reads; ❓ sheet lines between questions and the keyboard fix; review «Что повторять: Всё / Слова / Фразы» with phrases ≤ 40 % of a batch ([review.md](review.md)), so lines saved from the chat don't crowd out words.
 
 ## Backlog (candidates, in a suggested order)
 1. ~~**Save words and sentences from the chat to review (asked by the user 2026-11-26, top priority).**~~ Done, see above. Today nothing in the chat can be saved except «Итог» → «Фразы в повторение» (all fixes at once).

@@ -38,6 +38,11 @@ class Prefs(context: Context) {
     var reviewDirection: String
         get() = sp.getString("reviewDirection", "es_ru") ?: "es_ru"
         set(v) = sp.edit().putString("reviewDirection", v).apply()
+    /** What review sessions take: "all" (words and phrases, balanced), "words" or "phrases" (ReviewItems). */
+    var reviewItems: String
+        get() = sp.getString("reviewItems", "all") ?: "all"
+        set(v) = sp.edit().putString("reviewItems", v).apply()
+
     /** "mixed" — смешанные упражнения, "cards" — только карточки. */
     var reviewMode: String
         get() = sp.getString("reviewMode", "mixed") ?: "mixed"

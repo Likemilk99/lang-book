@@ -25,6 +25,24 @@ enum class ReviewMode(val key: String, val label: String) {
     }
 }
 
+/** What a session takes: words and phrases together («Всё», balanced in [SessionBatch]) or one kind only. */
+enum class ReviewItems(val key: String, val label: String) {
+    ALL("all", "Всё"),
+    WORDS("words", "Слова"),
+    PHRASES("phrases", "Фразы"),
+    ;
+
+    fun accepts(w: SavedWord): Boolean = when (this) {
+        ALL -> true
+        WORDS -> !w.isPhrase
+        PHRASES -> w.isPhrase
+    }
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: ALL
+    }
+}
+
 enum class ExerciseType(val label: String) {
     FLASH("Карточки"),
     SAY_ES("Сказать вслух"),

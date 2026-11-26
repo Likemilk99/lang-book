@@ -23,6 +23,8 @@
 
 ## Session (`review/`)
 - **Batch size:** a session is at most 20 words and phrases combined (`SessionBatch`). Reviewed and most overdue items come first, with at least 5 new ones (oldest added first). After it, «Ещё подход» takes the next 20.
+- **Words vs phrases:** phrases take at most 8 of 20 (`MAX_PHRASES`, 40 %) while words are waiting; with fewer words they fill the rest. The «at least 5 new» floor is shared between the two, not doubled. This keeps many lines saved from «Живой разговор» from crowding out the words.
+- **«Что повторять»** (`ReviewItems`, `Prefs.reviewItems`): «Всё» (balanced as above), «Слова» or «Фразы», with the counts the session could take now. It applies to planned review, «Ещё подход» and extra practice; the review badge and the daily plan still count everything.
 - **Ladder:** `ExerciseBuilder` picks the exercise by the item's stage (ladder 0–6, `internal fun ladder(stage, phrase)`) and alternates types.
 
 | Type | When |
