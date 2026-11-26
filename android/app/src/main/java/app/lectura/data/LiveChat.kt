@@ -8,6 +8,7 @@ import app.lectura.model.AskAnswer
 import app.lectura.model.ChatBrief
 import app.lectura.model.ChatWord
 import app.lectura.model.WordInfo
+import app.lectura.model.dropNumberGloss
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatTopic
@@ -426,7 +427,7 @@ class LiveChat(
     fun speak(text: String) {
         stopAudio()
         playTurn = -3
-        queue.trySend(Play(-3, text, null))
+        queue.trySend(Play(-3, dropNumberGloss(text), null))
     }
 
     // ---------------------------------------------------------------- итог
@@ -479,7 +480,7 @@ class LiveChat(
      * on a word already saved the example is added. Translation: the dictionary one if known, else [ru].
      */
     suspend fun saveWord(es: String, ru: String, form: String = "", sentence: String = "", sentenceRu: String = ""): SaveResult {
-        val head = es.trim()
+        val head = dropNumberGloss(es).trim()
         val now = System.currentTimeMillis()
         val examples = if (sentence.isBlank()) emptyList()
         else listOf(WordExample(form.ifBlank { head }, sentence, sentenceRu, ru, "", CHAT_BOOK, now))
@@ -496,8 +497,9 @@ class LiveChat(
     /** A phrase from the chat (a reply, a fix, a ❓ answer) → review. False if it was already there. */
     suspend fun savePhrase(es: String, ru: String): Boolean {
         val st = _state.value ?: return false
-        val n = userData.addPhrases(listOf(Phrase(id = "", es = es.trim(), ru = ru.ifBlank { es })), label = "разговор: ${st.topic.title}")
-        _state.update { it?.copy(saved = it.saved + es.trim().lowercase()) }
+        val text = dropNumberGloss(es).trim()
+        val n = userData.addPhrases(listOf(Phrase(id = "", es = text, ru = ru.ifBlank { text })), label = "разговор: ${st.topic.title}")
+        _state.update { it?.copy(saved = it.saved + text.lowercase()) }
         return n > 0
     }
 

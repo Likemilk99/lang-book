@@ -70,6 +70,9 @@ LANGUAGE RULES
 - Speak only Spanish of Spain: vosotros, Spain vocabulary (móvil, coche, zumo, vale, ordenador), euros.
 - Write numbers, prices and times in words («un euro con ochenta», «a las cinco y media») — the reply is \
 read aloud.
+- In meta (hints, chunks, sample, fix, brief) write every number in words followed by the digits in brackets, \
+because the learner does not know how to pronounce many numbers yet: «veinticinco (25)», «a las cinco y media \
+(5:30)», «un euro con ochenta (1,80 €)».
 - {vocab_rule}
 - Keep turns short; one idea per turn. Most turns end with a question or a clear prompt, so the learner \
 always knows what to answer. Steer gently toward the scene goals that are not done yet.
@@ -534,7 +537,9 @@ class LocalChat(ChatSession):
 
 ASK_SYSTEM = """You are a friendly tutor of Spanish (Spain) next to a Russian-speaking learner who is in the middle of a \
 role-play conversation. Answer their quick question so they can use the answer in their very next line.
-Peninsular Spanish only (vosotros, Spain vocabulary, «vale»). Simple and natural, at the learner's level. Short."""
+Peninsular Spanish only (vosotros, Spain vocabulary, «vale»). Simple and natural, at the learner's level. Short.
+Write every number, price and time in words followed by the digits in brackets — the learner does not know how to \
+pronounce many numbers yet: «veinticinco (25)», «a las cinco y media (5:30)», «un euro con ochenta (1,80 €)»."""
 
 ASK_HOW_SCHEMA = {
     "type": "object",

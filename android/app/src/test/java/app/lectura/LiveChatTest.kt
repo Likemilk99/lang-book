@@ -9,6 +9,7 @@ import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatVoice
 import app.lectura.model.VocabList
+import app.lectura.model.dropNumberGloss
 import app.lectura.ui.nextHintLevel
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -88,6 +89,15 @@ class LiveChatTest {
         val old = full.copy(chunks = emptyList())
         assertEquals(3, nextHintLevel(old, 1))
         assertEquals(0, nextHintLevel(old.copy(sample = null, topic = topic.copy(vocab = emptyList())), 1))
+    }
+
+    @Test
+    fun numberGlossIsDroppedForSpeechAndReview() {
+        assertEquals("Son veinticinco euros", dropNumberGloss("Son veinticinco (25) euros"))
+        assertEquals("a las cinco y media", dropNumberGloss("a las cinco y media (5:30)"))
+        assertEquals("un euro con ochenta", dropNumberGloss("un euro con ochenta (1,80 €)"))
+        // brackets without digits are not a number gloss
+        assertEquals("tomar (medicina)", dropNumberGloss("tomar (medicina)"))
     }
 
     @Test

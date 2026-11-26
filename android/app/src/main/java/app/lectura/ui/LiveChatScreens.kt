@@ -89,7 +89,6 @@ import app.lectura.data.ChatMsg
 import app.lectura.data.ChatState
 import app.lectura.data.MacLink
 import app.lectura.data.SaveResult
-import app.lectura.data.wordKey
 import app.lectura.model.BriefWord
 import app.lectura.model.CHAT_LEVELS
 import app.lectura.model.CHAT_TOPICS
@@ -99,6 +98,7 @@ import app.lectura.model.ChatVoice
 import app.lectura.model.VocabEntry
 import app.lectura.model.WordInfo
 import app.lectura.model.customChatTopic
+import app.lectura.model.dropNumberGloss
 import app.lectura.speech.SpeechInput
 import app.lectura.speech.SpeechTts
 import java.util.Locale
@@ -416,8 +416,9 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     }
                 }
             }
-            HintPanel(st, hintLevel, onInsert = { w -> input = (input.trimEnd() + " " + w).trimStart() })
-            if (asking) AskSheet(st, onInsert = { w -> input = (input.trimEnd() + " " + w).trimStart() }) { asking = false }
+            val insert: (String) -> Unit = { w -> input = (input.trimEnd() + " " + dropNumberGloss(w)).trimStart() }
+            HintPanel(st, hintLevel, onInsert = insert)
+            if (asking) AskSheet(st, onInsert = insert) { asking = false }
             HorizontalDivider()
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
@@ -492,7 +493,7 @@ private fun BriefSheet(st: ChatState, onClose: () -> Unit) {
                     if (brief.words.isNotEmpty()) {
                         Text("Полезные слова (нажмите — послушать):", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            brief.words.forEach { w -> BriefChip(w, wordKey(w.es) in st.saved) { app.chat.speak(w.es) } }
+                            brief.words.forEach { w -> BriefChip(w, savedKey(w.es) in st.saved) { app.chat.speak(w.es) } }
                         }
                     }
                     if (brief.phrases.isNotEmpty()) {
@@ -571,7 +572,7 @@ private fun PartnerBubble(m: ChatMsg, saved: Set<String>) {
                                 fontStyle = FontStyle.Italic,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
-                            SaveButton(wordKey(w.es) in saved) {
+                            SaveButton(savedKey(w.es) in saved) {
                                 savedText(chat.saveWord(w.es, w.ru, w.form, m.text, m.ru), w.es)
                             }
                         }
@@ -615,6 +616,9 @@ private fun SaveButton(saved: Boolean, onSave: suspend () -> String) {
         modifier = Modifier.heightIn(min = 32.dp),
     ) { Text(if (saved) "✓" else "＋ учить", style = MaterialTheme.typography.labelMedium) }
 }
+
+/** Key of a word or phrase in review, as [ChatState.saved] holds it (numbers without the «(25)» gloss). */
+private fun savedKey(es: String) = dropNumberGloss(es).trim().lowercase()
 
 private fun savedText(r: SaveResult, what: String) = when (r) {
     SaveResult.ADDED -> "В повторение: $what"
@@ -670,13 +674,13 @@ private fun LineTools(m: ChatMsg, saved: Set<String>) {
                         .filter { !it.isNullOrBlank() }.joinToString(" · ")
                     if (more.isNotBlank()) Text(more, style = MaterialTheme.typography.bodySmall)
                 }
-                SaveButton(wordKey(i.es) in saved) { savedText(chat.saveWord(i.es, i.ru, t, m.text, m.ru), i.es) }
+                SaveButton(savedKey(i.es) in saved) { savedText(chat.saveWord(i.es, i.ru, t, m.text, m.ru), i.es) }
             }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Вся фраза", style = MaterialTheme.typography.labelMedium)
-        SaveButton(m.text.trim().lowercase() in saved) {
+        SaveButton(savedKey(m.text) in saved) {
             if (chat.savePhrase(m.text, m.ru)) "Фраза в повторении" else "Уже в словаре"
         }
     }
@@ -691,9 +695,16 @@ private fun LineTools(m: ChatMsg, saved: Set<String>) {
 private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> Unit) {
     val chat = LecturaApp.instance.chat
     var q by rememberSaveable { mutableStateOf("") }
+    val scroll = rememberScrollState()
+    // A new question or a fresh answer: show the end of the list.
+    LaunchedEffect(st.asks.size, st.asks.count { it.answer != null || it.error.isNotBlank() }) {
+        scroll.animateScrollTo(scroll.maxValue)
+    }
+    // The sheet itself keeps clear of the keyboard (contentWindowInsets handles the IME by default), so no imePadding
+    // here: a second one squeezed the question field to a sliver while the keyboard was open.
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).imePadding(),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("❓ Как сказать…", style = MaterialTheme.typography.titleLarge)
@@ -701,11 +712,15 @@ private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> U
                 "Спросите по-русски, как сказать или спросить что-то в этом разговоре. Mac знает весь диалог.",
                 style = MaterialTheme.typography.bodySmall,
             )
+            // The answers shrink and scroll; the question field below always keeps its own height.
             Column(
-                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                st.asks.forEach { a -> AskItem(a, st.saved, onUse = { onInsert(it); onClose() }) }
+                st.asks.forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    AskItem(a, st.saved, onUse = { onInsert(it); onClose() })
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -731,15 +746,23 @@ private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> U
 private fun AskItem(a: ChatAsk, saved: Set<String>, onUse: (String) -> Unit) {
     val chat = LecturaApp.instance.chat
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("— ${a.q}", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+        // The question on its own tinted strip: where one answer ends and the next question starts is obvious.
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(8.dp)) {
+            Text(
+                "❓ ${a.q}",
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         val ans = a.answer
         when {
             ans != null -> {
-                ans.options.forEach { o -> AskLine(o, o.es.trim().lowercase() in saved, onUse) }
+                ans.options.forEach { o -> AskLine(o, savedKey(o.es) in saved, onUse) }
                 if (ans.note_ru.isNotBlank()) Text(ans.note_ru, style = MaterialTheme.typography.bodySmall)
                 ans.example?.let { e ->
                     Text("Например:", style = MaterialTheme.typography.labelMedium)
-                    AskLine(e, e.es.trim().lowercase() in saved, onUse)
+                    AskLine(e, savedKey(e.es) in saved, onUse)
                 }
             }
             a.error.isNotBlank() -> Text(a.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -802,7 +825,7 @@ private fun MyBubble(m: ChatMsg, saved: Set<String>) {
                     }
                 }
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать", Modifier.padding(start = 6.dp))
-                SaveButton(f.es.trim().lowercase() in saved) {
+                SaveButton(savedKey(f.es) in saved) {
                     if (chat.savePhrase(f.es, f.ru)) "В повторение: ${f.es}" else "Уже в словаре"
                 }
             }

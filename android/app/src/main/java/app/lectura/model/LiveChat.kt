@@ -47,6 +47,14 @@ val CHAT_LEVELS = listOf("A0", "A1", "A2", "B1")
 @Serializable
 data class ChatPair(val es: String, val ru: String = "")
 
+/**
+ * Texts the learner reads (hints, ❓ answers, the brief…) spell numbers out with the digits in brackets:
+ * «veinticinco (25)». The brackets go before speaking, inserting into the reply and saving to review.
+ */
+private val NUMBER_GLOSS = Regex("""\s*\((?=[^)]*\d)[\d\s.,:/%€$+-]*\)""")
+
+fun dropNumberGloss(s: String): String = s.replace(NUMBER_GLOSS, "")
+
 /** An unknown word of a partner's reply: dictionary form, its form in the reply, dictionary translation. */
 @Serializable
 data class ChatWord(val es: String, val ru: String = "", val form: String = "")
