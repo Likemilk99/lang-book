@@ -212,6 +212,9 @@ def clean_topic(t: object) -> dict | None:
            "gender": t.get("gender") if t.get("gender") in ("m", "f") else "f", "usted": bool(t.get("usted")),
            "goals": goals[:8],
            "vocab": [v for v in t.get("vocab") or [] if isinstance(v, str) and re.fullmatch(r"[a-z-]{1,40}", v)][:8]}
+    # Target words of a suggested topic («Для вас»): the conversation is built to teach them.
+    out["targets"] = [{"es": _s(w.get("es"), 60), "ru": _s(w.get("ru"), 100)} for w in (t.get("targets") or [])[:10]
+                      if isinstance(w, dict) and _s(w.get("es"), 60)]
     # The topic id keys the scene history; every custom topic («Своя тема», id "custom") gets its own by its text.
     tid = _s(t.get("id"), 40)
     if not re.fullmatch(r"[a-z0-9-]{1,40}", tid) or tid == "custom":
@@ -620,7 +623,8 @@ def make_app(hub: Hub, code: str):
         import learner
 
         await asyncio.to_thread(learner.record_chat_start, cid, topic, level)
-        words, tags = await asyncio.to_thread(learner.chat_context, level, topic["vocab"], True, topic["id"], cid)
+        words, tags = await asyncio.to_thread(learner.chat_context, level, topic["vocab"], True, topic["id"], cid,
+                                              topic["targets"])
         chat = make_session(hub.backend, cid, level, topic, clean_about(body.get("about")), hub.chat_model,
                             hub.chat_effort, words)
         chat.learner_words = tags
@@ -641,6 +645,25 @@ def make_app(hub: Hub, code: str):
         if not text:
             return web.json_response({"error": "text"}, status=400)
         return await chat_turn(chat, text, body)
+
+    async def chat_suggest(request):
+        """«Для вас»: scenes built from the learner's vocab gaps, profile, history, life and the date (~20 s)."""
+        import learner
+        from chat import LEVELS
+
+        body = await body_of(request)
+        level = body.get("level") if body.get("level") in LEVELS else "A1"
+        have = [_s(x, 120) for x in (body.get("have") or [])[:80] if _s(x, 120)]
+        n = body.get("n") if isinstance(body.get("n"), int) and 1 <= body.get("n") <= 6 else 4
+        log(f"✨ подбираю темы ({level})")
+        try:
+            topics = await asyncio.to_thread(learner.suggest_topics, hub.backend, hub.chat_model, level,
+                                             clean_about(body.get("about")), have, n)
+        except Exception as err:  # noqa: BLE001
+            log(f"❌ темы: {err}")
+            return web.json_response({"error": "suggest", "text": str(err)[:300]}, status=502)
+        log("✨ " + " · ".join(t["title"] for t in topics))
+        return web.json_response({"topics": topics})
 
     async def chat_stats(request):
         """Per topic id: times practised, last time (ms), best goals — for the topic list on the phone."""
@@ -697,6 +720,7 @@ def make_app(hub: Hub, code: str):
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
                     web.post("/chat/{cid}/ask", chat_ask), web.post("/chat/stats", chat_stats),
+                    web.post("/chat/suggest", chat_suggest),
                     web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio)])
     return app
 

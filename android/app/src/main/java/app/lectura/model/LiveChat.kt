@@ -28,7 +28,17 @@ data class ChatTopic(
     val goals: List<ChatGoal> = emptyList(),
     /** Темы словаря уровня (VocabTheme.id) для подсказки «Слова темы». */
     val vocab: List<String> = emptyList(),
+    /** A suggested topic («Для вас»): the words the scene is built to teach (the Mac introduces them). */
+    val targets: List<ChatPair> = emptyList(),
+    /** A suggested topic: what it trains and why now, in Russian. */
+    val why: String = "",
+    /** A suggested topic: the day it was suggested (yyyy-MM-dd) — the newest one is «Тема дня». */
+    val day: String = "",
 )
+
+/** «Для вас»: topics the Mac suggested (kept in Prefs; regenerated, so not part of the backup). */
+@Serializable
+data class SuggestedTopics(val topics: List<ChatTopic> = emptyList())
 
 /** Как звучат реплики собеседника. */
 enum class ChatVoice(val key: String, val title: String) {

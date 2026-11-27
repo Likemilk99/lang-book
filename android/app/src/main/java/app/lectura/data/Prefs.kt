@@ -104,6 +104,11 @@ class Prefs(context: Context) {
     var chatAutoSend: Boolean
         get() = sp.getBoolean("chatAutoSend", false)
         set(v) = sp.edit().putBoolean("chatAutoSend", v).apply()
+    /** «Для вас»: suggested topics (SuggestedTopics JSON). */
+    var chatSuggested: String
+        get() = sp.getString("chatSuggested", "") ?: ""
+        set(v) = sp.edit().putString("chatSuggested", v).apply()
+
     /** Last topic stats from the Mac (TopicStats JSON), shown when the Mac is away. */
     var chatStats: String
         get() = sp.getString("chatStats", "") ?: ""

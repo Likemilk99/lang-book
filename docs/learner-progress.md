@@ -20,6 +20,7 @@ The phone mirrors its learning progress to the home server, so «Живой ра
   - **known** (≤ 120): recall ≥ 70 % and stage ≥ 3 or 2+ reps, beyond the level word list the prompt already has (none for B1, which has no list).
 - **`prompt_block`** → the «LEARNER'S WORDS» section of the chat system prompt (`chat.build_system(..., learner)`): use 3–5 review words naturally and put them first in hints; introduce 1–2 new words and repeat them; known words may be used freely. Without a snapshot the section is empty. A broken mirror never breaks a conversation (`chat_block` logs and returns "").
 - **Brief tags:** `chat_context` also returns word → `review` / `new`, which marks those words in «Перед разговором» ([live-chat.md](live-chat.md)).
+- **Topics for you** (`theme_gaps`, `suggest_topics`): per vocab theme of the chat levels, frequent words the learner lacks (weight 1/(1+rank/700)) plus forgotten ones (half weight); «basic» is not a scene, its words go to every scene as CORE. The model gets the top 6 themes with candidate words, the profile, the recent topics, «Обо мне», the date and the topics the phone already has, and returns scenes with 6–10 target words and «why». The phone shows them in «Для вас» and as «Тема дня» on Home.
 - **Coverage:** how many of the 300 / 1000 / 2000 most frequent curriculum content words are known. A plain measure of how much everyday speech the learner can follow.
 
 ## Frequency (`pipeline/freq_rank.json`)

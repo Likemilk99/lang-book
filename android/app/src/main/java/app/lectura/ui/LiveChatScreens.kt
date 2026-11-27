@@ -89,6 +89,7 @@ import app.lectura.data.ChatMsg
 import app.lectura.data.ChatState
 import app.lectura.data.MacLink
 import app.lectura.data.SaveResult
+import app.lectura.data.today
 import app.lectura.model.BriefWord
 import app.lectura.model.CHAT_LEVELS
 import app.lectura.model.CHAT_TOPICS
@@ -140,6 +141,33 @@ fun LiveChatScreen(onBack: () -> Unit) {
 
 // -------------------------------------------------------------------- выбор темы
 
+/** A «Для вас» topic: why it is suggested, the words it teaches, how it went; ✕ removes it. */
+@Composable
+private fun SuggestedCard(t: ChatTopic, stat: TopicStat?, enabled: Boolean, onStart: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        onClick = { if (enabled) onStart() },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp)) {
+            Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("${t.emoji} ${t.title}", style = MaterialTheme.typography.titleSmall)
+                if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
+                if (t.targets.isNotEmpty()) {
+                    Text(
+                        "Новые слова: " + t.targets.joinToString(", ") { it.es },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                    )
+                }
+                stat?.let { Text(topicStatText(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+            }
+            IconButton(onClick = onDismiss) { Text("✕") }
+        }
+    }
+}
+
 /** «✓ 3 раза · вчера · цели 3/3»: a repeated topic is a new situation and one step harder (the Mac remembers). */
 internal fun topicStatText(s: TopicStat, now: Long = System.currentTimeMillis()): String {
     val times = when {
@@ -168,11 +196,27 @@ private fun ChatSetup(onBack: () -> Unit) {
     val online = mac.status == MacLink.Status.IDLE || mac.status == MacLink.Status.BUSY
     val ready = online && mac.chat
     val stats by app.chat.stats.collectAsStateWithLifecycle()
-    LaunchedEffect(ready) { if (ready) app.chat.refreshStats() }
+    val suggested by app.chat.suggested.collectAsStateWithLifecycle()
+    val suggesting by app.chat.suggesting.collectAsStateWithLifecycle()
+    val suggestError by app.chat.suggestError.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     fun start(topic: ChatTopic) {
         app.prefs.chatLevel = level
         app.chat.start(topic, level)
+    }
+
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        // «Тема дня» opened from Home: start it as soon as the Mac is here.
+        app.chat.pendingTopic?.let {
+            app.chat.pendingTopic = null
+            start(it)
+            return@LaunchedEffect
+        }
+        app.chat.refreshStats()
+        // Once a day new topics come by themselves (the newest is «Тема дня» on Home).
+        if (app.chat.suggested.value.none { it.day == today() }) app.chat.suggest(level)
     }
 
     Scaffold(
@@ -215,6 +259,33 @@ private fun ChatSetup(onBack: () -> Unit) {
                 }
             }
             item { VoiceSettings(mac) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("✨ Для вас", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = { scope.launch { app.chat.suggest(level) } },
+                        enabled = ready && !suggesting,
+                    ) { Text(if (suggested.isEmpty()) "Предложить темы" else "Предложить ещё") }
+                }
+                when {
+                    suggesting -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text(
+                            "  Mac подбирает темы по вашему словарю и ошибкам… (~20 с)",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    suggestError.isNotBlank() -> Text(suggestError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    suggested.isEmpty() -> Text(
+                        "Темы под ваш словарь, ошибки и жизнь в Испании: каждая учит новые частые слова.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(suggested, key = { "s:" + it.id }) { t ->
+                SuggestedCard(t, stats[t.id], enabled = ready, onStart = { start(t) }, onDismiss = { app.chat.dismiss(t.id) })
+            }
             item {
                 Text("Темы", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
             }

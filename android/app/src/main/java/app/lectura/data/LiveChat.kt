@@ -13,7 +13,9 @@ import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
+import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.Phrase
+import app.lectura.model.SuggestedTopics
 import app.lectura.model.TopicStat
 import app.lectura.model.TopicStats
 import app.lectura.playback.ClipPlayer
@@ -142,6 +144,55 @@ class LiveChat(
         _stats.value = s.topics
         prefs.chatStats = r.body
     }
+
+    // ---------------------------------------------------------------- «Для вас» and «Тема дня»
+
+    private val _suggested = MutableStateFlow(
+        runCatching { json.decodeFromString<SuggestedTopics>(prefs.chatSuggested).topics }.getOrDefault(emptyList()),
+    )
+    /** Topics the Mac suggested from the learner's gaps, newest first. */
+    val suggested: StateFlow<List<ChatTopic>> = _suggested.asStateFlow()
+    private val _suggesting = MutableStateFlow(false)
+    val suggesting: StateFlow<Boolean> = _suggesting.asStateFlow()
+    private val _suggestError = MutableStateFlow("")
+    /** Why the last suggestion failed ("" — fine). */
+    val suggestError: StateFlow<String> = _suggestError.asStateFlow()
+
+    /** A topic to start as soon as the chat screen can (opened from «Тема дня» on Home). */
+    var pendingTopic: ChatTopic? = null
+
+    /** Ask the Mac for new topics («Предложить темы», and once a day automatically for «Тема дня»). */
+    suspend fun suggest(level: String, n: Int = SUGGEST_N) {
+        if (_suggesting.value) return
+        _suggesting.value = true
+        _suggestError.value = ""
+        try {
+            val have = (CHAT_TOPICS + _suggested.value).map { it.title }
+            val body = json.encodeToString(SuggestBody(level, about(), have, n))
+            val r = mac.postJson("/chat/suggest", body)
+            val got = r?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<SuggestedTopics>(it.body) }.getOrNull() }
+            if (got == null || got.topics.isEmpty()) {
+                _suggestError.value = if (r == null) "Mac не на связи" else "Mac не смог подобрать темы (${r.code})"
+                return
+            }
+            val day = today()
+            saveSuggested((got.topics.map { it.copy(day = day) } + _suggested.value).distinctBy { it.id }.take(SUGGEST_KEEP))
+        } finally {
+            _suggesting.value = false
+        }
+    }
+
+    /** «✕» on a suggested topic. */
+    fun dismiss(id: String) = saveSuggested(_suggested.value.filter { it.id != id })
+
+    private fun saveSuggested(list: List<ChatTopic>) {
+        _suggested.value = list
+        prefs.chatSuggested = json.encodeToString(SuggestedTopics(list))
+    }
+
+    /** «Тема дня»: the newest suggestion not practised yet. */
+    fun topicOfDay(stats: Map<String, TopicStat> = _stats.value): ChatTopic? =
+        _suggested.value.firstOrNull { stats[it.id] == null }
 
     /** The opening line waits until the learner closes «Перед разговором». */
     private val held = MutableStateFlow(false)
@@ -563,6 +614,9 @@ class LiveChat(
     )
 
     @Serializable
+    private data class SuggestBody(val level: String, val about: List<AboutFact>, val have: List<String>, val n: Int)
+
+    @Serializable
     private data class AskBody(val kind: String, val q: String, val sentence: String, val level: String, val topic: ChatTopic)
 
     @Serializable
@@ -571,6 +625,9 @@ class LiveChat(
     companion object {
         /** bookId of word cards saved from «Живой разговор». */
         const val CHAT_BOOK = "chat"
+        /** Topics per «Предложить темы», and how many suggestions are kept. */
+        const val SUGGEST_N = 4
+        const val SUGGEST_KEEP = 12
         private const val PARTNER = "partner"
 
         /** id разговора: 12 hex-символов (сервер проверяет ^[a-f0-9]{8,32}$). */

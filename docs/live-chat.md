@@ -19,6 +19,7 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
 - **Hints:** `hints` are 8–12 single words for the next answer (the words that answer the question plus related alternatives: at the doctor *fiebre, tos, cabeza, garganta, doler…*), so the learner builds the sentence. `chunks` are 3–5 phrase pieces of 2–4 words (*me duele la garganta*). `split_hints` moves any hint longer than two words into `chunks` and drops duplicates. An older app ignores `chunks`.
 - **Brief («Перед разговором»):** on the `[START]` turn only, meta also has `brief` = 10–15 key words of the scene (frequent first, including the learner's review and new words that fit) and 4–6 reusable patterns with «…» («Me duele…», «Desde hace…»). `parse_brief` keeps it only when non-empty; `tag_brief` marks words from `learner.chat_context` as `review` / `new`. It makes the first turn ~2 s longer (measured: 6.2 s instead of ~4 s with Sonnet), hidden behind the reading.
 - **Scene depth:** every scene asks for follow-up questions after each goal and one realistic complication mid-scene, at least `MIN_TURNS` learner turns (A0 6, A1 8, A2 10, B1 12), and never ends while goals remain. A repeated topic gets «SCENE HISTORY» (`learner.scene_block`): what happened in the last sessions, a new situation in the same scene, one step harder, 2 more turns per repeat (up to +6).
+- **Target words:** a suggested topic carries `targets`; `clean_topic` keeps them and `learner.chat_context` makes them the conversation's «new» words («this scene is built to teach these words», brief tag «новое»).
 - **Numbers:** the reply spells them out (it is read aloud). Everything the learner reads (meta: hints, chunks, sample, fix, brief; ❓ answers) spells them out with the digits in brackets: «veinticinco (25)», «a las cinco y media (5:30)». The phone drops the brackets (`dropNumberGloss`) before speaking, inserting into the reply and saving to review.
 - **Unknown words** (`meta.words`): dictionary form, the form in the reply (`form`, used for the review card's cloze) and the dictionary translation.
 - **Fix handling:**
@@ -35,6 +36,7 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
 | `POST /chat/start` `{chat, level, topic, about, history?, text?, audio, whisper}` | Creates the session (closes an older one with the same id; keeps at most 3 claude processes) and runs the first turn (`[START]`, or `text` with `history` after a Mac restart). Returns the turn |
 | `POST /chat/<id>/say` `{text, audio, whisper}` | One learner turn → the full turn JSON (`ChatReply`). 404 `nochat` if the Mac forgot the chat |
 | `POST /chat/<id>/ask` `{kind: how\|word, q, sentence?, level, topic}` | ❓ during the chat (`chat.ask_tutor`): «how» → `{options, note_ru, example}`, «word» → `{word: {es, ru, form_ru, note_ru}}`. A separate one-shot call (sonnet, low; ~4–6 s), so the character never sees the question and the turn does not move. Context: the session's turns, or the journal after a Mac restart. Logged to `asks` |
+| `POST /chat/suggest` `{level, about, have, n}` | «Для вас»: `learner.suggest_topics` (one model call, the chat model, ~15–20 s) → `{topics: [ChatTopic + targets + why]}` |
 | `POST /chat/stats` | Per topic id: `{count, last (ms), best goals, goals, turns}` from `learner.chats` |
 | `POST /chat/<id>/end` | Closes the process and deletes its audio; with 2+ learner turns, updates the learner profile in the background |
 | `GET /chat/audio/<name>.wav` | A sentence clip, from `books/.work/personal/chat-audio/` |
@@ -86,6 +88,7 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
     - level A0–B1;
     - voice and «Проверять озвучку Whisper» (only for the Mac voice; to compare speed and quality);
     - «Голосовой ответ отправлять сразу»;
+    - «✨ Для вас» (`SuggestedCard`): topics the Mac suggested — why, the new words, how it went, ✕ to remove; «Предложить темы / ещё». New ones come by themselves once a day when the screen opens with the Mac online (`LiveChat.suggest`, kept in `Prefs.chatSuggested`, at most 12, newest first);
     - the topics and «Своя тема». A practised topic shows «✓ 3 раза · вчера · цели 2/3» (`topicStatText`, from `POST /chat/stats`, cached in `Prefs.chatStats`).
   - «Перед разговором» (`BriefSheet`, a bottom sheet): goals, key words (tap — hear it; «повторить» / «новое» marks), patterns with 🔊, «Начать разговор» / «Вернуться к разговору». While the Mac is preparing it shows a progress bar; an older Mac server sends no brief and the sheet says so.
   - Chat screen:

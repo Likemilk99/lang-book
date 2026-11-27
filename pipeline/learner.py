@@ -48,7 +48,7 @@ PROMPT_LIST = {"A0": ["A1"], "A1": ["A1"], "A2": ["A1", "A2"], "B1": []}
 # Content words: function words (el, de, que, yo…) are known without cards and are not worth «introducing».
 CONTENT_POS = {"noun", "verb", "adj", "adv"}
 
-REVIEW_N, NEW_TOPIC_N, NEW_GENERAL_N, KNOWN_N = 10, 2, 3, 120
+REVIEW_N, NEW_TOPIC_N, NEW_GENERAL_N, KNOWN_N, TARGETS_N = 10, 2, 3, 120, 8
 COVERAGE = (300, 1000, 2000)
 SNAPSHOT_FORMAT = 1
 MAX_WORDS = 20000
@@ -289,8 +289,10 @@ def freq_bonus(rank: int | None) -> float:
     return 0.4 if rank <= 500 else 0.25 if rank <= 1500 else 0.1 if rank <= 4000 else 0.0
 
 
-def brief(level: str, themes: list[str], record: bool = False, path: Path | None = None) -> dict | None:
-    """Words for one conversation; None if the phone never sent its progress."""
+def brief(level: str, themes: list[str], record: bool = False, path: Path | None = None,
+          targets: list[dict] | None = None) -> dict | None:
+    """Words for one conversation; None if the phone never sent its progress.
+    targets: the target words of a suggested topic («Для вас») — they replace the general new words."""
     path = path or DB_FILE
     if not path.exists():
         return None
@@ -335,6 +337,8 @@ def brief(level: str, themes: list[str], record: bool = False, path: Path | None
                                           if on_topic(l))][:NEW_TOPIC_N]
         general = [l for _, l in cands if l not in topic_new][:NEW_GENERAL_N + NEW_TOPIC_N - len(topic_new)]
         new = [{"es": l, "ru": curriculum[l]["ru"]} for l in topic_new + general]
+        if targets:
+            new = [t for t in targets if norm(t["es"]) not in have][:TARGETS_N] or new
 
         listed = {l for l, e in curriculum.items() if e["level"] in PROMPT_LIST.get(level, [])}
         known = sorted((rank_of(l) or 10 ** 6, l) for l, w in words.items()
@@ -346,7 +350,8 @@ def brief(level: str, themes: list[str], record: bool = False, path: Path | None
             with db:
                 db.executemany("INSERT INTO offered VALUES (?,1,?) ON CONFLICT(l) DO UPDATE SET "
                                "times = times + 1, last = excluded.last", [(w["es"], now) for w in new])
-        return {"review": review, "new": new, "known": known, "stats": coverage(words, curriculum)}
+        return {"review": review, "new": new, "known": known, "stats": coverage(words, curriculum),
+                "targeted": bool(targets)}
     finally:
         db.close()
 
@@ -361,7 +366,11 @@ def prompt_block(b: dict | None) -> str:
         lines.append("- REVIEW — they are forgetting these: over the conversation use 3–5 of them naturally in "
                      "your lines, and put them first in meta.hints when they fit: "
                      + ", ".join(f"{w['es']} ({w['ru']})" for w in b["review"]))
-    if b["new"]:
+    if b["new"] and b.get("targeted"):
+        lines.append("- NEW — this scene is built to teach these words: bring each of them in naturally over the "
+                     "scene, use each at least twice, and list them in meta.words when they appear: "
+                     + ", ".join(f"{w['es']} ({w['ru']})" for w in b["new"]))
+    elif b["new"]:
         lines.append("- NEW — not learned yet: introduce 1–2 of them when the scene allows, use each at least "
                      "twice, and list them in meta.words when they appear: "
                      + ", ".join(f"{w['es']} ({w['ru']})" for w in b["new"]))
@@ -371,11 +380,13 @@ def prompt_block(b: dict | None) -> str:
 
 
 def chat_context(level: str, themes: list[str], record: bool = False, topic_id: str = "",
-                 chat: str = "") -> tuple[str, dict[str, str]]:
+                 chat: str = "", targets: list[dict] | None = None) -> tuple[str, dict[str, str]]:
     """For a new conversation: the prompt sections (learner's words + profile + this scene's history) and
     word → "review" | "new" (tags for the pre-chat brief). Never fails the chat: a broken mirror means no section."""
     try:
-        b = brief(level, themes, record=record)
+        b = brief(level, themes, record=record, targets=targets)
+        if b is None and targets:  # no progress snapshot yet: the suggested topic's words still lead the scene
+            b = {"review": [], "new": targets[:TARGETS_N], "known": [], "targeted": True}
         prof = load_profile()
         scene = scene_block(topic_id, level, exclude=chat)
     except Exception as err:  # noqa: BLE001
@@ -385,6 +396,153 @@ def chat_context(level: str, themes: list[str], record: bool = False, topic_id: 
     if b:
         tags = {w["es"].lower(): "new" for w in b["new"]} | {w["es"].lower(): "review" for w in b["review"]}
     return prompt_block(b) + profile_block(prof) + scene, tags
+
+
+# ------------------------------------------------------------------ topics for you («Для вас», «Тема дня»)
+
+THEMES = ("basic", "identity", "body-health", "feelings", "family", "food", "education", "work", "leisure", "media",
+          "home", "services", "shopping", "travel", "city", "nature", "time", "numbers", "description", "society")
+
+
+def theme_gaps(level: str, top: int = 6, path: Path | None = None) -> list[dict]:
+    """Vocab themes where a conversation would teach the most: frequent words of the chat levels the learner does
+    not have yet, plus their forgotten ones (frequency-weighted). Works without a snapshot (then all are unknown)."""
+    path = path or DB_FILE
+    words: dict[str, dict] = {}
+    if path.exists():
+        db = connect(path)
+        try:
+            words = load_words(db)
+        finally:
+            db.close()
+    have = set(words) | {l[:-2] for l in words if l.endswith("se")}
+    levels = set(NEW_FROM.get(level, ["A1"]))
+    gaps: dict[str, dict] = {}
+    for l, e in load_curriculum().items():
+        r = rank_of(l)
+        if e["level"] not in levels or e["pos"] not in CONTENT_POS or " " in l or r is None:
+            continue
+        g = gaps.setdefault(e["theme"], {"theme": e["theme"], "score": 0.0, "unknown": [], "weak": []})
+        w = 1 / (1 + r / 700)
+        if l in have:
+            if words.get(l, {}).get("recall", 100) < 75:
+                g["score"] += 0.5 * w
+                g["weak"].append((r, l, e["ru"]))
+        else:
+            g["score"] += w
+            g["unknown"].append((r, l, e["ru"]))
+    # «basic» (ser, tener, cosa, dejar…) is no scene of its own: its words go to every scene (CORE in suggest_topics)
+    out = sorted((g for g in gaps.values() if g["theme"] != "basic"), key=lambda g: -g["score"])[:top]
+    out += [g for g in gaps.values() if g["theme"] == "basic"]
+    for g in out:
+        g["unknown"] = [{"es": l, "ru": ru} for _, l, ru in sorted(g["unknown"])[:12]]
+        g["weak"] = [{"es": l, "ru": ru} for _, l, ru in sorted(g["weak"])[:6]]
+        g["score"] = round(g["score"], 2)
+    return out
+
+
+SUGGEST_SCHEMA = {
+    "type": "object",
+    "properties": {"topics": {"type": "array", "items": {
+        "type": "object",
+        "properties": {
+            "slug": {"type": "string", "description": "short latin kebab-case id, e.g. bank-account"},
+            "emoji": {"type": "string"},
+            "title": {"type": "string", "description": "short title in Russian, Spain place names in Spanish"},
+            "scene": {"type": "string", "description": "the scene for the character, in English: where, when, what "
+                      "happens, who the learner is in it"},
+            "role": {"type": "string", "description": "who the character is (English), with a Spanish first name"},
+            "gender": {"type": "string", "enum": ["m", "f"]},
+            "usted": {"type": "boolean"},
+            "goals": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
+                "type": "object", "properties": {"id": {"type": "string"}, "ru": {"type": "string"}},
+                "required": ["id", "ru"], "additionalProperties": False}},
+            "vocab": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "string", "enum": list(THEMES)}},
+            "targets": {"type": "array", "minItems": 6, "maxItems": 10, "items": {
+                "type": "object", "properties": {"es": {"type": "string"}, "ru": {"type": "string"}},
+                "required": ["es", "ru"], "additionalProperties": False}},
+            "why": {"type": "string", "description": "one sentence in Russian: what this scene trains and why now"},
+        },
+        "required": ["slug", "emoji", "title", "scene", "role", "gender", "usted", "goals", "vocab", "targets", "why"],
+        "additionalProperties": False}}},
+    "required": ["topics"],
+    "additionalProperties": False,
+}
+SUGGEST_SYSTEM = """You plan speaking practice for a Russian-speaking learner of Spanish who lives in Spain and wants to \
+speak in everyday situations as soon as possible. You propose role-play scenes for a conversation with a character.
+Every scene: a real, practical situation in Spain the learner will actually meet (shops, bars, services, admin, \
+neighbours, work, health, transport, leisure), concrete and vivid, at their level. Peninsular Spanish and Spain \
+realities only (gestoría, empadronamiento, médico de cabecera, Renfe, comunidad de vecinos, menú del día…).
+Choose scenes so they teach the learner's gaps: build each around one weak vocab theme, take most target words from \
+that theme's candidate words (frequent first, nouns without article, verbs in the infinitive), and make the goals \
+need the structures from the learner's profile focus. Use the learner's real life (facts about them) and the season \
+or the Spanish calendar when it fits. Do not repeat or closely resemble the topics they already have. Scenes must \
+differ from each other."""
+
+
+def suggest_topics(backend, model: str, level: str, about: list[dict], have: list[str], n: int = 4,
+                   path: Path | None = None) -> list[dict]:
+    """«Для вас»: n scenes built from the learner's vocab gaps, profile, history, life and the date (one model call).
+    Returns topics in the phone's ChatTopic format plus targets and why."""
+    import hashlib
+
+    import llm
+
+    gaps = theme_gaps(level, path=path)
+    prof = load_profile(path)
+    path = path or DB_FILE
+    recent = []
+    if path.exists():
+        db = connect(path)
+        try:
+            recent = [r[0] for r in db.execute("SELECT title FROM chats ORDER BY started DESC LIMIT 15")]
+        finally:
+            db.close()
+    lines = [f"Today: {date.today().isoformat()}. Learner's level: {level}.", "",
+             "WEAK VOCAB THEMES (most useful first) with candidate words they do not know yet and words they forget:"]
+    for g in gaps:
+        if g["theme"] == "basic":
+            continue
+        lines.append(f"- {g['theme']} (score {g['score']}): new: "
+                     + ", ".join(f"{w['es']} ({w['ru']})" for w in g["unknown"])
+                     + ("; forgotten: " + ", ".join(w["es"] for w in g["weak"]) if g["weak"] else ""))
+    core = next((g for g in gaps if g["theme"] == "basic"), None)
+    if core and (core["unknown"] or core["weak"]):
+        lines += ["", "CORE FREQUENT WORDS they lack or forget (weave 2–3 into every scene's targets): "
+                  + ", ".join(f"{w['es']} ({w['ru']})" for w in core["unknown"][:10] + core["weak"][:4])]
+    if prof:
+        lines += ["", "PROFILE — typical mistakes: " + "; ".join(m["pattern"] for m in prof.get("mistakes", [])),
+                  "Push next: " + "; ".join(prof.get("focus", []))]
+    if about:
+        lines += ["", "FACTS ABOUT THE LEARNER (in Russian):"] + [f"- {a['q']} — {a['a']}" for a in about]
+    seen = list(dict.fromkeys(have + recent))
+    if seen:
+        lines += ["", "TOPICS THEY ALREADY HAVE OR DID (do not repeat): " + "; ".join(seen[:60])]
+    lines += ["", f"Propose {n} scenes."]
+    out = llm.json_call(backend, "\n".join(lines), SUGGEST_SYSTEM, SUGGEST_SCHEMA, model, "low")
+    topics = []
+    for t in (out.get("topics") or [])[:n]:
+        title = str(t.get("title") or "").strip()[:120]
+        scene = str(t.get("scene") or "").strip()[:1500]
+        if not title or not scene:
+            continue
+        slug = re.sub(r"[^a-z0-9-]+", "-", str(t.get("slug") or "").lower()).strip("-")[:24] or "topic"
+        tid = f"s-{slug}-{hashlib.sha1((title + scene).encode()).hexdigest()[:4]}"
+        goals = []
+        for i, g in enumerate((t.get("goals") or [])[:4]):
+            gid = re.sub(r"[^a-z0-9-]+", "-", str(g.get("id") or "").lower()).strip("-")[:30] or f"g{i + 1}"
+            if str(g.get("ru") or "").strip():
+                goals.append({"id": gid, "ru": str(g["ru"]).strip()[:200]})
+        topics.append({
+            "id": tid, "emoji": str(t.get("emoji") or "💬")[:8], "title": title, "scene": scene,
+            "role": str(t.get("role") or "")[:300], "gender": t.get("gender") if t.get("gender") in ("m", "f") else "f",
+            "usted": bool(t.get("usted")), "goals": goals,
+            "vocab": [v for v in t.get("vocab") or [] if v in THEMES][:3],
+            "targets": [{"es": str(w.get("es") or "").strip()[:60], "ru": str(w.get("ru") or "").strip()[:100]}
+                        for w in (t.get("targets") or [])[:10] if str(w.get("es") or "").strip()],
+            "why": str(t.get("why") or "").strip()[:300],
+        })
+    return topics
 
 
 # ------------------------------------------------------------------ conversation journal and learner profile

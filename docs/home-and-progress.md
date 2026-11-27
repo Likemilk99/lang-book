@@ -35,3 +35,6 @@
 
 ## Tests
 `DailyPlanTest`.
+
+## «Тема дня»
+- A card on Home (`TopicOfDayCard`): the newest «Для вас» topic not practised yet ([live-chat.md](live-chat.md)). A tap opens «Живой разговор» and starts it as soon as the Mac is there (`LiveChat.pendingTopic`). Hidden until the Mac has suggested topics.

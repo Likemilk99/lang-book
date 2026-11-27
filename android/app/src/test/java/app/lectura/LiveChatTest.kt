@@ -8,6 +8,8 @@ import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatVoice
+import app.lectura.model.ChatTopic
+import app.lectura.model.SuggestedTopics
 import app.lectura.model.TopicStat
 import app.lectura.model.TopicStats
 import app.lectura.model.VocabList
@@ -112,6 +114,20 @@ class LiveChatTest {
         assertEquals("✓ 11 раз · 5 дн. назад", topicStatText(TopicStat(11, now - 5 * day, 0, 0), now))
         val stats = json.decodeFromString<TopicStats>("""{"topics":{"doctor":{"count":2,"last":5,"best":3,"goals":3,"turns":17}}}""")
         assertEquals(17, stats.topics["doctor"]?.turns)
+    }
+
+    @Test
+    fun parsesSuggestedTopics() {
+        val got = json.decodeFromString<SuggestedTopics>(
+            """{"topics":[{"id":"s-physio-642f","emoji":"💆","title":"Физиотерапевт","scene":"A physio in Valencia.",
+               "role":"Marta","gender":"f","usted":true,"goals":[{"id":"pain","ru":"сказать, что болит"}],
+               "vocab":["body-health"],"targets":[{"es":"espalda","ru":"спина"}],"why":"Тренирует me duele."}]}""",
+        )
+        val t = got.topics.single()
+        assertEquals("espalda", t.targets.single().es)
+        assertEquals("", t.day)
+        // the topic goes back to the Mac whole: targets included
+        assertTrue(json.encodeToString(ChatTopic.serializer(), t).contains("\"targets\""))
     }
 
     @Test

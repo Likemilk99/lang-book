@@ -74,7 +74,7 @@ The user's feedback: dialogues end too fast (few questions); repeating a topic g
 - Longer scenes for all topics: follow-up questions after each goal, one realistic complication mid-scene, at least N learner turns before wrapping up (by level, more on repeats), never end with goals open.
 - `POST /chat/stats` → per topic: times, last date, best goals. The setup screen shows «✓ 3 раза · вчера» on each topic (cached in Prefs for offline).
 
-**Stage 2 — «Для вас» and «Тема дня»:**
+**Stage 2 — «Для вас» and «Тема дня»:** ✅ done 2026-11-27 (not released). Verified with Claude: 2 topics in 15 s (incl. «Чёрная пятница» on Black Friday); the target words reached the prompt and the brief.
 - `learner.theme_gaps`: per vocab theme, frequent unknown words + forgotten words (frequency-weighted).
 - `POST /chat/suggest`: one model call with the gaps, the profile focus, recent topics, «Обо мне», the season and the Spain calendar → 4 topics in the `ChatTopic` format + 6–10 target words + «зачем» in Russian.
 - A topic's target words become the conversation's «new» words (brief tags, character introduces them).

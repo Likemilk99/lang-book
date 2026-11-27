@@ -106,6 +106,7 @@ fun HomeScreen(onRoute: (String) -> Unit, onProgress: () -> Unit) {
         ) {
             item { StatsCard(onClick = onProgress) }
             input?.let { inp -> item { TodayCard(DailyPlan.build(inp), onRoute) } }
+            item { TopicOfDayCard(onRoute) }
             item {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val book = input?.book
@@ -134,6 +135,39 @@ fun HomeScreen(onRoute: (String) -> Unit, onProgress: () -> Unit) {
         showReminder = false
         reminderOn = app.prefs.reminderEnabled
     })
+}
+
+/**
+ * «Тема дня»: the newest «Для вас» topic not practised yet (the Mac suggests new ones once a day when «Живой
+ * разговор» is opened). A tap opens the chat and starts it as soon as the Mac is there.
+ */
+@Composable
+private fun TopicOfDayCard(onRoute: (String) -> Unit) {
+    val chat = LecturaApp.instance.chat
+    val stats by chat.stats.collectAsStateWithLifecycle()
+    val suggested by chat.suggested.collectAsStateWithLifecycle()
+    val active by chat.state.collectAsStateWithLifecycle()
+    val t = remember(stats, suggested) { chat.topicOfDay(stats) } ?: return
+    Card(
+        onClick = {
+            if (active == null) chat.pendingTopic = t
+            onRoute("chat")
+        },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("💬 Тема дня", style = MaterialTheme.typography.labelLarge)
+            Text("${t.emoji} ${t.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
+            if (t.targets.isNotEmpty()) {
+                Text(
+                    "Новые слова: " + t.targets.joinToString(", ") { it.es },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 @Composable
