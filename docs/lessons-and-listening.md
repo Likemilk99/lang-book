@@ -17,6 +17,8 @@
 - **UI:** `ui/LessonsScreen.kt` (mode chips, sources with checkboxes and an estimated length, the «По кругу» bottom bar, `NowPlaying` card with «🔁 круг N»).
 
 ## Listening trainer («Тренажёр слуха»)
+The web version has it too, without recording answers: [web.md](web.md).
+
 - **Data** (`data/Listening.kt`), 10 items per session (`Listening.SESSION`):
   - **Диктант** (`dictation()`): review phrases with spaces, already studied ones first, topped up from the A0 phrasebook. You hear the phrase and type or say it. Missed words are marked red and underlined via `SpeechMatch.compare`.
   - **«Понять на слух»** (`comprehension()`): the other person's lines and «понять» items from scenarios — what sellers, doctors and clerks will say to you. You pick the meaning in Russian.

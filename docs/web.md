@@ -6,7 +6,7 @@ A browser version for practising on the computer when the phone is not at hand (
 - **«Тема дня»** on Home, as on the phone ([home-and-progress.md](home-and-progress.md)): the newest «Для вас» topic not practised yet; a click starts it.
 - **«Живой разговор»** ([live-chat.md](live-chat.md)): topics, «Для вас», «Истории», «Перед разговором», hints, ❓, word lookup, the summary, the Mac voice or the browser voice, speech recognition.
 - **«Чтение»:** the library (level filter, «Оригиналы», «Продолжить»), the reader with the narrator's voice, word lookup, chapter phrases, glossary and questions. Details below.
-- **Not yet:** the listening trainer (the Home tile says «Скоро»).
+- **«Тренажёр слуха»:** «Понять на слух» and «Диктант», as on the phone. Details below.
 - **No learning progress.** The web version does not read or change the phone's data: no review, no «＋ учить», no «Фразы в повторение», chapter questions are not recorded. The reading position is kept in this browser only. Syncing progress between the phone and the web version is a later stage.
   - The server still keeps its own records of a web conversation, the same as for the phone: the journal, the learner profile, topic stats and story chain progress ([learner-progress.md](learner-progress.md)). So they show up on the phone too.
   - The words for a conversation come from the last progress snapshot the phone sent (`POST /progress`).
@@ -29,6 +29,8 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/topics.json` | The 13 scenes = `CHAT_TOPICS` |
 | `lib/books.ts` | The book format (= `model/Book.kt`), `computeSpaces` (the same spacing rules), `sentenceText` |
 | `lib/reader.svelte.ts` | The reader's player and the reading position per book (`localStorage`) |
+| `lib/match.ts` | Answer checking = `TextMatch` (`same`, `sameLoose`), `SpeechMatch.compare`, `SpanishNumbers`; `match.test.ts` has the Kotlin tests' cases |
+| `lib/listening.ts` | Listening sessions = `data/Listening.kt` (`questions` with distractors from the same scenario first) |
 | `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary; library, reader, word panel, chapter quiz |
 
 ## Server side (`pipeline/server.py`)
@@ -48,6 +50,11 @@ A browser version for practising on the computer when the phone is not at hand (
 - **Reader:** click a word → its translation here, the dictionary form and its dictionary translation, the grammar note, the sentence with its translation, «▶ Читать отсюда». Player: ▶/⏸ (Space), ⏮/⏭ (←/→), speed 0.8–1.15×, 🎙 while the narrator reads, the current sentence's translation in the bar; it reads to the end of the chapter and keeps the sentence in view. «перевод под предложениями» shows every translation.
 - **Chapter tabs:** «Фразы» (`phrases`), «Словарик» (`glossary`), «Вопросы» (`questions` + `replies`, checked at once, not saved).
 - **Not yet:** multi-word expressions (`ExpressionIndex`), saving words, shadowing / role-play.
+
+## Listening trainer (`screens/Listen.svelte`)
+- **`GET /web/listening`** (`listening_pools`): dictation phrases from the A0 and A1 phrasebooks (with a space, as on the phone), and «понять на слух» items — the other person's scenario lines and the «понять» items, grouped by scenario. `clip` names a bundled narrator clip, served by **`GET /web/clip/<phrasebook|scenarios>/<name>.m4a`**; without one the browser voice reads.
+- **Differences from the phone:** dictation has no review phrases (the phone puts the learner's own first) and a choice of A0 / A1; nothing is recorded (`recordFreeExercise`, a missed review phrase going back to review).
+- Speed 0.8 / 1.0 / 1.2, «один раз». Dictation: type or say it (the mic), the verdict as on the phone (exact / accents / «пропущено немного» / % of words), missed words red. Keys: 1–4 answer, Enter next, R replay.
 
 ## Sound and speech
 - **Speech recognition:** the Web Speech API. In Safari it is Apple's recognizer (the one dictation uses); Chrome sends the audio to Google, so Safari is the browser to use. `es-ES` regardless of the system language, interim text goes into the field, up to 3 alternatives.

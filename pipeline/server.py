@@ -701,6 +701,42 @@ def book_clip(bid: str, name: str) -> bytes | None:
         return None
 
 
+def listening_pools() -> dict:
+    """Material of the listening trainer, like data/Listening.kt: dictation from the phrasebooks (phrases with a space;
+    the phone puts the learner's own review phrases first, the web version has no review), «понять на слух» from the
+    other person's scenario lines and «понять» items, grouped by scenario for the distractors. `clip` is a narrator
+    clip name or "" (then the browser voice reads it)."""
+    pb_clips = {f.stem for f in (ASSETS / "phrasebook" / "audio").glob("*.m4a")}
+    sc_clips = {f.stem for f in (ASSETS / "scenarios" / "audio").glob("*.m4a")}
+    dictation: dict[str, list] = {}
+    for f in sorted((ASSETS / "phrasebook").glob("phrasebook_*.json")):
+        pb = json.loads(f.read_text(encoding="utf-8"))
+        dictation[pb["level"]] = [
+            {"es": p["es"], "ru": p["ru"], "clip": f"phrasebook/{p['id']}" if p["id"] in pb_clips else ""}
+            for t in pb["themes"] for p in t["phrases"] if " " in p["es"].strip()]
+    understand = []
+    for s in json.loads((ASSETS / "scenarios" / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]:
+        for d in s.get("dialogs", []):
+            for i, line in enumerate(d["lines"]):
+                if line["who"] != "me":
+                    name = f"{s['id']}_{d['id']}_{i}"
+                    understand.append({"es": line["es"], "ru": line["ru"], "group": s["id"], "level": s.get("level", ""),
+                                       "clip": f"scenarios/{name}" if name in sc_clips else ""})
+        for i, u in enumerate(s.get("understand", [])):
+            name = f"{s['id']}_u{i}"
+            understand.append({"es": u["es"], "ru": u["ru"], "group": s["id"], "level": s.get("level", ""),
+                               "clip": f"scenarios/{name}" if name in sc_clips else ""})
+    return {"dictation": dictation, "understand": understand}
+
+
+def asset_clip(kind: str, name: str) -> Path | None:
+    """A bundled narrator clip of the phrasebooks or the scenarios (audio.py --phrasebook / --scenarios)."""
+    if kind not in ("phrasebook", "scenarios") or not NAME_RE.match(name):
+        return None
+    f = ASSETS / kind / "audio" / f"{name}.m4a"
+    return f if f.is_file() else None
+
+
 # -------------------------------------------------------------------- HTTP
 
 def make_app(hub: Hub, code: str):
@@ -792,6 +828,15 @@ def make_app(hub: Hub, code: str):
         if book is None:
             raise web.HTTPNotFound()
         return web.json_response(book)
+
+    async def web_listening(request):
+        return web.json_response(await asyncio.to_thread(listening_pools))
+
+    async def web_asset_clip(request):
+        f = asset_clip(request.match_info["kind"], request.match_info["name"])
+        if f is None:
+            raise web.HTTPNotFound()
+        return web.FileResponse(f, headers={"Content-Type": "audio/mp4", "Cache-Control": "private, max-age=86400"})
 
     async def web_book_clip(request):
         data = await asyncio.to_thread(book_clip, request.match_info["bid"], request.match_info["name"])
@@ -1029,7 +1074,8 @@ def make_app(hub: Hub, code: str):
                     web.get("/assets/{path:.+}", web_static), web.post("/web/login", web_login),
                     web.get("/web/info", web_info), web.post("/web/vocab", web_vocab),
                     web.get("/web/books", web_books), web.get("/web/book/{bid}", web_book),
-                    web.get("/web/book/{bid}/audio/{name}.m4a", web_book_clip)])
+                    web.get("/web/book/{bid}/audio/{name}.m4a", web_book_clip),
+                    web.get("/web/listening", web_listening), web.get("/web/clip/{kind}/{name}.m4a", web_asset_clip)])
     return app
 
 
