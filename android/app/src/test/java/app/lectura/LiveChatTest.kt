@@ -50,6 +50,13 @@ class LiveChatTest {
         repeat(20) { assertTrue(re.matches(LiveChat.newId())) }
     }
 
+    /** The web version (web/src/lib/topics.json) offers the same scenes: a topic added here must be added there. */
+    @Test
+    fun webTopicsMatch() {
+        val web = json.decodeFromString<List<ChatTopic>>(File("../../web/src/lib/topics.json").readText())
+        assertEquals(CHAT_TOPICS, web)
+    }
+
     @Test
     fun levelsMatchServer() {
         val py = File("../../pipeline/chat.py").readText()

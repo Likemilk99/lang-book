@@ -1,0 +1,25 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { checkAuth, conn } from './lib/api.svelte'
+  import Login from './screens/Login.svelte'
+  import Home from './screens/Home.svelte'
+  import Chat from './screens/Chat.svelte'
+
+  let route = $state(location.hash.replace(/^#\/?/, ''))
+  onMount(() => {
+    void checkAuth()
+    const on = () => (route = location.hash.replace(/^#\/?/, ''))
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  })
+</script>
+
+{#if conn.authed === null}
+  <div class="page"><span class="spinner"></span></div>
+{:else if !conn.authed}
+  <Login />
+{:else if route === 'chat'}
+  <Chat />
+{:else}
+  <Home />
+{/if}

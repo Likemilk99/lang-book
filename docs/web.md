@@ -1,0 +1,51 @@
+# Web version
+
+A browser version for practising on the computer when the phone is not at hand (for example, its battery is flat). It is served by the home server (`pipeline/server.py`) and runs on the same computer: `http://localhost:8765`.
+
+## Scope (stage 1)
+- **«Тема дня»** on Home, as on the phone ([home-and-progress.md](home-and-progress.md)): the newest «Для вас» topic not practised yet; a click starts it.
+- **«Живой разговор»** ([live-chat.md](live-chat.md)): topics, «Для вас», «Истории», «Перед разговором», hints, ❓, word lookup, the summary, the Mac voice or the browser voice, speech recognition.
+- **Not yet:** reading books, the listening trainer (the Home tiles say «Скоро»).
+- **No learning progress.** The web version does not read or change the phone's data: no review, no «＋ учить», no «Фразы в повторение». Syncing progress between the phone and the web version is a later stage.
+  - The server still keeps its own records of a web conversation, the same as for the phone: the journal, the learner profile, topic stats and story chain progress ([learner-progress.md](learner-progress.md)). So they show up on the phone too.
+  - The words for a conversation come from the last progress snapshot the phone sent (`POST /progress`).
+
+## Stack
+- Svelte 5 (runes) + TypeScript + Vite, in `web/`. No UI kit, no router (hash routes `#/`, `#/chat`).
+- `web/dist` is not committed. `ensure_web()` in `server.py` builds it at server start when the sources are newer than `dist/index.html` (`npm ci` when `package-lock.json` changed, then `npm run build`). Without Node the server prints a hint and works for the phone as before.
+- `Lectura Server.command` finds `npm` from Homebrew or nvm: a double-clicked script doesn't read `~/.zshrc`.
+
+## Code map (`web/src/`)
+
+| File | Contents |
+|---|---|
+| `lib/api.svelte.ts` | `conn` state, `post`/`get`, login, the WebSocket `/ws` with reconnect |
+| `lib/chat.svelte.ts` | `LiveChat`: a port of `data/LiveChat.kt` (turns, WebSocket events, the play queue, ❓, word lookup, restart after a server restart) |
+| `lib/audio.ts` | One `<audio>` element for the Mac clips, `speechSynthesis` es-ES for the browser voice, `unlock()` |
+| `lib/speech.ts` | Speech recognition (Web Speech API, `es-ES`) |
+| `lib/settings.svelte.ts` | Settings in `localStorage`: level, voice, rate, auto-send, manual stop, the custom topic, cached stats |
+| `lib/text.ts` | `dropNumberGloss`, `topicStatText`, `nextHintLevel`, `tokens`, `newId` — the same behaviour as the Kotlin code |
+| `lib/topics.json` | The 13 scenes = `CHAT_TOPICS` |
+| `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary |
+
+## Server side (`pipeline/server.py`)
+- **Login:** `POST /web/login {code}` checks the same 6-digit code as the phone (with the same slow-down on wrong codes) and sets the `lectura` cookie (HttpOnly, SameSite=Strict, a year). The browser can't send the `X-Lectura-Code` header on a WebSocket or an `<audio src>`, so the `auth` middleware accepts the header or the cookie.
+- **Public without the code:** `GET /`, `/index.html`, `/favicon.svg`, `/assets/*` (the page holds no data) and `POST /web/login`.
+- **`GET /web/info`:** `{audio, llm, about}` — whether the Mac voice is on, who writes the texts, how many «Обо мне» answers the server has.
+- **«Для вас» lives on the server** (`POST /chat/suggested`, `/chat/suggested/dismiss`; see [live-chat.md](live-chat.md)). On Home and the topic picker the web version asks for new topics by itself once a day (`autoSuggest`, one try per page load) unless the server already has some from today — from the phone or the browser — so the two don't both pay for a model call. ✕ removes a topic on the server (the phone keeps its own copy).
+- **`POST /web/vocab {level, themes}`:** the words of the topic's vocab themes at the chat level (the 4th hint step), like `HintPanel` on the phone.
+- **«Обо мне» (`about_of`):** the phone always sends `about`. A request without the key (the web version) gets the answers translated on this computer (`stored_about`: `personal.py` results, the latest per question).
+- `/ws` logs «💻 браузер» or «📱 телефон» (by the header).
+
+## Sound and speech
+- **Speech recognition:** the Web Speech API. In Safari it is Apple's recognizer (the one dictation uses); Chrome sends the audio to Google, so Safari is the browser to use. `es-ES` regardless of the system language, interim text goes into the field, up to 3 alternatives.
+  - The mic needs `localhost` or HTTPS, so open the page on the computer running the server. From another computer on plain `http://` the mic is blocked; typing and macOS dictation in the field still work.
+  - «Микрофон слушает, пока не нажмёте «стоп»» = `continuous` (otherwise it ends at the first pause). `⌥ Space` toggles the mic.
+  - `service-not-allowed` → turn on Dictation in System Settings → Keyboard.
+- **Voices:** «Без звука», «Голос браузера» (`speechSynthesis`, an es-ES voice from `lib/voices.svelte.ts`: Premium/Enhanced/Siri first, a natural voice of the wrong gender before a robotic macOS «Eloquence» one of the right gender — Eddy, Reed, Rocko… — so without «Jorge» male characters get Mónica). Browsers fill the voice list after the page loads (Safari sometimes without `voiceschanged`), so the list is polled for ~5 s before «no Spanish voice» is shown, «Голос Mac» (WAV clips from `/chat/audio/`, fetched as blobs so 🔊 replays them after the server deleted them).
+- **Safari autoplay:** sound plays only after a click. `unlock()` runs inside the clicks that start or continue a conversation, and every clip plays through the same `<audio>` element.
+
+## Develop and check
+- `cd web && npm run dev` — hot reload on `http://localhost:5173`; the API goes to the running server on 8765 (`vite.config.ts` proxy).
+- `npm run check` (svelte-check + tsc), `npm test` (vitest: `lib/text.test.ts`, the same cases as `LiveChatTest.kt`).
+- `LiveChatTest.webTopicsMatch` (Android unit tests) fails when `CHAT_TOPICS` and `web/src/lib/topics.json` differ: a new scene goes into both.

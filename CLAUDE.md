@@ -20,6 +20,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 | Progress mirror on the Mac, `learner.py`, frequency ranks, chat journal and learner profile | [docs/learner-progress.md](docs/learner-progress.md) |
 | «Мои фразы»: `server.py` (Wi-Fi), `personal.py` (USB) | [docs/my-phrases.md](docs/my-phrases.md) |
 | Home server on macOS/Windows, Claude vs local model (`llm.py`) | [docs/home-server.md](docs/home-server.md) |
+| Web version (Svelte in `web/`, served by `server.py`) | [docs/web.md](docs/web.md) |
 | Audio lessons, listening trainer | [docs/lessons-and-listening.md](docs/lessons-and-listening.md) |
 | Home, daily plan, reminder, progress | [docs/home-and-progress.md](docs/home-and-progress.md) |
 | Syllabus and grammar | [docs/grammar-curriculum.md](docs/grammar-curriculum.md) |
@@ -59,5 +60,6 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
   - `export PATH="$HOME/Library/Android/sdk/platform-tools:$HOME/Library/Android/sdk/emulator:$PATH"`
   - `emulator -avd Pixel_8_Pro -no-window -no-audio -no-boot-anim`
   - Install `app-release.apk` (release-signed).
+- **Web version:** `http://localhost:8765` while the server runs (it builds `web/dist` itself; needs Node). Dev: `cd web && npm run dev`; checks: `npm run check && npm test`.
 - **«Мои фразы» server:** double-click `Lectura Server.command` on macOS or `Lectura Server.bat` on Windows (or `python3 pipeline/server.py`). Without Claude Code it uses a local model in Ollama (`--llm local`).
 - **Ancestor:** the project's ancestor is Eppika (reading adapted books).

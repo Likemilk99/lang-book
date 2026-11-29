@@ -1,0 +1,375 @@
+[
+  {
+    "id": "cafe",
+    "emoji": "☕",
+    "title": "Бар: завтрак",
+    "scene": "A small bar-café in Madrid, weekday morning. The learner comes in for breakfast.",
+    "role": "Javi, the waiter, friendly and quick",
+    "gender": "m",
+    "usted": false,
+    "goals": [
+      {
+        "id": "drink",
+        "ru": "заказать напиток"
+      },
+      {
+        "id": "food",
+        "ru": "заказать что-то поесть"
+      },
+      {
+        "id": "pay",
+        "ru": "спросить, сколько стоит, и заплатить"
+      }
+    ],
+    "vocab": [
+      "food",
+      "numbers",
+      "shopping"
+    ]
+  },
+  {
+    "id": "neighbour",
+    "emoji": "🏠",
+    "title": "Новая соседка",
+    "scene": "The staircase of the learner's apartment building. A neighbour sees the learner for the first time.",
+    "role": "Carmen, a chatty neighbour from the third floor",
+    "gender": "f",
+    "usted": false,
+    "goals": [
+      {
+        "id": "name",
+        "ru": "представиться"
+      },
+      {
+        "id": "from",
+        "ru": "сказать, откуда ты и сколько живёшь в Испании"
+      },
+      {
+        "id": "job",
+        "ru": "рассказать, чем занимаешься"
+      },
+      {
+        "id": "bye",
+        "ru": "вежливо попрощаться"
+      }
+    ],
+    "vocab": [
+      "identity",
+      "family",
+      "home"
+    ]
+  },
+  {
+    "id": "market",
+    "emoji": "🍅",
+    "title": "Рынок: фрукты и овощи",
+    "scene": "A fruit and vegetable stall at the neighbourhood market.",
+    "role": "Paco, the greengrocer",
+    "gender": "m",
+    "usted": false,
+    "goals": [
+      {
+        "id": "ask",
+        "ru": "попросить 2–3 продукта с количеством (кило, штуки)"
+      },
+      {
+        "id": "price",
+        "ru": "спросить цену"
+      },
+      {
+        "id": "pay",
+        "ru": "заплатить и попрощаться"
+      }
+    ],
+    "vocab": [
+      "food",
+      "numbers",
+      "shopping"
+    ]
+  },
+  {
+    "id": "pharmacy",
+    "emoji": "💊",
+    "title": "Аптека",
+    "scene": "A pharmacy. The learner does not feel well and needs something without a prescription.",
+    "role": "the pharmacist",
+    "gender": "f",
+    "usted": true,
+    "goals": [
+      {
+        "id": "symptom",
+        "ru": "объяснить, что болит и с какого дня"
+      },
+      {
+        "id": "how",
+        "ru": "спросить, как принимать лекарство"
+      },
+      {
+        "id": "pay",
+        "ru": "заплатить"
+      }
+    ],
+    "vocab": [
+      "body-health",
+      "time",
+      "numbers"
+    ]
+  },
+  {
+    "id": "doctor",
+    "emoji": "🩺",
+    "title": "У врача",
+    "scene": "A consultation at the health centre (centro de salud).",
+    "role": "the family doctor",
+    "gender": "f",
+    "usted": true,
+    "goals": [
+      {
+        "id": "symptom",
+        "ru": "описать симптомы"
+      },
+      {
+        "id": "since",
+        "ru": "сказать, сколько дней это длится"
+      },
+      {
+        "id": "allergy",
+        "ru": "ответить про аллергии и лекарства"
+      },
+      {
+        "id": "advice",
+        "ru": "понять рекомендацию и переспросить, если непонятно"
+      }
+    ],
+    "vocab": [
+      "body-health",
+      "time"
+    ]
+  },
+  {
+    "id": "flat",
+    "emoji": "🔑",
+    "title": "Звонок по объявлению о квартире",
+    "scene": "A phone call about a flat for rent seen on Idealista.",
+    "role": "the owner of the flat",
+    "gender": "m",
+    "usted": true,
+    "goals": [
+      {
+        "id": "free",
+        "ru": "спросить, свободна ли квартира"
+      },
+      {
+        "id": "price",
+        "ru": "узнать цену и что входит (agua, luz, comunidad)"
+      },
+      {
+        "id": "visit",
+        "ru": "договориться о просмотре: день и время"
+      }
+    ],
+    "vocab": [
+      "home",
+      "numbers",
+      "time"
+    ]
+  },
+  {
+    "id": "repair",
+    "emoji": "🔧",
+    "title": "Сантехник: течёт кран",
+    "scene": "The learner calls a plumber because the kitchen tap is leaking.",
+    "role": "Luis, the plumber",
+    "gender": "m",
+    "usted": false,
+    "goals": [
+      {
+        "id": "problem",
+        "ru": "объяснить проблему"
+      },
+      {
+        "id": "address",
+        "ru": "дать адрес"
+      },
+      {
+        "id": "when",
+        "ru": "договориться о времени"
+      },
+      {
+        "id": "price",
+        "ru": "спросить примерную цену"
+      }
+    ],
+    "vocab": [
+      "home",
+      "services",
+      "time"
+    ]
+  },
+  {
+    "id": "directions",
+    "emoji": "🗺️",
+    "title": "Спросить дорогу",
+    "scene": "A street in the city centre. The learner looks for the nearest metro station.",
+    "role": "a friendly older lady passing by",
+    "gender": "f",
+    "usted": true,
+    "goals": [
+      {
+        "id": "ask",
+        "ru": "вежливо спросить дорогу"
+      },
+      {
+        "id": "check",
+        "ru": "переспросить или уточнить (далеко? налево?)"
+      },
+      {
+        "id": "thanks",
+        "ru": "поблагодарить"
+      }
+    ],
+    "vocab": [
+      "city",
+      "travel"
+    ]
+  },
+  {
+    "id": "train",
+    "emoji": "🚆",
+    "title": "Вокзал: билет на поезд",
+    "scene": "The ticket office at a Renfe train station.",
+    "role": "the ticket seller",
+    "gender": "m",
+    "usted": true,
+    "goals": [
+      {
+        "id": "ticket",
+        "ru": "купить билет: куда, когда, туда-обратно"
+      },
+      {
+        "id": "time",
+        "ru": "узнать время отправления и платформу"
+      },
+      {
+        "id": "pay",
+        "ru": "заплатить"
+      }
+    ],
+    "vocab": [
+      "travel",
+      "time",
+      "numbers"
+    ]
+  },
+  {
+    "id": "restaurant",
+    "emoji": "🍽️",
+    "title": "Ресторан: menú del día",
+    "scene": "A restaurant at lunchtime, menú del día with first course, second course and dessert.",
+    "role": "Marta, the waitress",
+    "gender": "f",
+    "usted": false,
+    "goals": [
+      {
+        "id": "first",
+        "ru": "выбрать первое и второе"
+      },
+      {
+        "id": "drink",
+        "ru": "выбрать напиток"
+      },
+      {
+        "id": "bill",
+        "ru": "попросить счёт"
+      }
+    ],
+    "vocab": [
+      "food",
+      "numbers"
+    ]
+  },
+  {
+    "id": "colleague",
+    "emoji": "💬",
+    "title": "Коллега: выходные",
+    "scene": "Monday morning, coffee break at work. A colleague asks about the weekend.",
+    "role": "Lucía, a colleague",
+    "gender": "f",
+    "usted": false,
+    "goals": [
+      {
+        "id": "weekend",
+        "ru": "рассказать, что делал(а) в выходные"
+      },
+      {
+        "id": "ask",
+        "ru": "спросить о её выходных"
+      },
+      {
+        "id": "plan",
+        "ru": "предложить что-то сделать вместе"
+      }
+    ],
+    "vocab": [
+      "leisure",
+      "time",
+      "feelings"
+    ]
+  },
+  {
+    "id": "meetup",
+    "emoji": "📱",
+    "title": "Договориться о встрече",
+    "scene": "A chat with a Spanish friend about meeting this week.",
+    "role": "Dani, a Spanish friend",
+    "gender": "m",
+    "usted": false,
+    "goals": [
+      {
+        "id": "propose",
+        "ru": "предложить встретиться и что делать"
+      },
+      {
+        "id": "when",
+        "ru": "договориться о дне и времени"
+      },
+      {
+        "id": "where",
+        "ru": "договориться о месте"
+      }
+    ],
+    "vocab": [
+      "leisure",
+      "time",
+      "city"
+    ]
+  },
+  {
+    "id": "padron",
+    "emoji": "🏛️",
+    "title": "Ayuntamiento: empadronamiento",
+    "scene": "The citizen service office of the town hall. The learner wants to register their address (empadronarse).",
+    "role": "the civil servant at the desk",
+    "gender": "m",
+    "usted": true,
+    "goals": [
+      {
+        "id": "what",
+        "ru": "объяснить, что нужно"
+      },
+      {
+        "id": "docs",
+        "ru": "ответить про документы (pasaporte, contrato de alquiler)"
+      },
+      {
+        "id": "data",
+        "ru": "назвать имя, адрес и телефон"
+      }
+    ],
+    "vocab": [
+      "services",
+      "identity",
+      "numbers"
+    ]
+  }
+]

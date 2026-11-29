@@ -2,7 +2,7 @@
 
 A free conversation with a character in a scene (waiter, neighbour, doctor…) at the learner's level. The learner answers by voice or keyboard. The Mac plays the character with `claude -p` and can voice the replies with Qwen3-TTS. Everything runs locally: the Mac + the Claude subscription, no rented servers or API keys. Without Claude Code the character is a local model in Ollama (`LocalChat`, default gemma4:e4b), and the server also runs on Windows: see [home-server.md](home-server.md).
 
-The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`.
+The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`. The same conversation runs in the browser too: [web.md](web.md).
 
 ## Mac side
 - **`pipeline/chat.py`:**
@@ -33,10 +33,11 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
 | Endpoint | |
 |---|---|
 | `POST /progress` (snapshot) | The phone's progress before each conversation → `learner.db` ([learner-progress.md](learner-progress.md)) |
-| `POST /chat/start` `{chat, level, topic, about, history?, text?, audio, whisper}` | Creates the session (closes an older one with the same id; keeps at most 3 claude processes) and runs the first turn (`[START]`, or `text` with `history` after a Mac restart). Returns the turn |
+| `POST /chat/start` `{chat, level, topic, about, history?, text?, audio, whisper}` | Creates the session (closes an older one with the same id; keeps at most 3 claude processes) and runs the first turn (`[START]`, or `text` with `history` after a Mac restart). Returns the turn. Without `about` (the web version) the server uses the «Обо мне» answers stored on the computer ([web.md](web.md)) |
 | `POST /chat/<id>/say` `{text, audio, whisper}` | One learner turn → the full turn JSON (`ChatReply`). 404 `nochat` if the Mac forgot the chat |
 | `POST /chat/<id>/ask` `{kind: how\|word, q, sentence?, level, topic}` | ❓ during the chat (`chat.ask_tutor`): «how» → `{options, note_ru, example}`, «word» → `{word: {es, ru, form_ru, note_ru}}`. A separate one-shot call (sonnet, low; ~4–6 s), so the character never sees the question and the turn does not move. Context: the session's turns, or the journal after a Mac restart. Logged to `asks` |
 | `POST /chat/suggest` `{level, about, have, n}` | «Для вас»: `learner.suggest_topics` (one model call, the chat model, ~15–20 s) → `{topics: [ChatTopic + targets + why]}` |
+| `POST /chat/suggested` / `POST /chat/suggested/dismiss {id}` | Every `/chat/suggest` batch is kept in `learner.db` (`suggested`, the last 12, newest first, with the day). The web version reads «Для вас» and «Тема дня» from here; the phone still keeps its own list in Prefs |
 | `POST /chat/chains` / `POST /chat/chain/new {level, about}` / `POST /chat/chain/delete {id}` | «Истории»: story chains with progress; a new one is one model call (~30–60 s, `learner.new_chain`) |
 | `POST /chat/stats` | Per topic id: `{count, last (ms), best goals, goals, turns}` from `learner.chats` |
 | `POST /chat/<id>/end` | Closes the process and deletes its audio; with 2+ learner turns, updates the learner profile in the background |

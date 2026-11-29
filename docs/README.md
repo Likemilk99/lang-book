@@ -14,6 +14,7 @@ Project-wide rules (user data, signing key, privacy, language) live in [`../CLAU
 | [live-chat.md](live-chat.md) | «Живой разговор»: a character on the Mac (`chat.py`), streaming over the server, voices, hints |
 | [live-chat-roadmap.md](live-chat-roadmap.md) | **Status and plan** of the live-chat personalization effort (what is done, released, verified, next) |
 | [learner-progress.md](learner-progress.md) | Progress mirror on the Mac (`learner.py`, `POST /progress`), frequency ranks, words for the conversation, chat journal and learner profile |
+| [web.md](web.md) | Web version in the browser (Svelte, served by `server.py`): «Живой разговор» without the phone |
 | [home-server.md](home-server.md) | The home server on macOS and Windows, Claude vs a local model (Ollama), the model comparison |
 | [my-phrases.md](my-phrases.md) | «Мои фразы»: entries in Russian → Mac (Wi-Fi server or USB) → phrases with audio in review |
 | [lessons-and-listening.md](lessons-and-listening.md) | Audio lessons for walks, the listening trainer |

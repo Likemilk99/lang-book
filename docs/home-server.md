@@ -9,6 +9,7 @@ The server (`pipeline/server.py`) serves «Мои фразы» ([my-phrases.md](
   - The file must keep CRLF line endings (`.gitattributes`).
   - On the first start Windows asks about the firewall: allow Python on private networks, or the phone can't reach the server.
   - The server keeps the PC awake while it runs (`SetThreadExecutionState`).
+- **Web version** ([web.md](web.md)): at start the server builds `web/` if it changed (needs Node) and serves it on `http://localhost:8765` with the same code.
 - Arguments pass through on both: `--llm`, `--local-model`, `--level`, `--no-audio`, `--new-code`.
 
 ## Environment (`ensure_venv`)

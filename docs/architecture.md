@@ -13,6 +13,7 @@
 
 ## Stack
 - **Android:** Kotlin, Jetpack Compose (Material3), Room, WorkManager, Navigation Compose, kotlinx.serialization, OkHttp. No DI: singletons live in `LecturaApp` (`LecturaApp.instance`).
+- **Web version:** Svelte 5 + TypeScript + Vite in `web/`, served by `pipeline/server.py` ([web.md](web.md)).
 - **Mac:** Python 3 scripts in `pipeline/`. Audio and the «Мои фразы» server run in their own venv (`pipeline/.cache/audio-venv`, created automatically by `uv`) with mlx-audio, mlx-whisper and aiohttp. Without MLX (Windows, Intel Mac) the server uses `pipeline/.cache/server-venv` (aiohttp, zeroconf) and has no voice of its own.
 
 ## Package map (`android/app/src/main/java/app/lectura/`)

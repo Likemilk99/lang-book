@@ -222,6 +222,9 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
         CREATE INDEX IF NOT EXISTS chats_topic ON chats(topic_id);
         -- story chains: linked episodes in one storyline; progress comes from the chats of each episode
         CREATE TABLE IF NOT EXISTS chains(id TEXT PRIMARY KEY, created INT, level TEXT, json TEXT);
+        -- «Для вас»: the last suggested topics (from the phone or the web version), newest first; the newest one not
+        -- practised yet is «Тема дня»
+        CREATE TABLE IF NOT EXISTS suggested(id TEXT PRIMARY KEY, day TEXT, at INT, seq INT, json TEXT);
         -- the learner profile Claude keeps after each conversation (typical mistakes, what works, what to push)
         CREATE TABLE IF NOT EXISTS profile(id INT PRIMARY KEY CHECK(id = 1), json TEXT, updated INT, chats INT);
     """)
@@ -557,6 +560,46 @@ def suggest_topics(backend, model: str, level: str, about: list[dict], have: lis
         if topic:
             topics.append(topic)
     return topics
+
+
+SUGGESTED_KEEP = 12  # = LiveChat.SUGGEST_KEEP on the phone
+
+
+def store_suggested(topics: list[dict], path: Path | None = None) -> None:
+    """Keep a batch of «Для вас» topics (newest batch first, its order kept); only the last SUGGESTED_KEEP stay."""
+    day, now = time.strftime("%Y-%m-%d"), int(time.time() * 1000)
+    db = connect(path)
+    try:
+        with db:
+            for seq, t in enumerate(topics):
+                db.execute("INSERT OR REPLACE INTO suggested VALUES (?,?,?,?,?)",
+                           (t["id"], day, now, seq, json.dumps(t, ensure_ascii=False)))
+            db.execute("DELETE FROM suggested WHERE id NOT IN "
+                       "(SELECT id FROM suggested ORDER BY at DESC, seq LIMIT ?)", (SUGGESTED_KEEP,))
+    finally:
+        db.close()
+
+
+def suggested(path: Path | None = None) -> list[dict]:
+    """The kept «Для вас» topics, newest first, each with the day it was suggested (yyyy-MM-dd)."""
+    path = path or DB_FILE
+    if not path.exists():
+        return []
+    db = connect(path)
+    try:
+        rows = db.execute("SELECT day, json FROM suggested ORDER BY at DESC, seq").fetchall()
+    finally:
+        db.close()
+    return [{**json.loads(j), "day": day} for day, j in rows]
+
+
+def dismiss_suggested(tid: str, path: Path | None = None) -> None:
+    db = connect(path)
+    try:
+        with db:
+            db.execute("DELETE FROM suggested WHERE id = ?", (tid,))
+    finally:
+        db.close()
 
 
 # ------------------------------------------------------------------ story chains (a game)

@@ -29,6 +29,9 @@ Runs on macOS and Windows (launchers: `Lectura Server.command`, `Lectura Server.
   предложение озвучивается сразу (chat.audio → GET /chat/audio/<имя>.wav). Пока идёт разговор,
   фоновая озвучка «Моих фраз» ждёт: MLX один, и разговор важнее.
 
+- Веб-версия (web/, docs/web.md): GET / — страница (собирается при запуске, нужен Node), вход по тому же коду
+  через POST /web/login → cookie, дальше те же /chat/* и /ws.
+
 ЛИЧНЫЕ ДАННЫЕ: всё лежит только в books/.work/personal (не в git) и на телефоне.
 """
 from __future__ import annotations
@@ -517,6 +520,87 @@ class Hub:
                     await chat.close()
 
 
+# -------------------------------------------------------------------- web version (web/, docs/web.md)
+
+WEB = HERE.parent / "web"
+WEB_DIST = WEB / "dist"
+# The browser can't put the code into a header of a WebSocket or an <audio src>, so after «Войти» it rides in
+# an HttpOnly cookie. SameSite=Strict: other sites can't make the browser send it.
+WEB_COOKIE = "lectura"
+# Served without the code: the page itself holds no data.
+WEB_PUBLIC = ("/", "/index.html", "/favicon.svg", "/web/login")
+
+
+def web_sources() -> list[Path]:
+    files = [WEB / n for n in ("package.json", "package-lock.json", "index.html", "vite.config.ts", "svelte.config.js")]
+    return [f for f in files + [*(WEB / "src").rglob("*"), *(WEB / "public").rglob("*")] if f.is_file()]
+
+
+def ensure_web() -> None:
+    """Build web/dist when the sources are newer (needs Node). Without Node the server works for the phone as before."""
+    if not (WEB / "package.json").exists():
+        return
+    index = WEB_DIST / "index.html"
+    newest = max((f.stat().st_mtime for f in web_sources()), default=0)
+    if index.exists() and index.stat().st_mtime >= newest:
+        return
+    npm = shutil.which("npm")
+    if not npm:
+        print("ℹ️  Веб-версия не собрана: нужен Node.js (https://nodejs.org). Телефон работает как обычно.", flush=True)
+        return
+    print("🔧 Собираю веб-версию…", flush=True)
+    lock = WEB / "node_modules" / ".package-lock.json"
+    if not lock.exists() or lock.stat().st_mtime < (WEB / "package-lock.json").stat().st_mtime:
+        r = subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=WEB, capture_output=True, text=True)
+        if r.returncode:
+            print(f"⚠️  npm ci не удался — веб-версии не будет:\n{(r.stderr or r.stdout)[-1500:]}", flush=True)
+            return
+    r = subprocess.run([npm, "run", "build"], cwd=WEB, capture_output=True, text=True)
+    if r.returncode:
+        print(f"⚠️  Веб-версия не собралась:\n{(r.stderr or r.stdout)[-1500:]}", flush=True)
+
+
+def stored_about() -> list[dict]:
+    """«Обо мне» answers translated on this computer (personal.py results), the latest per question. The web version
+    has no inbox of its own; the phone keeps sending its answers itself."""
+    from personal import load_results
+
+    latest: dict[str, dict] = {}
+    for r in load_results().values():
+        if r.get("kind") == "about" and r.get("ref") and r.get("ru"):
+            if r["ref"] not in latest or r.get("inboxId", 0) > latest[r["ref"]].get("inboxId", 0):
+                latest[r["ref"]] = r
+    return clean_about([{"q": r.get("question") or r["ref"], "a": r["ru"]} for r in latest.values()])
+
+
+def about_of(body: dict) -> list[dict]:
+    """The phone sends «about» (maybe empty); a request without the key (the web version) gets the stored answers."""
+    if "about" in body:
+        return clean_about(body.get("about"))
+    try:
+        return stored_about()
+    except Exception as err:  # noqa: BLE001 — a broken results.json must not break a conversation
+        log(f"⚠️  «Обо мне»: {err}")
+        return []
+
+
+def vocab_words(level: str, themes: list[str]) -> list[dict]:
+    """Words of the topic's vocab themes at the chat level (the 4th hint step), like HintPanel on the phone."""
+    from chat import CURRICULUM
+
+    levels = {"A0": ["A1"], "A1": ["A1"], "A2": ["A1", "A2"]}.get(level, ["A1", "A2", "B1"])
+    want = set(themes or ["basic"])
+    out: dict[str, dict] = {}
+    for lv in levels:
+        f = CURRICULUM / f"vocab_{lv}.json"
+        if f.exists():
+            for t in json.loads(f.read_text(encoding="utf-8"))["themes"]:
+                if t["id"] in want:
+                    for w in t["words"]:
+                        out.setdefault(w["l"], {"l": w["l"], "ru": w.get("ru", "")})
+    return list(out.values())
+
+
 # -------------------------------------------------------------------- HTTP
 
 def make_app(hub: Hub, code: str):
@@ -524,14 +608,22 @@ def make_app(hub: Hub, code: str):
 
     fails: list[float] = []
 
+    async def code_ok(given: str, request) -> bool:
+        if hmac.compare_digest(given.encode(), code.encode()):
+            return True
+        now = time.time()
+        fails[:] = [t for t in fails if now - t < 60] + [now]
+        await asyncio.sleep(min(len(fails), 10) * 0.5)  # перебор кода — медленно
+        log(f"🔒 неверный код от {request.remote}")
+        return False
+
     @web.middleware
     async def auth(request, handler):
-        given = request.headers.get("X-Lectura-Code", "")
-        if not hmac.compare_digest(given.encode(), code.encode()):
-            now = time.time()
-            fails[:] = [t for t in fails if now - t < 60] + [now]
-            await asyncio.sleep(min(len(fails), 10) * 0.5)  # перебор кода — медленно
-            log(f"🔒 неверный код от {request.remote}")
+        if request.method == "GET" and (request.path in WEB_PUBLIC or request.path.startswith("/assets/")) \
+                or request.path == "/web/login":
+            return await handler(request)
+        given = request.headers.get("X-Lectura-Code") or request.cookies.get(WEB_COOKIE, "")
+        if not await code_ok(given, request):
             return web.json_response({"error": "code"}, status=401)
         return await handler(request)
 
@@ -539,7 +631,8 @@ def make_app(hub: Hub, code: str):
         ws = web.WebSocketResponse(heartbeat=15)
         await ws.prepare(request)
         hub.clients.add(ws)
-        log(f"📱 телефон подключился ({request.remote})")
+        who = "📱 телефон" if request.headers.get("X-Lectura-Code") else "💻 браузер"
+        log(f"{who} подключился ({request.remote})")
         await ws.send_json({"type": "hello", "protocol": PROTOCOL, "audio": hub.audio, "chat": True})
         await ws.send_json(hub.status())
         try:
@@ -548,8 +641,48 @@ def make_app(hub: Hub, code: str):
                     break
         finally:
             hub.clients.discard(ws)
-            log("📱 телефон отключился")
+            log(f"{who} отключился")
         return ws
+
+    # ---------------------------------------------------------------- web version
+
+    async def web_page(request):
+        index = WEB_DIST / "index.html"
+        if not index.is_file():
+            return web.Response(
+                text="<meta charset=utf-8><p style='font:16px system-ui;margin:2em'>Веб-версия ещё не собрана: "
+                     "установите Node.js (https://nodejs.org) и перезапустите сервер — он соберёт её сам.</p>",
+                content_type="text/html")
+        return web.FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+    async def web_static(request):
+        name = request.path.lstrip("/")
+        f = (WEB_DIST / name).resolve()
+        if not f.is_file() or not f.is_relative_to(WEB_DIST.resolve()):
+            raise web.HTTPNotFound()
+        # Vite puts a content hash into every /assets/ name, so they never change.
+        cache = "public, max-age=31536000, immutable" if name.startswith("assets/") else "no-cache"
+        return web.FileResponse(f, headers={"Cache-Control": cache})
+
+    async def web_login(request):
+        body = await body_of(request)
+        if not await code_ok(_s(body.get("code"), 20), request):
+            return web.json_response({"error": "code"}, status=401)
+        log(f"💻 вход в веб-версию ({request.remote})")
+        resp = web.json_response({"ok": True})
+        resp.set_cookie(WEB_COOKIE, code, max_age=365 * 86400, httponly=True, samesite="Strict", path="/")
+        return resp
+
+    async def web_info(request):
+        return web.json_response({"audio": hub.audio, "llm": hub.backend.label, "about": len(about_of({}))})
+
+    async def web_vocab(request):
+        from chat import LEVELS
+
+        body = await body_of(request)
+        level = body.get("level") if body.get("level") in LEVELS else "A1"
+        themes = [_s(t, 40) for t in (body.get("themes") or [])[:10] if _s(t, 40)]
+        return web.json_response({"words": await asyncio.to_thread(vocab_words, level, themes)})
 
     async def sync(request):
         try:
@@ -625,7 +758,7 @@ def make_app(hub: Hub, code: str):
         await asyncio.to_thread(learner.record_chat_start, cid, topic, level)
         words, tags = await asyncio.to_thread(learner.chat_context, level, topic["vocab"], True, topic["id"], cid,
                                               topic["targets"])
-        chat = make_session(hub.backend, cid, level, topic, clean_about(body.get("about")), hub.chat_model,
+        chat = make_session(hub.backend, cid, level, topic, about_of(body), hub.chat_model,
                             hub.chat_effort, words)
         chat.learner_words = tags
         chat.history = clean_history(body.get("history"))
@@ -658,12 +791,32 @@ def make_app(hub: Hub, code: str):
         log(f"✨ подбираю темы ({level})")
         try:
             topics = await asyncio.to_thread(learner.suggest_topics, hub.backend, hub.chat_model, level,
-                                             clean_about(body.get("about")), have, n)
+                                             about_of(body), have, n)
         except Exception as err:  # noqa: BLE001
             log(f"❌ темы: {err}")
             return web.json_response({"error": "suggest", "text": str(err)[:300]}, status=502)
         log("✨ " + " · ".join(t["title"] for t in topics))
+        try:
+            await asyncio.to_thread(learner.store_suggested, topics)
+        except Exception as err:  # noqa: BLE001 — the phone keeps its own copy anyway
+            log(f"⚠️  темы не сохранились: {err}")
         return web.json_response({"topics": topics})
+
+    async def chat_suggested(request):
+        """The kept «Для вас» topics (from the phone and the web version), newest first, with their day."""
+        import learner
+
+        return web.json_response({"topics": await asyncio.to_thread(learner.suggested)})
+
+    async def chat_suggested_dismiss(request):
+        import learner
+
+        body = await body_of(request)
+        tid = _s(body.get("id"), 80)
+        if not tid:
+            return web.json_response({"error": "id"}, status=400)
+        await asyncio.to_thread(learner.dismiss_suggested, tid)
+        return web.json_response({"ok": True})
 
     async def chat_chains(request):
         """Story chains with progress (episodes done / unlocked, the current one)."""
@@ -681,7 +834,7 @@ def make_app(hub: Hub, code: str):
         log(f"🎬 придумываю историю ({level})")
         try:
             chain = await asyncio.to_thread(learner.new_chain, hub.backend, hub.chat_model, level,
-                                            clean_about(body.get("about")))
+                                            about_of(body))
         except Exception as err:  # noqa: BLE001
             log(f"❌ история: {err}")
             return web.json_response({"error": "chain", "text": str(err)[:300]}, status=502)
@@ -753,9 +906,13 @@ def make_app(hub: Hub, code: str):
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
                     web.post("/chat/{cid}/ask", chat_ask), web.post("/chat/stats", chat_stats),
-                    web.post("/chat/suggest", chat_suggest), web.post("/chat/chains", chat_chains),
+                    web.post("/chat/suggest", chat_suggest), web.post("/chat/suggested", chat_suggested),
+                    web.post("/chat/suggested/dismiss", chat_suggested_dismiss), web.post("/chat/chains", chat_chains),
                     web.post("/chat/chain/new", chat_chain_new), web.post("/chat/chain/delete", chat_chain_delete),
-                    web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio)])
+                    web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio),
+                    web.get("/", web_page), web.get("/index.html", web_page), web.get("/favicon.svg", web_static),
+                    web.get("/assets/{path:.+}", web_static), web.post("/web/login", web_login),
+                    web.get("/web/info", web_info), web.post("/web/vocab", web_vocab)])
     return app
 
 
@@ -778,6 +935,7 @@ async def serve(args) -> None:
     import personal
 
     code = load_code(args.new_code)
+    ensure_web()
     hub = Hub(args.level, args.model, args.effort, not args.no_audio and MLX, args.chat_model, args.chat_effort,
               args.backend)
     runner = web.AppRunner(make_app(hub, code), access_log=None)
@@ -794,12 +952,14 @@ async def serve(args) -> None:
     stop_advertising = await advertise(f"Lectura {socket.gethostname().split('.')[0]}", args.port)
     keep_awake()
     voice = "голос Mac (Qwen3-TTS)" if hub.audio else "голос телефона"
+    web_note = "" if (WEB_DIST / "index.html").is_file() else "  — ещё не собрана"
     firewall = ("\n   Windows спросит про брандмауэр — разрешите Python доступ к частным сетям."
                 if sys.platform == "win32" else "")
     print(f"""
 🟢 Сервер «Мои фразы» запущен. Остановить — Ctrl+C.
    Код для телефона:  {code}
    Адрес (если телефон не найдёт сам):  {local_ip()}:{args.port}
+   Веб-версия на этом компьютере:  http://localhost:{args.port}  (тот же код){web_note}
    Тексты пишет: {args.backend.label}; озвучка: {voice}
    Данные: {personal.WORK}{firewall}
 """, flush=True)

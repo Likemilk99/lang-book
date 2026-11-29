@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
  * «Живой разговор»: тема — это сцена, роль собеседника и цели. Сам разговор ведёт Mac
  * (pipeline/chat.py через pipeline/server.py); телефон присылает тему целиком, поэтому новые темы
  * добавляются только здесь.
+ * The web version has the same list in web/src/lib/topics.json (LiveChatTest.webTopicsMatch checks it).
  */
 @Serializable
 data class ChatGoal(val id: String, val ru: String)
