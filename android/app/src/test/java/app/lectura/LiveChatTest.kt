@@ -9,6 +9,7 @@ import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatVoice
 import app.lectura.model.ChatTopic
+import app.lectura.model.StoryChains
 import app.lectura.model.SuggestedTopics
 import app.lectura.model.TopicStat
 import app.lectura.model.TopicStats
@@ -128,6 +129,25 @@ class LiveChatTest {
         assertEquals("", t.day)
         // the topic goes back to the Mac whole: targets included
         assertTrue(json.encodeToString(ChatTopic.serializer(), t).contains("\"targets\""))
+    }
+
+    @Test
+    fun parsesStoryChains() {
+        val c = json.decodeFromString<StoryChains>(
+            """{"chains":[{"id":"a3ddd294","title":"Рождество в Russafa","emoji":"🎄","premise_ru":"…","current":1,
+               "episodes":[{"id":"c-a3ddd294-1","emoji":"📝","title":"Запись на курс","scene":"An adult school.","role":"Carmen",
+                 "gender":"f","usted":true,"goals":[{"id":"a","ru":"x"}],"vocab":["education"],"targets":[{"es":"clase","ru":"урок"}],
+                 "why":"w","teaser":"t","done":true,"unlocked":true},
+                {"id":"c-a3ddd294-2","title":"Первый урок","scene":"The first class.","role":"Lucía","done":false,"unlocked":true}]}]}""",
+        ).chains.single()
+        assertEquals(false, c.finished)
+        val t = c.episodes[1].topic()
+        assertEquals("c-a3ddd294-2", t.id)
+        assertEquals("Первый урок", t.title)
+        assertEquals("The first class.", t.scene)
+        assertEquals("Lucía", t.role)
+        assertEquals("clase", c.episodes[0].topic().targets.single().es)
+        assertTrue(c.copy(current = 2).finished)
     }
 
     @Test

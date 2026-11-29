@@ -36,6 +36,50 @@ data class ChatTopic(
     val day: String = "",
 )
 
+/**
+ * A story chain («Истории»): linked episodes of one storyline with the same characters. The Mac keeps it and the
+ * progress (an episode is done when nearly all its goals were reached; the next one unlocks).
+ */
+@Serializable
+data class StoryChain(
+    val id: String,
+    val title: String = "",
+    val emoji: String = "",
+    val premise_ru: String = "",
+    val episodes: List<StoryEpisode> = emptyList(),
+    /** Index of the current episode (= episodes.size when the story is finished). */
+    val current: Int = 0,
+) {
+    val finished: Boolean get() = current >= episodes.size
+}
+
+@Serializable
+data class StoryEpisode(
+    val id: String,
+    val emoji: String = "",
+    val title: String = "",
+    val scene: String = "",
+    val role: String = "",
+    val gender: String = "f",
+    val usted: Boolean = false,
+    val goals: List<ChatGoal> = emptyList(),
+    val vocab: List<String> = emptyList(),
+    val targets: List<ChatPair> = emptyList(),
+    val why: String = "",
+    /** One intriguing line announcing the episode. */
+    val teaser: String = "",
+    val done: Boolean = false,
+    val unlocked: Boolean = false,
+) {
+    fun topic() = ChatTopic(id, emoji, title, scene, role, gender, usted, goals, vocab, targets, why)
+}
+
+@Serializable
+data class StoryChains(val chains: List<StoryChain> = emptyList())
+
+@Serializable
+data class NewStoryChain(val chain: StoryChain? = null)
+
 /** «Для вас»: topics the Mac suggested (kept in Prefs; regenerated, so not part of the backup). */
 @Serializable
 data class SuggestedTopics(val topics: List<ChatTopic> = emptyList())

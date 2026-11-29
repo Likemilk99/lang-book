@@ -37,6 +37,7 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
 | `POST /chat/<id>/say` `{text, audio, whisper}` | One learner turn → the full turn JSON (`ChatReply`). 404 `nochat` if the Mac forgot the chat |
 | `POST /chat/<id>/ask` `{kind: how\|word, q, sentence?, level, topic}` | ❓ during the chat (`chat.ask_tutor`): «how» → `{options, note_ru, example}`, «word» → `{word: {es, ru, form_ru, note_ru}}`. A separate one-shot call (sonnet, low; ~4–6 s), so the character never sees the question and the turn does not move. Context: the session's turns, or the journal after a Mac restart. Logged to `asks` |
 | `POST /chat/suggest` `{level, about, have, n}` | «Для вас»: `learner.suggest_topics` (one model call, the chat model, ~15–20 s) → `{topics: [ChatTopic + targets + why]}` |
+| `POST /chat/chains` / `POST /chat/chain/new {level, about}` / `POST /chat/chain/delete {id}` | «Истории»: story chains with progress; a new one is one model call (~30–60 s, `learner.new_chain`) |
 | `POST /chat/stats` | Per topic id: `{count, last (ms), best goals, goals, turns}` from `learner.chats` |
 | `POST /chat/<id>/end` | Closes the process and deletes its audio; with 2+ learner turns, updates the learner profile in the background |
 | `GET /chat/audio/<name>.wav` | A sentence clip, from `books/.work/personal/chat-audio/` |
@@ -88,6 +89,7 @@ The card is first on the «Говорить» tab (`LiveChatCard`); route `chat`
     - level A0–B1;
     - voice and «Проверять озвучку Whisper» (only for the Mac voice; to compare speed and quality);
     - «Голосовой ответ отправлять сразу»;
+    - «🎮 Истории» (`StoryCard`): a story chain as a path of episodes (✓ done, ▶ current, 🔒 locked), the current episode's teaser and new words, «▶ Играть»; «Новая история» (~40 s); ✕ deletes after a confirmation. Cached in `Prefs.chatChains`;
     - «✨ Для вас» (`SuggestedCard`): topics the Mac suggested — why, the new words, how it went, ✕ to remove; «Предложить темы / ещё». New ones come by themselves once a day when the screen opens with the Mac online (`LiveChat.suggest`, kept in `Prefs.chatSuggested`, at most 12, newest first);
     - the topics and «Своя тема». A practised topic shows «✓ 3 раза · вчера · цели 2/3» (`topicStatText`, from `POST /chat/stats`, cached in `Prefs.chatStats`).
   - «Перед разговором» (`BriefSheet`, a bottom sheet): goals, key words (tap — hear it; «повторить» / «новое» marks), patterns with 🔊, «Начать разговор» / «Вернуться к разговору». While the Mac is preparing it shows a progress bar; an older Mac server sends no brief and the sheet says so.

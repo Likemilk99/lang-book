@@ -80,7 +80,7 @@ The user's feedback: dialogues end too fast (few questions); repeating a topic g
 - A topic's target words become the conversation's «new» words (brief tags, character introduces them).
 - The phone keeps them in «Для вас» (swipe away, ✓ when done; «Предложить ещё»). «Тема дня» on Home: one suggestion per day.
 
-**Stage 3 — story chains (a game):**
+**Stage 3 — story chains (a game):** ✅ done 2026-11-27 (not released). Verified with Claude: «🎄 Рождество в Russafa», 6 episodes in 36 s with recurring characters; after episode 1 was done, episode 2 unlocked and its prompt carried the story so far.
 - A chain = 5–8 linked episodes in one storyline (moving into a flat → contract → internet → the neighbour → empadronamiento), generated from the learner's gaps and life.
 - Episodes unlock one by one (goals done in the previous one); characters and facts carry over (the previous episodes' summaries go into the prompt).
 - Chain progress lives on the Mac; the phone shows the chain as a path with the current episode.

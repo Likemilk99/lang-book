@@ -665,6 +665,39 @@ def make_app(hub: Hub, code: str):
         log("✨ " + " · ".join(t["title"] for t in topics))
         return web.json_response({"topics": topics})
 
+    async def chat_chains(request):
+        """Story chains with progress (episodes done / unlocked, the current one)."""
+        import learner
+
+        return web.json_response({"chains": await asyncio.to_thread(learner.chains_progress)})
+
+    async def chat_chain_new(request):
+        """A new story chain from the learner's gaps and life (one model call, ~30–60 s)."""
+        import learner
+        from chat import LEVELS
+
+        body = await body_of(request)
+        level = body.get("level") if body.get("level") in LEVELS else "A1"
+        log(f"🎬 придумываю историю ({level})")
+        try:
+            chain = await asyncio.to_thread(learner.new_chain, hub.backend, hub.chat_model, level,
+                                            clean_about(body.get("about")))
+        except Exception as err:  # noqa: BLE001
+            log(f"❌ история: {err}")
+            return web.json_response({"error": "chain", "text": str(err)[:300]}, status=502)
+        log(f"🎬 {chain['title']}: " + " → ".join(e["title"] for e in chain["episodes"]))
+        return web.json_response({"chain": chain})
+
+    async def chat_chain_delete(request):
+        import learner
+
+        body = await body_of(request)
+        cid = _s(body.get("id"), 20)
+        if not re.fullmatch(r"[0-9a-f]{8}", cid):
+            return web.json_response({"error": "id"}, status=400)
+        await asyncio.to_thread(learner.delete_chain, cid)
+        return web.json_response({"ok": True})
+
     async def chat_stats(request):
         """Per topic id: times practised, last time (ms), best goals — for the topic list on the phone."""
         import learner
@@ -720,7 +753,8 @@ def make_app(hub: Hub, code: str):
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
                     web.post("/chat/{cid}/ask", chat_ask), web.post("/chat/stats", chat_stats),
-                    web.post("/chat/suggest", chat_suggest),
+                    web.post("/chat/suggest", chat_suggest), web.post("/chat/chains", chat_chains),
+                    web.post("/chat/chain/new", chat_chain_new), web.post("/chat/chain/delete", chat_chain_delete),
                     web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio)])
     return app
 

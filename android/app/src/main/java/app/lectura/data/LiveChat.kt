@@ -15,6 +15,9 @@ import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
 import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.Phrase
+import app.lectura.model.NewStoryChain
+import app.lectura.model.StoryChain
+import app.lectura.model.StoryChains
 import app.lectura.model.SuggestedTopics
 import app.lectura.model.TopicStat
 import app.lectura.model.TopicStats
@@ -157,6 +160,48 @@ class LiveChat(
     private val _suggestError = MutableStateFlow("")
     /** Why the last suggestion failed ("" — fine). */
     val suggestError: StateFlow<String> = _suggestError.asStateFlow()
+
+    // ---------------------------------------------------------------- «Истории» (story chains)
+
+    private val _chains = MutableStateFlow(
+        runCatching { json.decodeFromString<StoryChains>(prefs.chatChains).chains }.getOrDefault(emptyList()),
+    )
+    /** Story chains with progress, newest first (the Mac keeps them; cached for when it is away). */
+    val chains: StateFlow<List<StoryChain>> = _chains.asStateFlow()
+    private val _chainBusy = MutableStateFlow(false)
+    val chainBusy: StateFlow<Boolean> = _chainBusy.asStateFlow()
+    private val _chainError = MutableStateFlow("")
+    val chainError: StateFlow<String> = _chainError.asStateFlow()
+
+    suspend fun refreshChains() {
+        val r = mac.postJson("/chat/chains", "{}")?.takeIf { it.code == 200 } ?: return
+        val c = runCatching { json.decodeFromString<StoryChains>(r.body) }.getOrNull() ?: return
+        _chains.value = c.chains
+        prefs.chatChains = r.body
+    }
+
+    /** «Новая история»: the Mac writes a story from the learner's gaps and life (~30–60 s). */
+    suspend fun newChain(level: String) {
+        if (_chainBusy.value) return
+        _chainBusy.value = true
+        _chainError.value = ""
+        try {
+            val r = mac.postJson("/chat/chain/new", json.encodeToString(ChainBody(level, about())))
+            val c = r?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<NewStoryChain>(it.body).chain }.getOrNull() }
+            if (c == null) {
+                _chainError.value = if (r == null) "Mac не на связи" else "Mac не смог придумать историю (${r.code})"
+                return
+            }
+            refreshChains()
+        } finally {
+            _chainBusy.value = false
+        }
+    }
+
+    suspend fun deleteChain(id: String) {
+        mac.postJson("/chat/chain/delete", """{"id":"$id"}""")
+        refreshChains()
+    }
 
     /** A topic to start as soon as the chat screen can (opened from «Тема дня» on Home). */
     var pendingTopic: ChatTopic? = null
@@ -612,6 +657,9 @@ class LiveChat(
         val audio: Boolean = false,
         val whisper: Boolean = false,
     )
+
+    @Serializable
+    private data class ChainBody(val level: String, val about: List<AboutFact>)
 
     @Serializable
     private data class SuggestBody(val level: String, val about: List<AboutFact>, val have: List<String>, val n: Int)

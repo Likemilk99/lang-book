@@ -96,6 +96,8 @@ import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
+import app.lectura.model.StoryChain
+import app.lectura.model.StoryEpisode
 import app.lectura.model.TopicStat
 import app.lectura.model.VocabEntry
 import app.lectura.model.WordInfo
@@ -140,6 +142,55 @@ fun LiveChatScreen(onBack: () -> Unit) {
 }
 
 // -------------------------------------------------------------------- выбор темы
+
+/**
+ * A story chain: the path of episodes (✓ done, ▶ current, 🔒 locked), the current episode with its teaser and new
+ * words, «Играть». A finished story says so; done episodes can be replayed from the path.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StoryCard(c: StoryChain, enabled: Boolean, onPlay: (StoryEpisode) -> Unit, onDelete: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${c.emoji} ${c.title}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDelete) { Text("✕") }
+            }
+            if (c.premise_ru.isNotBlank()) Text(c.premise_ru, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(end = 12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                c.episodes.forEachIndexed { i, e ->
+                    val mark = when {
+                        e.done -> "✓"
+                        i == c.current -> "▶"
+                        else -> "🔒"
+                    }
+                    Surface(
+                        onClick = { if (enabled && e.unlocked) onPlay(e) },
+                        enabled = e.unlocked,
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (i == c.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    ) { Text("${i + 1} $mark", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+            val e = c.episodes.getOrNull(c.current)
+            if (e == null) {
+                Text("История пройдена 🎉 Эпизоды можно сыграть ещё раз — каждый раз ситуация будет другой.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Эпизод ${c.current + 1}: ${e.emoji} ${e.title}", style = MaterialTheme.typography.titleSmall)
+                if (e.teaser.isNotBlank()) Text(e.teaser, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, modifier = Modifier.padding(end = 12.dp))
+                if (e.targets.isNotEmpty()) {
+                    Text(
+                        "Новые слова: " + e.targets.joinToString(", ") { it.es },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                }
+                Button(onClick = { onPlay(e) }, enabled = enabled) { Text("▶ Играть") }
+            }
+        }
+    }
+}
 
 /** A «Для вас» topic: why it is suggested, the words it teaches, how it went; ✕ removes it. */
 @Composable
@@ -199,6 +250,10 @@ private fun ChatSetup(onBack: () -> Unit) {
     val suggested by app.chat.suggested.collectAsStateWithLifecycle()
     val suggesting by app.chat.suggesting.collectAsStateWithLifecycle()
     val suggestError by app.chat.suggestError.collectAsStateWithLifecycle()
+    val chains by app.chat.chains.collectAsStateWithLifecycle()
+    val chainBusy by app.chat.chainBusy.collectAsStateWithLifecycle()
+    val chainError by app.chat.chainError.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf<StoryChain?>(null) }
     val scope = rememberCoroutineScope()
 
     fun start(topic: ChatTopic) {
@@ -215,6 +270,7 @@ private fun ChatSetup(onBack: () -> Unit) {
             return@LaunchedEffect
         }
         app.chat.refreshStats()
+        app.chat.refreshChains()
         // Once a day new topics come by themselves (the newest is «Тема дня» on Home).
         if (app.chat.suggested.value.none { it.day == today() }) app.chat.suggest(level)
     }
@@ -259,6 +315,31 @@ private fun ChatSetup(onBack: () -> Unit) {
                 }
             }
             item { VoiceSettings(mac) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("🎮 Истории", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = { scope.launch { app.chat.newChain(level) } },
+                        enabled = ready && !chainBusy,
+                    ) { Text("Новая история") }
+                }
+                when {
+                    chainBusy -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text("  Mac придумывает историю под ваш словарь… (~40 с)", style = MaterialTheme.typography.bodySmall)
+                    }
+                    chainError.isNotBlank() -> Text(chainError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    chains.isEmpty() -> Text(
+                        "Сюжет из 5–7 сцен с одними и теми же героями: каждая следующая открывается, когда пройдена " +
+                            "предыдущая, и немного сложнее. Герои помнят, что было раньше.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(chains, key = { "c:" + it.id }) { c ->
+                StoryCard(c, enabled = ready, onPlay = { start(it.topic()) }, onDelete = { deleting = c })
+            }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     Text("✨ Для вас", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -339,6 +420,20 @@ private fun ChatSetup(onBack: () -> Unit) {
                 }
             }
         }
+    }
+    deleting?.let { c ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Удалить историю?") },
+            text = { Text("«${c.title}» и её прогресс пропадут. Пройденные разговоры останутся в журнале на Mac.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch { app.chat.deleteChain(c.id) }
+                }) { Text("Удалить") }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Отмена") } },
+        )
     }
 }
 

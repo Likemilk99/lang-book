@@ -220,6 +220,8 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS chats(chat TEXT PRIMARY KEY, topic_id TEXT, title TEXT, level TEXT, started INT,
             updated INT, turns INT, goals TEXT, goals_total INT, summary TEXT);
         CREATE INDEX IF NOT EXISTS chats_topic ON chats(topic_id);
+        -- story chains: linked episodes in one storyline; progress comes from the chats of each episode
+        CREATE TABLE IF NOT EXISTS chains(id TEXT PRIMARY KEY, created INT, level TEXT, json TEXT);
         -- the learner profile Claude keeps after each conversation (typical mistakes, what works, what to push)
         CREATE TABLE IF NOT EXISTS profile(id INT PRIMARY KEY CHECK(id = 1), json TEXT, updated INT, chats INT);
     """)
@@ -388,7 +390,7 @@ def chat_context(level: str, themes: list[str], record: bool = False, topic_id: 
         if b is None and targets:  # no progress snapshot yet: the suggested topic's words still lead the scene
             b = {"review": [], "new": targets[:TARGETS_N], "known": [], "targeted": True}
         prof = load_profile()
-        scene = scene_block(topic_id, level, exclude=chat)
+        scene = scene_block(topic_id, level, exclude=chat) + story_block(topic_id)
     except Exception as err:  # noqa: BLE001
         log(f"⚠️  прогресс ученика: {err}")
         return "", {}
@@ -480,14 +482,8 @@ or the Spanish calendar when it fits. Do not repeat or closely resemble the topi
 differ from each other."""
 
 
-def suggest_topics(backend, model: str, level: str, about: list[dict], have: list[str], n: int = 4,
-                   path: Path | None = None) -> list[dict]:
-    """«Для вас»: n scenes built from the learner's vocab gaps, profile, history, life and the date (one model call).
-    Returns topics in the phone's ChatTopic format plus targets and why."""
-    import hashlib
-
-    import llm
-
+def _learner_context(level: str, about: list[dict], have: list[str], path: Path | None = None) -> list[str]:
+    """What a topic or a story is built from: vocab gaps, core words, profile, life, what they already have."""
     gaps = theme_gaps(level, path=path)
     prof = load_profile(path)
     path = path or DB_FILE
@@ -518,31 +514,183 @@ def suggest_topics(backend, model: str, level: str, about: list[dict], have: lis
     seen = list(dict.fromkeys(have + recent))
     if seen:
         lines += ["", "TOPICS THEY ALREADY HAVE OR DID (do not repeat): " + "; ".join(seen[:60])]
-    lines += ["", f"Propose {n} scenes."]
+    return lines
+
+
+def _topic(t: dict, tid: str) -> dict | None:
+    """A model-written scene → the phone's ChatTopic format (+ targets, why)."""
+    title = str(t.get("title") or "").strip()[:120]
+    scene = str(t.get("scene") or "").strip()[:1500]
+    if not title or not scene:
+        return None
+    goals = []
+    for i, g in enumerate((t.get("goals") or [])[:4]):
+        gid = re.sub(r"[^a-z0-9-]+", "-", str(g.get("id") or "").lower()).strip("-")[:30] or f"g{i + 1}"
+        if str(g.get("ru") or "").strip():
+            goals.append({"id": gid, "ru": str(g["ru"]).strip()[:200]})
+    return {
+        "id": tid, "emoji": str(t.get("emoji") or "💬")[:8], "title": title, "scene": scene,
+        "role": str(t.get("role") or "")[:300], "gender": t.get("gender") if t.get("gender") in ("m", "f") else "f",
+        "usted": bool(t.get("usted")), "goals": goals,
+        "vocab": [v for v in t.get("vocab") or [] if v in THEMES][:3],
+        "targets": [{"es": str(w.get("es") or "").strip()[:60], "ru": str(w.get("ru") or "").strip()[:100]}
+                    for w in (t.get("targets") or [])[:10] if str(w.get("es") or "").strip()],
+        "why": str(t.get("why") or "").strip()[:300],
+    }
+
+
+def suggest_topics(backend, model: str, level: str, about: list[dict], have: list[str], n: int = 4,
+                   path: Path | None = None) -> list[dict]:
+    """«Для вас»: n scenes built from the learner's vocab gaps, profile, history, life and the date (one model call).
+    Returns topics in the phone's ChatTopic format plus targets and why."""
+    import hashlib
+
+    import llm
+
+    lines = _learner_context(level, about, have, path) + ["", f"Propose {n} scenes."]
     out = llm.json_call(backend, "\n".join(lines), SUGGEST_SYSTEM, SUGGEST_SCHEMA, model, "low")
     topics = []
     for t in (out.get("topics") or [])[:n]:
-        title = str(t.get("title") or "").strip()[:120]
-        scene = str(t.get("scene") or "").strip()[:1500]
-        if not title or not scene:
-            continue
         slug = re.sub(r"[^a-z0-9-]+", "-", str(t.get("slug") or "").lower()).strip("-")[:24] or "topic"
-        tid = f"s-{slug}-{hashlib.sha1((title + scene).encode()).hexdigest()[:4]}"
-        goals = []
-        for i, g in enumerate((t.get("goals") or [])[:4]):
-            gid = re.sub(r"[^a-z0-9-]+", "-", str(g.get("id") or "").lower()).strip("-")[:30] or f"g{i + 1}"
-            if str(g.get("ru") or "").strip():
-                goals.append({"id": gid, "ru": str(g["ru"]).strip()[:200]})
-        topics.append({
-            "id": tid, "emoji": str(t.get("emoji") or "💬")[:8], "title": title, "scene": scene,
-            "role": str(t.get("role") or "")[:300], "gender": t.get("gender") if t.get("gender") in ("m", "f") else "f",
-            "usted": bool(t.get("usted")), "goals": goals,
-            "vocab": [v for v in t.get("vocab") or [] if v in THEMES][:3],
-            "targets": [{"es": str(w.get("es") or "").strip()[:60], "ru": str(w.get("ru") or "").strip()[:100]}
-                        for w in (t.get("targets") or [])[:10] if str(w.get("es") or "").strip()],
-            "why": str(t.get("why") or "").strip()[:300],
-        })
+        key = str(t.get("title") or "") + str(t.get("scene") or "")
+        topic = _topic(t, f"s-{slug}-{hashlib.sha1(key.encode()).hexdigest()[:4]}")
+        if topic:
+            topics.append(topic)
     return topics
+
+
+# ------------------------------------------------------------------ story chains (a game)
+
+_SCENE_PROPS = SUGGEST_SCHEMA["properties"]["topics"]["items"]["properties"]
+CHAIN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string", "description": "the story's title in Russian"},
+        "emoji": {"type": "string"},
+        "premise_ru": {"type": "string", "description": "2 sentences in Russian: the situation and the learner's goal"},
+        "premise": {"type": "string", "description": "the same for the characters, in English, with names and facts"},
+        "episodes": {"type": "array", "minItems": 5, "maxItems": 7, "items": {
+            "type": "object",
+            "properties": {**{k: v for k, v in _SCENE_PROPS.items() if k != "slug"},
+                           "teaser": {"type": "string", "description": "one intriguing line in Russian announcing "
+                                      "this episode"}},
+            "required": ["emoji", "title", "scene", "role", "gender", "usted", "goals", "vocab", "targets", "why",
+                         "teaser"],
+            "additionalProperties": False}},
+    },
+    "required": ["title", "emoji", "premise_ru", "premise", "episodes"],
+    "additionalProperties": False,
+}
+CHAIN_SYSTEM = SUGGEST_SYSTEM + """
+Now write a STORY: 5–7 linked episodes of one storyline in the learner's life in Spain (e.g. moving into a flat: \
+viewing → contract → internet → the neighbour → empadronamiento), each episode a role-play scene with its own \
+character. Characters and facts carry over (the landlady from episode 1 can call in episode 4). Each episode builds \
+on the previous one, a little harder (more turns, more unexpected questions), and teaches different target words \
+(from different weak themes). Name the characters (Spanish names) and keep them consistent in every scene."""
+CHAIN_DONE_LEFT = 1  # an episode is done with all goals but at most this many
+
+
+def new_chain(backend, model: str, level: str, about: list[dict], path: Path | None = None) -> dict:
+    """Generate and store a story chain (one model call); returns it with progress (see chains_progress)."""
+    import hashlib
+
+    import llm
+
+    db = connect(path)
+    try:
+        old = [json.loads(r[0])["title"] for r in db.execute("SELECT json FROM chains")]
+    finally:
+        db.close()
+    lines = _learner_context(level, about, [], path)
+    if old:
+        lines += ["", "STORIES THEY ALREADY HAVE (write a different one): " + "; ".join(old)]
+    lines += ["", "Write one story."]
+    out = llm.json_call(backend, "\n".join(lines), CHAIN_SYSTEM, CHAIN_SCHEMA, model, "low")
+    cid = hashlib.sha1((str(out.get("title")) + str(time.time())).encode()).hexdigest()[:8]
+    episodes = []
+    for n, e in enumerate(out.get("episodes") or [], start=1):
+        t = _topic(e, f"c-{cid}-{n}")
+        if t:
+            t["teaser"] = str(e.get("teaser") or "").strip()[:300]
+            episodes.append(t)
+    if len(episodes) < 2:
+        raise RuntimeError("история без эпизодов")
+    chain = {"id": cid, "title": str(out.get("title") or "")[:120], "emoji": str(out.get("emoji") or "🎬")[:8],
+             "premise_ru": str(out.get("premise_ru") or "")[:500], "premise": str(out.get("premise") or "")[:1000],
+             "episodes": episodes}
+    db = connect(path)
+    try:
+        with db:
+            db.execute("INSERT INTO chains VALUES (?,?,?,?)",
+                       (cid, int(time.time()), level, json.dumps(chain, ensure_ascii=False)))
+    finally:
+        db.close()
+    return next(c for c in chains_progress(path) if c["id"] == cid)
+
+
+def chains_progress(path: Path | None = None) -> list[dict]:
+    """All story chains, newest first, each episode with done / unlocked (the first not done one is current)."""
+    path = path or DB_FILE
+    if not path.exists():
+        return []
+    db = connect(path)
+    try:
+        rows = db.execute("SELECT json FROM chains ORDER BY created DESC").fetchall()
+        best: dict[str, int] = {}
+        for tid, goals in db.execute("SELECT topic_id, goals FROM chats WHERE topic_id LIKE 'c-%'"):
+            best[tid] = max(best.get(tid, 0), len(json.loads(goals or "[]")))
+    finally:
+        db.close()
+    out = []
+    for (js,) in rows:
+        c = json.loads(js)
+        current = None
+        for i, e in enumerate(c["episodes"]):
+            e["done"] = (best.get(e["id"]) or 0) >= max(1, len(e["goals"]) - CHAIN_DONE_LEFT)
+            if not e["done"] and current is None:
+                current = i
+            e["unlocked"] = current is None or i <= current
+        c["current"] = len(c["episodes"]) if current is None else current
+        c.pop("premise", None)
+        out.append(c)
+    return out
+
+
+def delete_chain(cid: str, path: Path | None = None) -> None:
+    db = connect(path)
+    try:
+        with db:
+            db.execute("DELETE FROM chains WHERE id = ?", (cid,))
+    finally:
+        db.close()
+
+
+def story_block(topic_id: str, path: Path | None = None) -> str:
+    """«THE STORY SO FAR» for an episode of a chain: the premise, the characters' facts and what happened in the
+    episodes before (their summaries), so the characters remember and the story goes on."""
+    m = re.fullmatch(r"c-([0-9a-f]{8})-(\d+)", topic_id or "")
+    path = path or DB_FILE
+    if not m or not path.exists():
+        return ""
+    cid, n = m.group(1), int(m.group(2))
+    db = connect(path)
+    try:
+        row = db.execute("SELECT json FROM chains WHERE id = ?", (cid,)).fetchone()
+        if not row:
+            return ""
+        c = json.loads(row[0])
+        lines = ["", f"THE STORY SO FAR — this is episode {n} of {len(c['episodes'])} of «{c['title']}». "
+                 f"Premise: {c.get('premise', '')}"]
+        for e in c["episodes"][: n - 1]:
+            s = db.execute("SELECT summary FROM chats WHERE topic_id = ? AND summary != '' ORDER BY started DESC "
+                           "LIMIT 1", (e["id"],)).fetchone()
+            lines.append(f"- Episode {e['id'].rsplit('-', 1)[1]} «{e['title']}»: "
+                         + (s[0] if s else "done; no details kept."))
+    finally:
+        db.close()
+    lines.append("Keep the characters, names and facts consistent with the story; you may refer to what happened. "
+                 "Near the end, naturally hint at what comes next in the story.")
+    return "\n".join(lines) + "\n"
 
 
 # ------------------------------------------------------------------ conversation journal and learner profile
