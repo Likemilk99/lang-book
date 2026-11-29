@@ -24,7 +24,7 @@ export function unlock(): void {
 let finish: (() => void) | null = null
 
 /** Plays one clip to the end (or until stop()). */
-export function playUrl(url: string): Promise<void> {
+export function playUrl(url: string, rate = 1): Promise<void> {
   stop()
   return new Promise((resolve) => {
     const done = () => {
@@ -36,6 +36,8 @@ export function playUrl(url: string): Promise<void> {
     player.onended = done
     player.onerror = done
     player.src = url
+    player.defaultPlaybackRate = rate
+    player.playbackRate = rate
     player.play().catch(done)
   })
 }

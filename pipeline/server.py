@@ -601,6 +601,106 @@ def vocab_words(level: str, themes: list[str]) -> list[dict]:
     return list(out.values())
 
 
+# Reading (docs/web.md): the books the app bundles, their narrator packs made by audio.py, the app's dictionary.
+ASSETS = HERE.parent / "android" / "app" / "src" / "main" / "assets"
+BOOKS = ASSETS / "books"
+BOOK_AUDIO = HERE.parent / "books" / ".work" / "audio"
+BOOK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+CLIP_RE = re.compile(r"^\d{1,3}_\d{1,4}$")
+
+
+def token_hash(tokens: list[dict]) -> str:
+    """= audio.token_hash and BookAudio.tokenHash: a clip is used only while its sentence is unchanged."""
+    return hashlib.sha1("\u0001".join(t["t"] for t in tokens).encode()).hexdigest()[:10]
+
+
+def book_file(bid: str) -> Path | None:
+    f = BOOKS / f"{bid}.json"
+    return f if BOOK_ID_RE.match(bid) and f.is_file() else None
+
+
+def book_pack(bid: str) -> Path | None:
+    f = BOOK_AUDIO / f"{bid}.zip"
+    return f if BOOK_ID_RE.match(bid) and f.is_file() else None
+
+
+def book_list() -> list[dict]:
+    """The library: what a book card needs, without the text."""
+    out = []
+    for f in sorted(BOOKS.glob("*.json")):
+        b = json.loads(f.read_text(encoding="utf-8"))
+        out.append({k: b.get(k, d) for k, d in (("id", f.stem), ("title", ""), ("author", ""), ("level", ""),
+                                                 ("kind", "adapted"), ("tags", []), ("workId", ""), ("year", 0))}
+                   | {"chapters": [{"title": c.get("title", ""), "titleRu": c.get("titleRu", ""),
+                                    "sentences": sum(len(p["sentences"]) for p in c["paragraphs"])}
+                                   for c in b["chapters"]],
+                      "narrator": book_pack(f.stem) is not None})
+    return out
+
+
+_lexicon: dict[str, str] | None = None
+
+
+def lexicon() -> dict[str, str]:
+    """Dictionary translations by lemma, like Lexicon.of on the phone: assets/lemmas.json, then the curriculum vocab
+    (checked by hand, so it wins; the first level's meaning stays)."""
+    global _lexicon
+    if _lexicon is None:
+        lex = {k.strip().lower(): v for k, v in json.loads((ASSETS / "lemmas.json").read_text(encoding="utf-8")).items()}
+        cur: dict[str, str] = {}
+        for f in sorted((ASSETS / "curriculum").glob("vocab_*.json")):
+            for t in json.loads(f.read_text(encoding="utf-8"))["themes"]:
+                for w in t["words"]:
+                    if w.get("pos") != "expr" and w.get("ru"):
+                        cur.setdefault(w["l"].strip().lower(), w["ru"])
+        _lexicon = lex | cur
+    return _lexicon
+
+
+def book_full(bid: str) -> dict | None:
+    """A book for the reader: the JSON as the app reads it, plus `voiced` (sentences "<chapter>_<sentence>" whose
+    narrator clip matches the current text) and `dict` (dictionary translations of its lemmas)."""
+    f = book_file(bid)
+    if f is None:
+        return None
+    import zipfile
+
+    book = json.loads(f.read_text(encoding="utf-8"))
+    files: dict = {}
+    if pack := book_pack(bid):
+        try:
+            with zipfile.ZipFile(pack) as z:
+                files = json.loads(z.read("manifest.json")).get("files", {})
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile) as err:
+            log(f"⚠️  озвучка {bid}: {err}")
+    voiced, lemmas = [], set()
+    for ci, ch in enumerate(book["chapters"]):
+        n = 0
+        for p in ch["paragraphs"]:
+            for s in p["sentences"]:
+                if files.get(f"{ci}_{n}") == token_hash(s["tokens"]):
+                    voiced.append(f"{ci}_{n}")
+                lemmas.update((t.get("l") or "").strip().lower() for t in s["tokens"])
+                n += 1
+    lex = lexicon()
+    book["voiced"] = voiced
+    book["dict"] = {lm: lex[lm] for lm in sorted(lemmas) if lm in lex}
+    return book
+
+
+def book_clip(bid: str, name: str) -> bytes | None:
+    import zipfile
+
+    pack = book_pack(bid)
+    if pack is None or not CLIP_RE.match(name):
+        return None
+    try:
+        with zipfile.ZipFile(pack) as z:
+            return z.read(f"{name}.m4a")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+
+
 # -------------------------------------------------------------------- HTTP
 
 def make_app(hub: Hub, code: str):
@@ -683,6 +783,21 @@ def make_app(hub: Hub, code: str):
         level = body.get("level") if body.get("level") in LEVELS else "A1"
         themes = [_s(t, 40) for t in (body.get("themes") or [])[:10] if _s(t, 40)]
         return web.json_response({"words": await asyncio.to_thread(vocab_words, level, themes)})
+
+    async def web_books(request):
+        return web.json_response({"books": await asyncio.to_thread(book_list)})
+
+    async def web_book(request):
+        book = await asyncio.to_thread(book_full, request.match_info["bid"])
+        if book is None:
+            raise web.HTTPNotFound()
+        return web.json_response(book)
+
+    async def web_book_clip(request):
+        data = await asyncio.to_thread(book_clip, request.match_info["bid"], request.match_info["name"])
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type="audio/mp4", headers={"Cache-Control": "private, max-age=86400"})
 
     async def sync(request):
         try:
@@ -912,7 +1027,9 @@ def make_app(hub: Hub, code: str):
                     web.post("/chat/{cid}/end", chat_end), web.get("/chat/audio/{name}", chat_audio),
                     web.get("/", web_page), web.get("/index.html", web_page), web.get("/favicon.svg", web_static),
                     web.get("/assets/{path:.+}", web_static), web.post("/web/login", web_login),
-                    web.get("/web/info", web_info), web.post("/web/vocab", web_vocab)])
+                    web.get("/web/info", web_info), web.post("/web/vocab", web_vocab),
+                    web.get("/web/books", web_books), web.get("/web/book/{bid}", web_book),
+                    web.get("/web/book/{bid}/audio/{name}.m4a", web_book_clip)])
     return app
 
 

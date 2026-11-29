@@ -4,6 +4,8 @@
   import Login from './screens/Login.svelte'
   import Home from './screens/Home.svelte'
   import Chat from './screens/Chat.svelte'
+  import Library from './screens/Library.svelte'
+  import Reader from './screens/Reader.svelte'
 
   let route = $state(location.hash.replace(/^#\/?/, ''))
   onMount(() => {
@@ -20,6 +22,10 @@
   <Login />
 {:else if route === 'chat'}
   <Chat />
+{:else if route === 'library'}
+  <Library />
+{:else if route.startsWith('book/')}
+  {#key route}<Reader id={decodeURIComponent(route.slice(5))} />{/key}
 {:else}
   <Home />
 {/if}

@@ -35,6 +35,8 @@
 - **Book stats:** `BookStats.kt` computes book vocabulary coverage by lemma and chapter exercises (`ChapterStat.DONE_PCT`).
 
 ## Reader (`ui/ReaderScreen.kt`)
+The web version has a reader too, without saving words: [web.md](web.md).
+
 - **Tapping a word** opens a bottom sheet with its translation in context, dictionary form and grammar. From there you can hear it and save it.
   - «Учить» saves the card of the dictionary form (see «One card per word» in [review.md](review.md)). On another form of a saved word the button is «Добавить пример»; on a sentence already in the card it is «В словаре».
   - The button never deletes: «Убрать» under it removes the card.

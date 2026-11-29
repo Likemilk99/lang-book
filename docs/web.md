@@ -5,8 +5,9 @@ A browser version for practising on the computer when the phone is not at hand (
 ## Scope (stage 1)
 - **«Тема дня»** on Home, as on the phone ([home-and-progress.md](home-and-progress.md)): the newest «Для вас» topic not practised yet; a click starts it.
 - **«Живой разговор»** ([live-chat.md](live-chat.md)): topics, «Для вас», «Истории», «Перед разговором», hints, ❓, word lookup, the summary, the Mac voice or the browser voice, speech recognition.
-- **Not yet:** reading books, the listening trainer (the Home tiles say «Скоро»).
-- **No learning progress.** The web version does not read or change the phone's data: no review, no «＋ учить», no «Фразы в повторение». Syncing progress between the phone and the web version is a later stage.
+- **«Чтение»:** the library (level filter, «Оригиналы», «Продолжить»), the reader with the narrator's voice, word lookup, chapter phrases, glossary and questions. Details below.
+- **Not yet:** the listening trainer (the Home tile says «Скоро»).
+- **No learning progress.** The web version does not read or change the phone's data: no review, no «＋ учить», no «Фразы в повторение», chapter questions are not recorded. The reading position is kept in this browser only. Syncing progress between the phone and the web version is a later stage.
   - The server still keeps its own records of a web conversation, the same as for the phone: the journal, the learner profile, topic stats and story chain progress ([learner-progress.md](learner-progress.md)). So they show up on the phone too.
   - The words for a conversation come from the last progress snapshot the phone sent (`POST /progress`).
 
@@ -26,7 +27,9 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/settings.svelte.ts` | Settings in `localStorage`: level, voice, rate, auto-send, manual stop, the custom topic, cached stats |
 | `lib/text.ts` | `dropNumberGloss`, `topicStatText`, `nextHintLevel`, `tokens`, `newId` — the same behaviour as the Kotlin code |
 | `lib/topics.json` | The 13 scenes = `CHAT_TOPICS` |
-| `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary |
+| `lib/books.ts` | The book format (= `model/Book.kt`), `computeSpaces` (the same spacing rules), `sentenceText` |
+| `lib/reader.svelte.ts` | The reader's player and the reading position per book (`localStorage`) |
+| `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary; library, reader, word panel, chapter quiz |
 
 ## Server side (`pipeline/server.py`)
 - **Login:** `POST /web/login {code}` checks the same 6-digit code as the phone (with the same slow-down on wrong codes) and sets the `lectura` cookie (HttpOnly, SameSite=Strict, a year). The browser can't send the `X-Lectura-Code` header on a WebSocket or an `<audio src>`, so the `auth` middleware accepts the header or the cookie.
@@ -36,6 +39,15 @@ A browser version for practising on the computer when the phone is not at hand (
 - **`POST /web/vocab {level, themes}`:** the words of the topic's vocab themes at the chat level (the 4th hint step), like `HintPanel` on the phone.
 - **«Обо мне» (`about_of`):** the phone always sends `about`. A request without the key (the web version) gets the answers translated on this computer (`stored_about`: `personal.py` results, the latest per question).
 - `/ws` logs «💻 браузер» or «📱 телефон» (by the header).
+
+## Reading
+- **Books** are the ones the app bundles (`android/app/src/main/assets/books/`). The narrator packs are the local ones made by `audio.py` (`books/.work/audio/<id>.zip`); nothing is downloaded from the GitHub release.
+- **`GET /web/books`:** the library without the text (chapters with sentence counts, `narrator` = a pack exists).
+- **`GET /web/book/<id>`:** the book JSON plus `voiced` — sentences `<chapter>_<sentence>` whose clip matches the current text (`token_hash`, the same as `audio.py` and `BookAudio`), so a changed sentence falls back to the browser voice as on the phone — and `dict`, the dictionary translations of its lemmas (`lexicon()` = `Lexicon.of`: `assets/lemmas.json`, the curriculum vocab wins).
+- **`GET /web/book/<id>/audio/<c>_<s>.m4a`:** the clip read straight from the zip.
+- **Reader:** click a word → its translation here, the dictionary form and its dictionary translation, the grammar note, the sentence with its translation, «▶ Читать отсюда». Player: ▶/⏸ (Space), ⏮/⏭ (←/→), speed 0.8–1.15×, 🎙 while the narrator reads, the current sentence's translation in the bar; it reads to the end of the chapter and keeps the sentence in view. «перевод под предложениями» shows every translation.
+- **Chapter tabs:** «Фразы» (`phrases`), «Словарик» (`glossary`), «Вопросы» (`questions` + `replies`, checked at once, not saved).
+- **Not yet:** multi-word expressions (`ExpressionIndex`), saving words, shadowing / role-play.
 
 ## Sound and speech
 - **Speech recognition:** the Web Speech API. In Safari it is Apple's recognizer (the one dictation uses); Chrome sends the audio to Google, so Safari is the browser to use. `es-ES` regardless of the system language, interim text goes into the field, up to 3 alternatives.
