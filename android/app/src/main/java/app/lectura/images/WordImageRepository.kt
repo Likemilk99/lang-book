@@ -24,7 +24,12 @@ import java.util.Locale
 
 sealed interface WordImageState {
     data object Loading : WordImageState
-    data class Ready(val file: File, val author: String?, val pageUrl: String?) : WordImageState
+    data class Ready(
+        val file: File,
+        val author: String?,
+        val pageUrl: String?,
+        val source: String = ImageHit.PIXABAY,
+    ) : WordImageState
     data object NotFound : WordImageState
 
     /** Пользователь выбрал «Убрать картинку» — ничего не показываем и не ищем. */
@@ -33,12 +38,14 @@ sealed interface WordImageState {
 }
 
 /**
- * Картинки к словам карточек: Room → локальный файл; если нет — Pixabay (по требованию), скачивание,
- * запись в Room. Повторно в сеть не ходим: найденная картинка дальше показывается офлайн.
+ * Картинки к словам карточек: Room → локальный файл; если нет — пиктограмма ARASAAC, затем фото Pixabay
+ * (по требованию), скачивание, запись в Room. Повторно в сеть не ходим: найденная картинка дальше
+ * показывается офлайн.
  */
 class WordImageRepository(
     private val dao: WordImageDao,
     private val api: PixabayApi,
+    private val arasaac: ArasaacApi,
     private val downloader: ImageDownloader,
     private val now: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -81,24 +88,34 @@ class WordImageRepository(
 
     /** Фоновая предзагрузка (например, следующих 5 карточек). Ошибки не важны — попробуем при показе. */
     fun prefetch(words: List<Pair<String, String?>>) {
-        if (!api.hasKey || words.isEmpty()) return
+        if (words.isEmpty()) return
         scope.launch { for ((w, tr) in words) runCatching { resolve(w, tr) } }
     }
 
-    /** «Другая картинка»: следующий кандидат (или новый поиск, если кандидатов нет / им больше 24 ч). */
+    /**
+     * «Другая картинка»: следующий кандидат. Когда пиктограммы кончились — фото Pixabay; когда просмотрено
+     * всё (или кандидатам больше 24 ч) — новый поиск с начала.
+     */
     suspend fun next(word: String, translation: String? = null): WordImageState {
         val key = normalize(word)
         val rec = dao.get(key)
-        if (!api.hasKey) return WordImageState.Error(PixabayApi.NO_KEY)
         val state = try {
             val fresh = rec?.let(::freshCandidates)
-            if (fresh != null && rec.candidateIndex + 1 < fresh.size) {
-                store(key, fresh, rec.candidateIndex + 1, rec.candidatesFetchedAt ?: now(), rec)
-            } else {
-                val hits = search(key, translation)
-                val start = hits.indexOfFirst { it.id != rec?.pixabayId }
-                if (start < 0) cached(rec) ?: WordImageState.NotFound else store(key, hits, start, now(), rec)
+            var hits = fresh ?: search(key, translation)
+            var fetchedAt = if (fresh != null) rec.candidatesFetchedAt ?: now() else now()
+            var start = if (fresh != null) rec.candidateIndex + 1 else hits.indexOfFirst { !it.isShown(rec) }
+            if (start !in hits.indices && api.hasKey && hits.none { it.source == ImageHit.PIXABAY }) {
+                val from = hits.size
+                hits = hits + pixabay(key, translation)
+                fetchedAt = now()
+                start = (from until hits.size).firstOrNull { !hits[it].isShown(rec) } ?: -1
             }
+            if (start !in hits.indices && fresh != null) {
+                hits = search(key, translation)
+                fetchedAt = now()
+                start = hits.indexOfFirst { !it.isShown(rec) }
+            }
+            if (start !in hits.indices) cached(rec) ?: WordImageState.NotFound else store(key, hits, start, fetchedAt, rec)
         } catch (e: PixabayKeyException) {
             WordImageState.Error(e.message ?: PixabayApi.NO_KEY)
         } catch (e: IOException) {
@@ -106,6 +123,21 @@ class WordImageRepository(
         }
         changes.tryEmit(key)
         return state
+    }
+
+    /**
+     * Один раз после перехода на ARASAAC: сбросить автоматически выбранные фото и «не найдено», чтобы при
+     * следующем показе слово искалось заново, сначала среди пиктограмм. Выбор через «Другая картинка»
+     * (candidateIndex > 0) и «Убрать картинку» не трогаем.
+     */
+    suspend fun retryWithPictograms() {
+        for (rec in dao.autoPicked()) {
+            if (ImageHit.sourceOf(rec.pageUrl) != ImageHit.PIXABAY) continue
+            rec.localPath?.let { File(it).delete() }
+            dao.delete(rec.word)
+            changes.tryEmit(rec.word)
+        }
+        dao.deleteNotFound()
     }
 
     /** «Убрать картинку»: файл удаляется, слово больше не ищем. */
@@ -126,7 +158,8 @@ class WordImageRepository(
         return when (rec.status) {
             WordImage.DISABLED -> WordImageState.Hidden
             WordImage.FOUND, WordImage.MANUAL ->
-                rec.localPath?.let(::File)?.takeIf { it.isFile }?.let { WordImageState.Ready(it, rec.author, rec.pageUrl) }
+                rec.localPath?.let(::File)?.takeIf { it.isFile }
+                    ?.let { WordImageState.Ready(it, rec.author, rec.pageUrl, ImageHit.sourceOf(rec.pageUrl)) }
             WordImage.NOT_FOUND -> if (now() - rec.updatedAt < NOT_FOUND_RETRY_MS) WordImageState.NotFound else null
             else -> null
         }
@@ -136,7 +169,6 @@ class WordImageRepository(
         val rec = dao.get(key)
         if (!force) cached(rec)?.let { return it }
         if (rec?.status == WordImage.DISABLED) return WordImageState.Hidden
-        if (!api.hasKey) return WordImageState.Error(PixabayApi.NO_KEY)
         return try {
             // Запись есть, а файл пропал: берём того же кандидата, если ссылки ещё живы, иначе ищем заново.
             val fresh = rec?.takeIf { it.status == WordImage.FOUND }?.let(::freshCandidates)
@@ -158,8 +190,24 @@ class WordImageRepository(
         }
     }
 
+    /**
+     * Пиктограмма ARASAAC (по смыслу, с учётом перевода) → фото Pixabay. ARASAAC недоступен — сразу Pixabay;
+     * без ключа Pixabay и без пиктограммы — [PixabayKeyException].
+     */
+    private suspend fun search(key: String, translation: String?): List<ImageHit> {
+        val pictograms = try {
+            arasaac.find(key, translation)
+        } catch (e: IOException) {
+            if (!api.hasKey) throw e
+            runCatching { Log.w(TAG, "ARASAAC for '$key': ${e.message}") }
+            emptyList()
+        }
+        return pictograms.ifEmpty { pixabay(key, translation) }
+    }
+
     /** photo (es) → illustration (es) → перевод (ru). */
-    private suspend fun search(key: String, translation: String?): List<PixabayHit> {
+    private suspend fun pixabay(key: String, translation: String?): List<ImageHit> {
+        if (!api.hasKey) throw PixabayKeyException(PixabayApi.NO_KEY)
         api.search(key, "es", "photo").hits.takeIf { it.isNotEmpty() }?.let { return it }
         api.search(key, "es", "illustration").hits.takeIf { it.isNotEmpty() }?.let { return it }
         val tr = translation?.let(::cleanTranslation).orEmpty()
@@ -170,7 +218,7 @@ class WordImageRepository(
     /** Скачать кандидата [index] (если ссылка умерла — следующего) и записать в Room; старый файл удаляется. */
     private suspend fun store(
         key: String,
-        hits: List<PixabayHit>,
+        hits: List<ImageHit>,
         index: Int,
         fetchedAt: Long,
         old: WordImage?,
@@ -179,7 +227,8 @@ class WordImageRepository(
         for (i in index until minOf(hits.size, index + 3)) {
             val hit = hits[i]
             val file = try {
-                downloader.save(hit.webformatURL, "${slug(key)}-${hit.id}.jpg")
+                val name = if (hit.source == ImageHit.ARASAAC) "${slug(key)}-a${hit.id}.png" else "${slug(key)}-${hit.id}.jpg"
+                downloader.save(hit.webformatURL, name)
             } catch (e: IOException) {
                 last = e
                 continue
@@ -192,15 +241,19 @@ class WordImageRepository(
                     candidatesFetchedAt = fetchedAt, candidateIndex = i, updatedAt = now(),
                 ),
             )
-            return WordImageState.Ready(file, hit.user, hit.pageURL)
+            return WordImageState.Ready(file, hit.user, hit.pageURL, hit.source)
         }
         throw last ?: IOException("нет картинок")
     }
 
-    private fun freshCandidates(rec: WordImage): List<PixabayHit>? {
+    /** Этот кандидат сейчас на карточке (id ARASAAC и Pixabay могут совпасть — сверяем и ссылку). */
+    private fun ImageHit.isShown(rec: WordImage?): Boolean =
+        rec != null && id == rec.pixabayId && pageURL == rec.pageUrl
+
+    private fun freshCandidates(rec: WordImage): List<ImageHit>? {
         val at = rec.candidatesFetchedAt ?: return null
         if (now() - at >= CANDIDATES_TTL_MS) return null
-        return rec.candidatesJson?.let { runCatching { json.decodeFromString<List<PixabayHit>>(it) }.getOrNull() }
+        return rec.candidatesJson?.let { runCatching { json.decodeFromString<List<ImageHit>>(it) }.getOrNull() }
     }
 
     companion object {

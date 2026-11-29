@@ -19,6 +19,7 @@ import app.lectura.data.PhrasebookRepository
 import app.lectura.data.ScenarioRepository
 import app.lectura.data.Prefs
 import app.lectura.data.UserData
+import app.lectura.images.ArasaacApi
 import app.lectura.images.ImageDownloader
 import app.lectura.images.PixabayApi
 import app.lectura.images.WordImageRepository
@@ -85,8 +86,14 @@ class LecturaApp : Application() {
         wordImages = WordImageRepository(
             db.wordImages(),
             PixabayApi(http, BuildConfig.PIXABAY_API_KEY),
+            ArasaacApi(http),
             ImageDownloader(http, java.io.File(filesDir, "word_images")),
         )
+        if (prefs.wordImagesVersion < 1) applicationScope.launch {
+            runCatching { wordImages.retryWithPictograms() }
+                .onSuccess { prefs.wordImagesVersion = 1 }
+                .onFailure { Log.w("LecturaApp", "word images re-check", it) }
+        }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_PLAYBACK, "Чтение вслух", NotificationManager.IMPORTANCE_LOW),
         )

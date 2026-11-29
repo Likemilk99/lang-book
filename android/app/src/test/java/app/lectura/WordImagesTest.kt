@@ -2,7 +2,9 @@ package app.lectura
 
 import app.lectura.data.WordImage
 import app.lectura.data.WordImageDao
+import app.lectura.images.ArasaacApi
 import app.lectura.images.ImageDownloader
+import app.lectura.images.ImageHit
 import app.lectura.images.PixabayApi
 import app.lectura.images.PixabayKeyException
 import app.lectura.images.RateLimiter
@@ -169,6 +171,13 @@ private class FakeDao : WordImageDao {
     override suspend fun upsert(image: WordImage) {
         rows[image.word] = image
     }
+    override suspend fun autoPicked() = rows.values.filter { it.status == WordImage.FOUND && it.candidateIndex == 0 }
+    override suspend fun delete(word: String) {
+        rows.remove(word)
+    }
+    override suspend fun deleteNotFound() {
+        rows.values.removeAll { it.status == WordImage.NOT_FOUND }
+    }
 }
 
 class WordImageRepositoryTest {
@@ -177,10 +186,16 @@ class WordImageRepositoryTest {
     private val dao = FakeDao()
     private var now = 1_000_000L
 
-    /** Ответы API по (q, image_type); картинки — /img/<id>.jpg. */
+    /** Ответы Pixabay по (q, image_type); картинки — /img/<id>.jpg. */
     private val search = HashMap<Pair<String, String>, IntArray>()
-    private val apiCalls get() = server.requestCount - imageCalls
-    private var imageCalls = 0
+
+    /** Ответы ARASAAC по (lang, q): id → ключевое слово; пиктограммы — /static/<id>/<id>_500.png. */
+    private val pictograms = HashMap<Pair<String, String>, List<Pair<Int, String>>>()
+    private var arasaacDown = false
+
+    /** Запросы к поиску Pixabay. */
+    @Volatile private var apiCalls = 0
+    @Volatile private var arasaacCalls = 0
 
     @Before fun setUp() {
         dir = Files.createTempDirectory("img").toFile()
@@ -188,11 +203,21 @@ class WordImageRepositoryTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.url
-                if (url.encodedPath.startsWith("/img/")) {
-                    imageCalls++
+                if (url.encodedPath.startsWith("/img/") || url.encodedPath.startsWith("/static/")) {
                     return MockResponse.Builder().code(200).addHeader("Content-Type", "image/jpeg")
                         .body(Buffer().write(ByteArray(100) { 1 })).build()
                 }
+                if (url.encodedPath.startsWith("/arasaac/")) {
+                    arasaacCalls++
+                    if (arasaacDown) return MockResponse.Builder().code(503).build()
+                    val seg = url.pathSegments // arasaac, pictograms, <lang>, search, <q>
+                    val found = pictograms[seg[2] to seg[4]].orEmpty()
+                    val body = "[" + found.joinToString(",") { (id, kw) ->
+                        """{"_id":$id,"keywords":[{"keyword":"$kw","type":2}],"sex":false}"""
+                    } + "]"
+                    return MockResponse.Builder().code(if (found.isEmpty()) 404 else 200).body(body).build()
+                }
+                apiCalls++
                 val ids = search[url.queryParameter("q")!! to url.queryParameter("image_type")!!] ?: IntArray(0)
                 val base = server.url("/").toString()
                 val body = """{"totalHits":${ids.size},"hits":[""" + ids.joinToString(",") {
@@ -212,6 +237,7 @@ class WordImageRepositoryTest {
     private fun repo(key: String = "k") = WordImageRepository(
         dao,
         PixabayApi(OkHttpClient(), key, server.url("/api/"), limiter = RateLimiter(1000), sleep = {}),
+        ArasaacApi(OkHttpClient(), server.url("/arasaac/"), server.url("/static/")),
         ImageDownloader(OkHttpClient(), dir),
         now = { now },
     )
@@ -233,6 +259,7 @@ class WordImageRepositoryTest {
         search["manzana" to "photo"] = intArrayOf(11)
         val r = repo()
         r.resolve("manzana")
+        assertEquals(1, arasaacCalls) // пиктограммы нет — дальше Pixabay
         val calls = server.requestCount
         assertTrue(r.resolve("manzana") is WordImageState.Ready)
         assertEquals(calls, server.requestCount)
@@ -295,9 +322,105 @@ class WordImageRepositoryTest {
     }
 
     @Test
-    fun noKeyGivesMessageWithoutNetwork() = runBlocking {
+    fun noKeyAndNoPictogramGivesMessage() = runBlocking {
         val s = repo(key = "").resolve("manzana")
         assertEquals(WordImageState.Error(PixabayApi.NO_KEY), s)
-        assertEquals(0, server.requestCount)
+        assertEquals(0, apiCalls)
+        assertEquals(null, dao.rows["manzana"]) // не «не найдено»: появится ключ — найдём
+    }
+
+    @Test
+    fun pictogramComesFirstAndWorksWithoutKey() = runBlocking {
+        pictograms["es" to "garganta"] = listOf(3332 to "garganta")
+        search["garganta" to "photo"] = intArrayOf(11)
+        val s = repo(key = "").resolve("la garganta", "горло") as WordImageState.Ready
+        assertEquals(ImageHit.ARASAAC, s.source)
+        assertEquals(ArasaacApi.AUTHOR, s.author)
+        assertTrue(s.file.name.endsWith("-a3332.png"))
+        assertEquals(0, apiCalls)
+        assertEquals(3332L, dao.rows["garganta"]!!.pixabayId)
+        // из Room источник восстанавливается по ссылке
+        assertEquals(ImageHit.ARASAAC, (repo().resolve("garganta") as WordImageState.Ready).source)
+    }
+
+    @Test
+    fun homonymFollowsTranslation() = runBlocking {
+        pictograms["es" to "banco"] = listOf(3062 to "banco", 3255 to "banco")
+        pictograms["ru" to "скамейка"] = listOf(3255 to "скамейка", 4919 to "скамья")
+        repo().resolve("banco", "скамейка (в парке)")
+        assertEquals(3255L, dao.rows["banco"]!!.pixabayId)
+        dao.rows.clear()
+        repo().resolve("banco", "банк")
+        assertEquals(3062L, dao.rows["banco"]!!.pixabayId) // перевод не совпал — порядок ARASAAC
+    }
+
+    @Test
+    fun onlyExactKeywordCounts() = runBlocking {
+        pictograms["es" to "cola"] = listOf(38324 to "pez gato de cola roja")
+        search["cola" to "photo"] = intArrayOf(11)
+        val s = repo().resolve("cola", "хвост") as WordImageState.Ready
+        assertEquals(ImageHit.PIXABAY, s.source)
+        assertEquals(11L, dao.rows["cola"]!!.pixabayId)
+    }
+
+    @Test
+    fun reflexiveVerbFallsBackToBaseVerb() = runBlocking {
+        pictograms["es" to "acercar"] = listOf(5000 to "acercar")
+        val s = repo().resolve("acercarse", "приближаться") as WordImageState.Ready
+        assertEquals(ImageHit.ARASAAC, s.source)
+        assertTrue(s.pageUrl!!.endsWith("/5000/acercar"))
+    }
+
+    @Test
+    fun arasaacDownFallsBackToPixabay() = runBlocking {
+        arasaacDown = true
+        search["manzana" to "photo"] = intArrayOf(11)
+        val s = repo().resolve("manzana") as WordImageState.Ready
+        assertEquals(ImageHit.PIXABAY, s.source)
+    }
+
+    @Test
+    fun otherPictureGoesFromPictogramsToPhotos() = runBlocking {
+        pictograms["es" to "garganta"] = listOf(3332 to "garganta", 28761 to "garganta")
+        search["garganta" to "photo"] = intArrayOf(11)
+        val r = repo()
+        r.resolve("garganta")
+        assertEquals(0, apiCalls)
+        assertEquals(28761L, (r.next("garganta") as WordImageState.Ready).let { dao.rows["garganta"]!!.pixabayId })
+        assertEquals(0, apiCalls) // вторая пиктограмма — из кандидатов
+        val photo = r.next("garganta") as WordImageState.Ready
+        assertEquals(ImageHit.PIXABAY, photo.source)
+        assertEquals(2, dao.rows["garganta"]!!.candidateIndex)
+        // всё просмотрено — по кругу, снова пиктограммы
+        assertEquals(ImageHit.ARASAAC, (r.next("garganta") as WordImageState.Ready).source)
+    }
+
+    @Test
+    fun retryWithPictogramsResetsOnlyAutoPickedPhotos() = runBlocking {
+        search["garganta" to "photo"] = intArrayOf(11, 12)
+        search["mesa" to "photo"] = intArrayOf(21, 22)
+        val r = repo()
+        val auto = r.resolve("garganta") as WordImageState.Ready
+        r.resolve("mesa")
+        val chosen = r.next("mesa") as WordImageState.Ready // выбрана вручную
+        r.resolve("xyzzy")
+        r.disable("perro")
+        pictograms["es" to "garganta"] = listOf(3332 to "garganta")
+
+        r.retryWithPictograms()
+        assertFalse(auto.file.exists())
+        assertEquals(null, dao.rows["garganta"])
+        assertEquals(null, dao.rows["xyzzy"])
+        assertTrue(chosen.file.isFile)
+        assertEquals(WordImage.DISABLED, dao.rows["perro"]!!.status)
+        assertEquals(ImageHit.ARASAAC, (r.resolve("garganta") as WordImageState.Ready).source)
+    }
+
+    @Test
+    fun oldCandidatesWithoutSourceReadAsPixabay() {
+        val hit = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString<List<ImageHit>>("""[{"id":1,"webformatURL":"u","pageURL":"https://pixabay.com/p/1/"}]""")
+        assertEquals(ImageHit.PIXABAY, hit.single().source)
+        assertEquals(ImageHit.ARASAAC, ImageHit.sourceOf("https://arasaac.org/pictograms/es/1/x"))
     }
 }

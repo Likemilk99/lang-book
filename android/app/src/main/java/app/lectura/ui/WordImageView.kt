@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -36,14 +37,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.images.ImageHit
 import app.lectura.images.WordImageState
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 /**
- * Картинка к слову (Pixabay, скачана на устройство). Пока ищется — серый прямоугольник, если нет — нейтральная
- * заглушка; карточка работает в любом случае. Долгое нажатие — «Другая картинка» / «Убрать картинку»,
- * подпись «Pixabay · автор» открывает страницу картинки (атрибуция по правилам Pixabay).
+ * Картинка к слову (пиктограмма ARASAAC или фото Pixabay, скачана на устройство). Пока ищется — серый
+ * прямоугольник, если нет — нейтральная заглушка; карточка работает в любом случае. Долгое нажатие —
+ * «Другая картинка» / «Убрать картинку». Подпись с источником и автором открывает страницу картинки
+ * (атрибуция по правилам Pixabay и лицензии ARASAAC CC BY-NC-SA).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,7 +69,13 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
             contentAlignment = Alignment.Center,
         ) {
             when (val s = state) {
-                is WordImageState.Ready -> AsyncImage(
+                // Пиктограмма квадратная, на прозрачном фоне: целиком, на белом (и в тёмной теме). Фото — обрезаем.
+                is WordImageState.Ready -> if (s.source == ImageHit.ARASAAC) AsyncImage(
+                    model = s.file,
+                    contentDescription = word,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().height(height).background(Color.White).padding(8.dp),
+                ) else AsyncImage(
                     model = s.file,
                     contentDescription = word,
                     contentScale = ContentScale.Crop,
@@ -93,7 +102,8 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
             }
         }
         (state as? WordImageState.Ready)?.let { s ->
-            val label = "Pixabay" + (s.author?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+            val author = s.author?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+            val label = if (s.source == ImageHit.ARASAAC) "ARASAAC$author · CC BY-NC-SA" else "Pixabay$author"
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,

@@ -3,7 +3,7 @@
 ## Principles
 - **Content is prepared on the Mac.** Python scripts in `pipeline/` call `claude -p --json-schema` (helper `claude_json` in `prepare_book.py`) on the user's Claude subscription. There is no API key, and the app makes no LLM calls.
 - **The app works offline.** Books, phrasebooks, scenarios and the syllabus are JSON with every translation precomputed. Network is used only for:
-  - one-time downloads: book narrator packs (GitHub Release `audio`) and card pictures (Pixabay);
+  - one-time downloads: book narrator packs (GitHub Release `audio`) and card pictures (ARASAAC pictograms, Pixabay photos);
   - the optional server on the Mac in the home network: «Мои фразы» ([my-phrases.md](my-phrases.md)) and «Живой разговор» ([live-chat.md](live-chat.md)). The conversation's LLM calls happen on the computer running the server (Claude Code, or a local model in Ollama when there is no Claude), not in the app. The server runs on macOS and Windows: [home-server.md](home-server.md).
 - **Audio.**
   - Pre-generated narrator audio (Qwen3-TTS on the Mac) for book text, phrasebooks and scenarios.
@@ -24,7 +24,7 @@
 | `playback/` | `Player` (book reading + system TTS), `PlaybackService`, `Lessons` + `LessonService` (audio lessons), `ClipPlayer`, `SpeakEs` |
 | `speech/` | Recognition (`Speech.kt`: `SpeakButton`, `SpeechMatch`), `SpeechTts`, `SpanishNumbers` |
 | `review/` | Mixed review session: `ExerciseBuilder`, exercise views, `ReviewViewModel`, `SessionBatch`, `TextMatch` |
-| `images/` | Pixabay pictures for word cards |
+| `images/` | Word card pictures: ARASAAC pictograms, Pixabay photos |
 | `reminder/` | Daily reminder (WorkManager) |
 | `ui/` | Screens; `ui/grammar/` holds the grammar topics |
 

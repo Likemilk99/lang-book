@@ -9,7 +9,7 @@ Project-wide rules (user data, signing key, privacy, language) live in [`../CLAU
 | [books.md](books.md) | Book format, `prepare_book.py`, the generated library, originals, the reader |
 | [narrator-audio.md](narrator-audio.md) | Qwen3-TTS on the Mac (`audio.py`), voices, book audio packs, `BookAudio` |
 | [review.md](review.md) | SRS, the exercise ladder, sessions, answer matching, vocabulary |
-| [word-images.md](word-images.md) | Pixabay pictures on word cards |
+| [word-images.md](word-images.md) | Word card pictures: ARASAAC pictograms, Pixabay photos |
 | [speaking.md](speaking.md) | «Говорить» tab: phrasebooks, scenarios, shadowing/role-play, speech recognition, «Записать себя» |
 | [live-chat.md](live-chat.md) | «Живой разговор»: a character on the Mac (`chat.py`), streaming over the server, voices, hints |
 | [live-chat-roadmap.md](live-chat-roadmap.md) | **Status and plan** of the live-chat personalization effort (what is done, released, verified, next) |

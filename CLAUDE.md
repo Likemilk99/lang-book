@@ -13,7 +13,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 | Books, `prepare_book.py`, library, reader | [docs/books.md](docs/books.md) |
 | Qwen3-TTS narrator audio, `audio.py`, packs | [docs/narrator-audio.md](docs/narrator-audio.md) |
 | Review, SRS, exercises, answer matching | [docs/review.md](docs/review.md) |
-| Pixabay word pictures | [docs/word-images.md](docs/word-images.md) |
+| Word pictures: ARASAAC pictograms, Pixabay photos | [docs/word-images.md](docs/word-images.md) |
 | «Говорить»: phrasebooks, scenarios, recognition | [docs/speaking.md](docs/speaking.md) |
 | «Живой разговор»: character on the Mac, `chat.py`, voices | [docs/live-chat.md](docs/live-chat.md) |
 | Live chat personalization: status, open questions, backlog | [docs/live-chat-roadmap.md](docs/live-chat-roadmap.md) |
@@ -30,7 +30,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 - **Content is prepared on the Mac** by `pipeline/*.py` via `claude -p --json-schema` on the user's subscription. No API key; the app makes no LLM calls.
 - **The app works offline** (Kotlin, Compose, Room, no DI; package `app.lectura`). The network is used only for:
   - narrator packs (GitHub);
-  - card pictures (Pixabay);
+  - card pictures (ARASAAC pictograms, Pixabay photos);
   - the optional Mac server in the home Wi-Fi («Мои фразы», «Живой разговор»).
 - **Audio:** pre-generated Qwen3-TTS narrator audio where available, otherwise Android system TTS (es-ES). The Qwen3-TTS choice was made by the user after a comparison; don't re-open it without a reason.
 

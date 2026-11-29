@@ -123,6 +123,11 @@ class Prefs(context: Context) {
         get() = sp.getString("chatCustomTopic", "") ?: ""
         set(v) = sp.edit().putString("chatCustomTopic", v).apply()
 
+    /** Card pictures: 1 = cached Pixabay photos were re-checked against ARASAAC pictograms once. */
+    var wordImagesVersion: Int
+        get() = sp.getInt("wordImagesVersion", 0)
+        set(v) = sp.edit().putInt("wordImagesVersion", v).apply()
+
     fun bundledHash(name: String): String? = sp.getString("bundledHash:$name", null)
     fun setBundledHash(name: String, hash: String) = sp.edit().putString("bundledHash:$name", hash).apply()
 

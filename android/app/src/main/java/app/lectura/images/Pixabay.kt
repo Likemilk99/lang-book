@@ -14,18 +14,32 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
+/**
+ * A picture candidate. Field names follow Pixabay's JSON, so Pixabay hits decode straight into it and
+ * candidates saved by older versions (no [source]) still read as Pixabay.
+ */
 @Serializable
-data class PixabayHit(
+data class ImageHit(
     val id: Long,
     val webformatURL: String,
     val largeImageURL: String = "",
     val pageURL: String = "",
     val user: String = "",
     val tags: String = "",
-)
+    val source: String = PIXABAY,
+) {
+    companion object {
+        const val PIXABAY = "pixabay"
+        const val ARASAAC = "arasaac"
+
+        /** Source of a saved picture by its page link (Room keeps only the link). */
+        fun sourceOf(pageUrl: String?): String =
+            if (pageUrl?.startsWith(ArasaacApi.PAGE_PREFIX) == true) ARASAAC else PIXABAY
+    }
+}
 
 @Serializable
-data class PixabayResponse(val totalHits: Int = 0, val hits: List<PixabayHit> = emptyList())
+data class PixabayResponse(val totalHits: Int = 0, val hits: List<ImageHit> = emptyList())
 
 /** Ключ не задан или неверный (HTTP 400) — повторять бессмысленно. */
 class PixabayKeyException(message: String) : IOException(message)
