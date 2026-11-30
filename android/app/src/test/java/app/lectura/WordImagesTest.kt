@@ -429,6 +429,37 @@ class WordImageRepositoryTest {
     }
 
     @Test
+    fun retranslateSearchesAutoPickedPictureAgain() = runBlocking {
+        pictograms["es" to "banco"] = listOf(3062 to "banco", 3255 to "banco")
+        pictograms["ru" to "скамейка"] = listOf(3255 to "скамейка")
+        pictograms["ru" to "банк"] = listOf(3062 to "банк")
+        val r = repo()
+        r.resolve("banco", "скамейка")
+        assertEquals(3255L, dao.rows["banco"]!!.pixabayId)
+        r.retranslate("banco", "банк; скамейка")
+        assertEquals(3062L, dao.rows["banco"]!!.pixabayId) // the picture follows the fixed meaning
+        assertTrue(File(dao.rows["banco"]!!.localPath!!).isFile)
+    }
+
+    @Test
+    fun retranslateKeepsChosenAndHiddenPictures() = runBlocking {
+        pictograms["es" to "banco"] = listOf(3062 to "banco", 3255 to "banco")
+        val r = repo()
+        r.resolve("banco", "банк")
+        val chosen = r.next("banco") as WordImageState.Ready // «Другая картинка»
+        r.disable("perro")
+        val calls = arasaacCalls
+        r.retranslate("banco", "скамейка")
+        r.retranslate("perro", "собака")
+        r.retranslate("mesa", "стол") // never shown — nothing to do, no network
+        assertEquals(calls, arasaacCalls)
+        assertTrue(chosen.file.isFile)
+        assertEquals(1, dao.rows["banco"]!!.candidateIndex)
+        assertEquals(WordImage.DISABLED, dao.rows["perro"]!!.status)
+        assertEquals(null, dao.rows["mesa"])
+    }
+
+    @Test
     fun oldCandidatesWithoutSourceReadAsPixabay() {
         val hit = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             .decodeFromString<List<ImageHit>>("""[{"id":1,"webformatURL":"u","pageURL":"https://pixabay.com/p/1/"}]""")

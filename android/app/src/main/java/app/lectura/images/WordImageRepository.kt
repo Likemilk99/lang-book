@@ -154,6 +154,30 @@ class WordImageRepository(
         dao.deleteNotFound()
     }
 
+    /**
+     * The card's translation changed («Проверить перевод», docs/review.md): an automatically picked picture may show
+     * the old meaning (banco «скамейка» → «банк»: ARASAAC's homonyms are ordered by the translation), so it is searched
+     * again with the new one. A picture chosen with «Другая картинка» and «Убрать картинку» stay; a word whose picture
+     * was never looked up needs nothing — its first show uses the new translation. Never throws.
+     */
+    suspend fun retranslate(word: String, translation: String) {
+        val key = normalize(word)
+        if (key.isEmpty()) return
+        try {
+            val rec = dao.get(key) ?: return
+            val auto = rec.status == WordImage.NOT_FOUND || (rec.status == WordImage.FOUND && rec.candidateIndex == 0)
+            if (!auto) return
+            rec.localPath?.let { File(it).delete() }
+            dao.delete(key)
+            resolve(word, translation)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            warn("retranslate '$key'", e)
+        }
+        changes.tryEmit(key)
+    }
+
     /** «Убрать картинку»: файл удаляется, слово больше не ищем. */
     suspend fun disable(word: String) {
         val key = normalize(word)

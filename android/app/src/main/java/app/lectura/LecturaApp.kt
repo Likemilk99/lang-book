@@ -101,6 +101,10 @@ class LecturaApp : Application() {
             ArasaacApi(http),
             ImageDownloader(http, java.io.File(filesDir, "word_images")),
         )
+        // «Проверить перевод» changed a word's meaning: its automatically picked picture is searched again.
+        applicationScope.launch {
+            wordChecks.changed.collect { c -> if (!c.isPhrase) wordImages.retranslate(c.lemma.ifBlank { c.word }, c.ru) }
+        }
         if (prefs.wordImagesVersion < 1) applicationScope.launch {
             runCatching { wordImages.retryWithPictograms() }
                 .onSuccess { prefs.wordImagesVersion = 1 }

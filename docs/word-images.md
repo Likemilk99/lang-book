@@ -46,6 +46,9 @@ mostly missing; they fall back to Pixabay.
   - `retryWithPictograms()` runs once (`Prefs.wordImagesVersion` 0 → 1): it drops Pixabay photos picked
     automatically (`candidateIndex = 0`) and `not_found` rows, so they are searched again, pictograms first.
     Photos chosen with «Другая картинка» and `disabled` words stay.
+  - `retranslate(word, translation)`: the card's translation was fixed by «Проверить перевод» ([review.md](review.md)).
+    The same rule: an automatically picked picture or `not_found` is dropped and searched again with the new
+    translation (homonyms follow it); a chosen or hidden picture stays, a word never looked up needs nothing.
 
 ## A picture never crashes the app
 - **The 0.16.3 crash:** the review closed on certain cards. The Russian search for a homonym (several pictograms,
@@ -80,7 +83,8 @@ mostly missing; they fall back to Pixabay.
 ## Tests
 `WordImagesTest` covers normalisation, `PixabayApi` on MockWebServer, and the repository on MockWebServer:
 pictogram first, homonyms by translation, exact keywords only, reflexive verbs, ARASAAC down → Pixabay,
-«Другая картинка» from pictograms to photos, the one-time re-check, and old candidates without `source`.
+«Другая картинка» from pictograms to photos, the one-time re-check, `retranslate` after a fixed translation,
+and old candidates without `source`.
 Odd replies, none of which may throw: a `null` keyword in the Russian search (the 0.16.3 crash), entries with no `_id`
 or `null` fields, ARASAAC or Pixabay replying with HTML or the wrong JSON shape, hits with broken links, a download
 that isn't an image, and a DAO that throws (the `image()` flow, `next`, `disable`).

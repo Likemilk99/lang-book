@@ -59,6 +59,7 @@ When the learner doubts a card's translation, the (!) in the top-right corner of
   - `incomplete` — the translation is replaced (the most frequent meaning in Spain first).
   - `wrong` — the translation is replaced, and the card is due now one stage lower: it was learnt with a wrong meaning.
 - **Live update:** `WordChecks.changed` → `ReviewViewModel` swaps the translation in the session's copies (queue, current flashcard). `recordReview` / `recordPractice` also keep the stored translation over the session's copy (`withStoredRu`), so grading an old copy never writes the old translation back.
+- **The picture follows:** after a fix, undo or redo, `LecturaApp` calls `WordImageRepository.retranslate`. An automatically picked picture (or «не найдено») is searched again with the new translation, because ARASAAC homonyms are ordered by it. A picture chosen with «Другая картинка» and a hidden one stay ([word-images.md](word-images.md)).
 - **The fix survives updates:** `consolidateWords` keeps the translation of cards with a `fixed` check (`WordCards.consolidate(keepRu)`); otherwise every app update would reset it to the dictionary one.
 - **Icon states** (`checkView`):
 
