@@ -44,6 +44,43 @@ The web version runs the same session in the browser; its answers reach the phon
 - **Common.kt:** `ListenButtons` and `FeedbackPanel` play via `speakEs`, so phrases get the narrator.
 - **ReviewViewModel:** loads the phrase map into the pool and prefetches card pictures for the next 5 words ([word-images.md](word-images.md)).
 
+## «Проверить перевод»
+When the learner doubts a card's translation, the (!) in the top-right corner of a flashcard (shown once the translation is visible) asks the Mac to re-check it. The review goes on; the fix lands on the card in the background.
+- **Phone:**
+  - `data/WordChecks.kt` (app-level, started in `LecturaApp`), UI in `review/WordCheckButton.kt`.
+  - A request is a `WordCheck` row (Room `word_checks`, status pending), written by `UserData.requestCheck`. It survives leaving home and closing the app.
+- **Sending:** pending checks go to `POST /words/check` whenever the Mac is reachable:
+  - when the WebSocket connects;
+  - right after a tap;
+  - in the hourly `ProgressSyncWorker`.
+  While a check waits, `ReviewScreen` holds `MacLinkWhileVisible`. Without pending checks it doesn't, so there is no Bonjour searching away from home.
+- **Answers:** WS `check.done` / `check.error`, or from the server's cache on the next send. They are applied by `UserData.applyCheck`, only while the card still has the translation that was sent.
+  - `ok` — nothing changes.
+  - `incomplete` — the translation is replaced (the most frequent meaning in Spain first).
+  - `wrong` — the translation is replaced, and the card is due now one stage lower: it was learnt with a wrong meaning.
+- **Live update:** `WordChecks.changed` → `ReviewViewModel` swaps the translation in the session's copies (queue, current flashcard). `recordReview` / `recordPractice` also keep the stored translation over the session's copy (`withStoredRu`), so grading an old copy never writes the old translation back.
+- **The fix survives updates:** `consolidateWords` keeps the translation of cards with a `fixed` check (`WordCards.consolidate(keepRu)`); otherwise every app update would reset it to the dictionary one.
+- **Icon states** (`checkView`):
+
+| State | Icon |
+|---|---|
+| Not checked | `ErrorOutline` (! in a circle) — tap sends |
+| Waits for the Mac | `Schedule` (clock) |
+| Being checked | small `CircularProgressIndicator` |
+| Right | green `CheckCircle` |
+| Fixed | amber `AutoFixHigh`, the translation fades to the new one with «✨ уточнено» |
+| Undone | `ErrorOutline` (the dialog offers «Применить исправление») |
+| Failed | red `SyncProblem` (the dialog offers «Повторить») |
+
+  - Tapping a non-idle state opens a dialog: «Было / Стало» with the reason, «Вернуть как было» / «Применить исправление», «Отменить проверку», «Повторить».
+  - A finished check is about one translation: once the card has another one (a dictionary update), the (!) is back.
+- **Mac:** `pipeline/wordcheck.py`.
+  - The model is the server's `--model` (opus) with low effort, or the local model ([home-server.md](home-server.md)).
+  - The cache `books/.work/word-checks.json` is keyed by kind + word + translation.
+  - At most two checks run at a time. With a local model they wait while a conversation is active.
+  - `python3 pipeline/wordcheck.py` lists the fixes. Move them into `pipeline/vocab_fixes.json` / `assets/lemmas.json` before a release, so the dictionary itself (new cards, the reader, the web version) gets them too.
+- **Web version:** not yet. The web version doesn't write the phone's data, so a fix from there would need a new op kind, and the phone release that knows it must come first ([progress-sync.md](progress-sync.md)).
+
 ## Answer matching
 - **Typed answers:** `TextMatch` ignores case and punctuation; digits equal words («3» = «tres», «1» = uno/un/una; `SpanishNumbers`). A wrong answer is shown word by word.
 - **Spoken answers:** see `SpeechMatch` in [speaking.md](speaking.md).
@@ -53,4 +90,4 @@ The web version runs the same session in the browser; its answers reach the phon
 - `VocabScreen` lists saved words and phrases. A word shows its first example; «ещё примеров: N» expands the rest (form in bold).
 
 ## Tests
-`SessionBatchTest`, `SpacingTest`, `MemoryTest`, `TextMatchTest`, `WordCardsTest` (card from token, merge, examples, rotation).
+`SessionBatchTest`, `SpacingTest`, `MemoryTest`, `TextMatchTest`, `WordCardsTest` (card from token, merge, examples, rotation, a checked translation survives the merge), `WordChecksTest` (icon states, the contract with `wordcheck.py`).

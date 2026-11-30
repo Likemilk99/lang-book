@@ -16,11 +16,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lectura.LecturaApp
+import app.lectura.data.WordCheck
 import app.lectura.review.FinishedView
 import app.lectura.review.ReviewViewModel
 import app.lectura.review.SessionView
@@ -38,6 +41,10 @@ fun ReviewScreen() {
     val task = vm.current
     LaunchedEffect(task?.id) { task?.let { vm.onAppear(it) } }
     val inSession = vm.started && task != null
+    // «Проверить перевод»: while a check waits, keep the link to the Mac — answers come over its WebSocket.
+    // Without pending checks there is no searching for the Mac (no Bonjour discovery away from home).
+    val checks by app.wordChecks.all.collectAsStateWithLifecycle(emptyMap())
+    if (checks.values.any { it.status == WordCheck.PENDING }) MacLinkWhileVisible()
     BackHandler(enabled = vm.practiceSetup && !inSession) { vm.closePracticeSetup() }
 
     Scaffold(

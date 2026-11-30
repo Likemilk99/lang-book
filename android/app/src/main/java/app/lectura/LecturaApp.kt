@@ -21,6 +21,7 @@ import app.lectura.data.ProgressSyncWorker
 import app.lectura.data.ScenarioRepository
 import app.lectura.data.Prefs
 import app.lectura.data.UserData
+import app.lectura.data.WordChecks
 import app.lectura.images.ArasaacApi
 import app.lectura.images.ImageDownloader
 import app.lectura.images.PixabayApi
@@ -52,6 +53,8 @@ class LecturaApp : Application() {
     lateinit var chat: LiveChat
     /** Progress sync with the web version through the Mac (docs/progress-sync.md). */
     lateinit var progressSync: ProgressSync
+    /** «Проверить перевод» on review cards, checked on the Mac (docs/review.md). */
+    lateinit var wordChecks: WordChecks
     lateinit var lessons: LessonPlayer
     lateinit var player: Player
     lateinit var wordImages: WordImageRepository
@@ -79,6 +82,7 @@ class LecturaApp : Application() {
         mac = MacLink(this, prefs, db, personal, applicationScope)
         chat = LiveChat(this, mac, prefs, db, userData, lexicon)
         progressSync = ProgressSync(this, prefs, db, userData, mac, applicationScope)
+        wordChecks = WordChecks(prefs, db, userData, mac, applicationScope).also { it.start() }
         applicationScope.launch { runCatching { personal.sync() }.onFailure { Log.w("LecturaApp", "personal sync", it) } }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { userData.onAppStart() }.onFailure { Log.e("LecturaApp", "data upgrade failed", it) }

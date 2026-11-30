@@ -28,6 +28,8 @@ Runs on macOS and Windows (launchers: `Lectura Server.command`, `Lectura Server.
   персонажа стримится по тому же WebSocket (chat.delta, chat.sentence), а с голосом Mac каждое
   предложение озвучивается сразу (chat.audio → GET /chat/audio/<имя>.wav). Пока идёт разговор,
   фоновая озвучка «Моих фраз» ждёт: MLX один, и разговор важнее.
+- «Проверить перевод» (pipeline/wordcheck.py): POST /words/check — карточки из повторения, в переводе
+  которых ученик сомневается; ответ (верно / исправленный перевод) приходит по WebSocket (check.done).
 
 - Веб-версия (web/, docs/web.md): GET / — страница (собирается при запуске, нужен Node), вход по тому же коду
   через POST /web/login → cookie, дальше те же /chat/* и /ws.
@@ -275,6 +277,13 @@ class Hub:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="work")  # один поток: MLX не любит чужие
         self.engine = None
         self.wake = asyncio.Event()
+        # «Проверить перевод» (pipeline/wordcheck.py): cached answers, checks in flight, at most two at a time.
+        import wordcheck
+
+        self.wc = wordcheck
+        self.checks: dict[str, dict] = wordcheck.load()
+        self.checking: set[str] = set()
+        self.check_slots = asyncio.Semaphore(2)
 
     # ---------------------------------------------------------------- состояние
 
@@ -322,6 +331,41 @@ class Hub:
             self.wake.set()
             await self.broadcast(self.status())
         return out
+
+    # ---------------------------------------------------------------- «Проверить перевод»
+
+    def check_submit(self, items: list[dict]) -> tuple[list[dict], list[str]]:
+        """Ready answers for the cards; the others start checking and come later as WS `check.done`."""
+        out, pending = [], []
+        for it in items:
+            ck = self.wc.cache_key(it)
+            r = self.checks.get(ck)
+            if r is not None:
+                out.append(self.wc.reply(it, r))
+                continue
+            pending.append(it["key"])
+            if ck not in self.checking:
+                self.checking.add(ck)
+                asyncio.create_task(self.check_one(it, ck))
+        return out, pending
+
+    async def check_one(self, it: dict, ck: str) -> None:
+        try:
+            async with self.check_slots:
+                # A local model answers one request at a time: the conversation goes first.
+                while self.backend is not None and self.backend.kind == "local" and time.time() < self.chat_quiet_until:
+                    await asyncio.sleep(5)
+                log(f"🔎 проверяю перевод: {it['word']} — {it['ru'][:60]}")
+                out = await asyncio.to_thread(self.wc.check, it, self.backend, self.model, "low")
+            r = self.checks[ck] = self.wc.make_result(it, out)
+            self.wc.save(self.checks)
+            log(f"   {'✓ верно' if r['verdict'] == 'ok' else '✏️  ' + r['newRu']}")
+            await self.broadcast({"type": "check.done", **self.wc.reply(it, r)})
+        except Exception as err:  # noqa: BLE001 — one card must not bring the server down
+            log(f"❌ проверка перевода: {it['word']} — {err}")
+            await self.broadcast({"type": "check.error", "key": it["key"], "ru": it["ru"], "text": str(err)[:200]})
+        finally:
+            self.checking.discard(ck)
 
     # ---------------------------------------------------------------- работа
 
@@ -831,7 +875,7 @@ def make_app(hub: Hub, code: str):
         hub.clients.add(ws)
         who = "📱 телефон" if request.headers.get("X-Lectura-Code") else "💻 браузер"
         log(f"{who} подключился ({request.remote})")
-        await ws.send_json({"type": "hello", "protocol": PROTOCOL, "audio": hub.audio, "chat": True})
+        await ws.send_json({"type": "hello", "protocol": PROTOCOL, "audio": hub.audio, "chat": True, "checks": True})
         await ws.send_json(hub.status())
         try:
             async for msg in ws:
@@ -977,6 +1021,15 @@ def make_app(hub: Hub, code: str):
             return web.json_response({"error": "items"}, status=400)
         results = await hub.submit(items)
         return web.json_response({"results": results, **hub.status()})
+
+    async def words_check(request):
+        """«Проверить перевод»: {items: [card]} → {results: [ready answers], pending: [card keys being checked]}."""
+        items = (await body_of(request)).get("items")
+        if not isinstance(items, list) or len(items) > 100:
+            return web.json_response({"error": "items"}, status=400)
+        cards = [c for c in map(hub.wc.clean_item, items) if c is not None]
+        results, pending = hub.check_submit(cards)
+        return web.json_response({"results": results, "pending": pending})
 
     async def progress(request):
         """The phone's progress snapshot → learner.db (pipeline/learner.py); sent before every conversation."""
@@ -1187,6 +1240,7 @@ def make_app(hub: Hub, code: str):
     app = web.Application(middlewares=[auth], client_max_size=32 * 1024 * 1024)  # the phone's full snapshot (/state/push)
     app.router.add_post("/crash", crash_report)
     app.add_routes([web.get("/ws", ws_handler), web.post("/sync", sync), web.post("/progress", progress),
+                    web.post("/words/check", words_check),
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
                     web.post("/chat/{cid}/ask", chat_ask), web.post("/chat/stats", chat_stats),

@@ -2,6 +2,7 @@ package app.lectura.review
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,6 +56,7 @@ fun ColumnScope.FlashCardView(vm: ReviewViewModel, ex: Exercise.Flash) {
     val showRussian = !esFront || revealed
 
     Card(Modifier.fillMaxWidth().weight(1f).clickable(enabled = !revealed) { revealed = true }) {
+      Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,6 +85,9 @@ fun ColumnScope.FlashCardView(vm: ReviewViewModel, ex: Exercise.Flash) {
                 Text("Нажмите, чтобы перевернуть", color = MaterialTheme.colorScheme.outline)
             }
         }
+        // «Проверить перевод»: only once the translation is visible.
+        if (showRussian) WordCheckButton(card, Modifier.align(Alignment.TopEnd).padding(4.dp))
+      }
     }
 
     Spacer(Modifier.height(12.dp))
@@ -143,7 +148,7 @@ private fun SpanishSide(card: SavedWord) {
 
 @Composable
 private fun RussianSide(card: SavedWord) {
-    Text(card.ru, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+    CheckedTranslation(card)
 }
 
 @Composable

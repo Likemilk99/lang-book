@@ -91,7 +91,8 @@ class UserData(
      * Возвращает число удалённых дублей.
      */
     suspend fun consolidateWords(): Int = db.withTransaction {
-        val plan = WordCards.consolidate(db.words().allOnce(), lexicon?.get() ?: Lexicon.EMPTY)
+        val fixed = db.wordChecks().fixedKeys().toSet()
+        val plan = WordCards.consolidate(db.words().allOnce(), lexicon?.get() ?: Lexicon.EMPTY, fixed)
         if (plan.isEmpty) return@withTransaction 0
         plan.delete.forEach { db.words().delete(it) }
         // Сначала временные ключи: новый ключ одной карточки может быть старым ключом другой.
@@ -153,12 +154,22 @@ class UserData(
                 lastReviewed = at,
             )
         }
-        db.withTransaction {
-            db.words().update(upd)
+        return db.withTransaction {
+            val saved = withStoredRu(upd)
+            db.words().update(saved)
             bumpStats(at) { it.copy(reviews = it.reviews + 1, correct = it.correct + if (grade >= Srs.HARD) 1 else 0) }
             stamp()
+            saved
         }
-        return upd
+    }
+
+    /**
+     * A review session holds copies of its cards; the translation may have been fixed meanwhile
+     * («Проверить перевод» answers in the background). The stored translation wins over the copy's.
+     */
+    private suspend fun withStoredRu(w: SavedWord): SavedWord {
+        val ru = db.words().byKey(w.key)?.ru ?: return w
+        return if (ru == w.ru) w else w.copy(ru = ru)
     }
 
     /**
@@ -178,12 +189,13 @@ class UserData(
                 appVersion = AppVersion.code,
             )
         }
-        db.withTransaction {
-            db.words().update(upd)
+        return db.withTransaction {
+            val saved = withStoredRu(upd)
+            db.words().update(saved)
             bumpStats(at) { it.copy(practice = it.practice + 1, correct = it.correct + if (correct) 1 else 0, reviews = it.reviews + 1) }
             stamp()
+            saved
         }
-        return upd
     }
 
     /** Записать в статистику дня текущее состояние памяти словаря (для графика). */
@@ -307,6 +319,96 @@ class UserData(
             db.inbox().update(it.copy(status = InboxItem.DONE, doneAt = now))
         }
         stamp()
+    }
+
+    // ------------------------------------------------------------ «Проверить перевод» (docs/review.md)
+
+    /** Send the card's translation to the Mac for checking (it waits here until the Mac is reachable). */
+    suspend fun requestCheck(card: SavedWord, at: Long = System.currentTimeMillis()) = db.withTransaction {
+        db.wordChecks().put(WordCheck(key = card.key, sentRu = card.ru, requestedAt = at))
+        stamp()
+    }
+
+    /** Cancel a check that hasn't come back yet. */
+    suspend fun cancelCheck(key: String) = db.withTransaction {
+        if (db.wordChecks().get(key)?.status == WordCheck.PENDING) db.wordChecks().delete(key)
+        stamp()
+    }
+
+    /**
+     * The Mac answered for [key] about the translation [sentRu]. Applies only while the check is pending and the card
+     * still has that translation. A fix replaces the card's translation; «wrong» also brings the card back into
+     * review now, one step lower: it was learnt with a wrong meaning. Returns the fixed card, or null.
+     */
+    suspend fun applyCheck(
+        key: String,
+        sentRu: String,
+        verdict: String,
+        newRu: String,
+        note: String,
+        at: Long = System.currentTimeMillis(),
+    ): SavedWord? = db.withTransaction {
+        val check = db.wordChecks().get(key)?.takeIf { it.status == WordCheck.PENDING && it.sentRu == sentRu }
+            ?: return@withTransaction null
+        val card = db.words().byKey(key)
+        if (card == null) {
+            db.wordChecks().delete(key)
+            return@withTransaction null
+        }
+        val fresh = newRu.trim()
+        val fixed = when {
+            card.ru != sentRu -> {
+                db.wordChecks().put(check.copy(status = WordCheck.ERROR, error = "Перевод уже изменился — проверьте ещё раз", doneAt = at))
+                null
+            }
+            verdict == WordCheck.OK || fresh.isEmpty() || fresh == card.ru -> {
+                db.wordChecks().put(check.copy(status = WordCheck.OK, verdict = WordCheck.OK, newRu = card.ru, error = "", doneAt = at))
+                null
+            }
+            else -> {
+                val wrong = verdict == WordCheck.WRONG
+                val upd = card.copy(
+                    ru = fresh,
+                    due = if (wrong) minOf(card.due, at) else card.due,
+                    stage = if (wrong) (card.stage - 1).coerceAtLeast(0) else card.stage,
+                    appVersion = AppVersion.code,
+                )
+                db.words().update(upd)
+                db.wordChecks().put(
+                    check.copy(
+                        status = WordCheck.FIXED, verdict = verdict, oldRu = card.ru, newRu = fresh,
+                        note = note.trim(), error = "", doneAt = at,
+                    ),
+                )
+                upd
+            }
+        }
+        stamp()
+        fixed
+    }
+
+    /** The Mac couldn't check (the model failed): the check can be repeated. */
+    suspend fun failCheck(key: String, sentRu: String, error: String, at: Long = System.currentTimeMillis()) = db.withTransaction {
+        val check = db.wordChecks().get(key)?.takeIf { it.status == WordCheck.PENDING && it.sentRu == sentRu }
+            ?: return@withTransaction
+        db.wordChecks().put(check.copy(status = WordCheck.ERROR, error = error.take(200), doneAt = at))
+        stamp()
+    }
+
+    /**
+     * «Вернуть как было» ([undo] = true) or «Применить снова» after it. Only the translation changes back;
+     * the schedule stays. Returns the changed card, or null.
+     */
+    suspend fun revertCheck(key: String, undo: Boolean): SavedWord? = db.withTransaction {
+        val check = db.wordChecks().get(key) ?: return@withTransaction null
+        val want = if (undo) WordCheck.FIXED else WordCheck.REVERTED
+        if (check.status != want) return@withTransaction null
+        val card = db.words().byKey(key) ?: return@withTransaction null
+        val upd = card.copy(ru = if (undo) check.oldRu else check.newRu, appVersion = AppVersion.code)
+        db.words().update(upd)
+        db.wordChecks().put(check.copy(status = if (undo) WordCheck.REVERTED else WordCheck.FIXED))
+        stamp()
+        upd
     }
 
     /** Шаг сценария пройден с результатом [percent]; храним лучший. */
@@ -447,6 +549,9 @@ class UserData(
                 ScenarioDto(it.scenarioId, it.step, it.best, it.count, it.updatedAt)
             },
             inbox = db.inbox().allOnce().map { InboxDto(it.kind, it.ref, it.ru, it.createdAt, it.status, it.doneAt) },
+            checks = db.wordChecks().allOnce().map {
+                CheckDto(it.key, it.sentRu, it.status, it.verdict, it.oldRu, it.newRu, it.note, it.error, it.requestedAt, it.doneAt)
+            },
             stats = db.stats().allOnce().map {
                 StatsDto(
                     it.day, it.reviews, it.correct, it.sentencesRead, it.speaking, it.newWords,
@@ -515,6 +620,12 @@ class UserData(
             b.inbox.filter { (it.kind to it.ru) !in have }.forEach {
                 db.inbox().insert(InboxItem(kind = it.kind, ref = it.ref, ru = it.ru, createdAt = it.createdAt, status = InboxItem.PENDING))
             }
+            // Checks: the card in the copy already has the fixed translation; the row keeps it fixed and undoable.
+            b.checks.filter { db.wordChecks().get(it.key) == null }.forEach {
+                db.wordChecks().put(
+                    WordCheck(it.key, it.sentRu, it.status, it.verdict, it.oldRu, it.newRu, it.note, it.error, it.requestedAt, it.doneAt),
+                )
+            }
             b.stats.forEach { st ->
                 if (db.stats().get(st.day) == null) {
                     db.stats().put(
@@ -573,6 +684,8 @@ data class Backup(
     val grammar: List<GrammarDto> = emptyList(),
     val scenarios: List<ScenarioDto> = emptyList(),
     val inbox: List<InboxDto> = emptyList(),
+    /** «Проверить перевод» (since 0.17). */
+    val checks: List<CheckDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1
@@ -670,6 +783,20 @@ data class InboxDto(
     val ru: String,
     val createdAt: Long = 0,
     val status: String = InboxItem.PENDING,
+    val doneAt: Long = 0,
+)
+
+@Serializable
+data class CheckDto(
+    val key: String,
+    val sentRu: String = "",
+    val status: String = WordCheck.PENDING,
+    val verdict: String = "",
+    val oldRu: String = "",
+    val newRu: String = "",
+    val note: String = "",
+    val error: String = "",
+    val requestedAt: Long = 0,
     val doneAt: Long = 0,
 )
 

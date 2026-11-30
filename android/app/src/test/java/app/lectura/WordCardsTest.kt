@@ -121,6 +121,16 @@ class WordCardsTest {
     }
 
     @Test
+    fun consolidateKeepsCheckedTranslation() {
+        // «Проверить перевод» fixed «mano»: an app update must not put the dictionary translation back.
+        val mano = legacy(1, "mano", "mano", "Dame la mano.").copy(ru = "рука; кисть руки")
+        val plan = WordCards.consolidate(listOf(mano), lexicon, keepRu = setOf("mano"))
+        assertTrue(plan.update.none { it.ru != "рука; кисть руки" })
+        // Without the fix the dictionary wins, as before.
+        assertEquals("рука", WordCards.consolidate(listOf(mano), lexicon).update.single().ru)
+    }
+
+    @Test
     fun consolidateIsIdempotent() {
         val words = listOf(
             legacy(1, "hablo", "hablar", "Hablo español."),

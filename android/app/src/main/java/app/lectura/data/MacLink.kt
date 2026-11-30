@@ -91,6 +91,10 @@ class MacLink(
     /** События «Живого разговора» с Mac (type = "chat.delta" | "chat.sentence" | "chat.audio" | "chat.audio_error"). */
     val chatEvents: SharedFlow<JsonObject> = _chatEvents.asSharedFlow()
 
+    private val _checkEvents = MutableSharedFlow<JsonObject>(extraBufferCapacity = 64)
+    /** «Проверить перевод» answers from the Mac (type = "check.done" | "check.error"), handled by [WordChecks]. */
+    val checkEvents: SharedFlow<JsonObject> = _checkEvents.asSharedFlow()
+
     private val json = Json { ignoreUnknownKeys = true }
     private val http = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
@@ -218,6 +222,10 @@ class MacLink(
                 val type = msg["type"]?.jsonPrimitive?.content.orEmpty()
                 if (type.startsWith("chat.")) {
                     _chatEvents.tryEmit(msg)
+                    return
+                }
+                if (type.startsWith("check.")) {
+                    _checkEvents.tryEmit(msg)
                     return
                 }
                 when (type) {

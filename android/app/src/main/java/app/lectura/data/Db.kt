@@ -160,6 +160,39 @@ data class InboxItem(
     }
 }
 
+/**
+ * «Проверить перевод» (docs/review.md): the learner doubted a card's translation and the Mac re-checks it.
+ * One row per card [key]. A [FIXED] row also keeps the corrected translation from being reset to the dictionary one
+ * ([UserData.consolidateWords]).
+ */
+@Entity(tableName = "word_checks")
+data class WordCheck(
+    @PrimaryKey val key: String,
+    /** The translation that was sent; the answer applies only while the card still has it. */
+    val sentRu: String,
+    val status: String = PENDING,
+    /** The Mac's verdict: ok | incomplete | wrong ("" until it answers). */
+    val verdict: String = "",
+    /** The translation before the fix (for «Вернуть как было») and after it. */
+    val oldRu: String = "",
+    val newRu: String = "",
+    /** Why it was changed, one sentence in Russian. */
+    val note: String = "",
+    val error: String = "",
+    val requestedAt: Long,
+    val doneAt: Long = 0,
+) {
+    companion object {
+        const val PENDING = "pending"
+        const val OK = "ok"
+        const val FIXED = "fixed"
+        const val REVERTED = "reverted"
+        const val ERROR = "error"
+
+        const val WRONG = "wrong"
+    }
+}
+
 @Entity(tableName = "progress")
 data class Progress(
     @PrimaryKey val bookId: String,
@@ -324,6 +357,30 @@ interface InboxDao {
 }
 
 @Dao
+interface WordCheckDao {
+    @Query("SELECT * FROM word_checks")
+    fun all(): Flow<List<WordCheck>>
+
+    @Query("SELECT * FROM word_checks")
+    suspend fun allOnce(): List<WordCheck>
+
+    @Query("SELECT * FROM word_checks WHERE `key` = :key")
+    suspend fun get(key: String): WordCheck?
+
+    @Query("SELECT * FROM word_checks WHERE status = 'pending'")
+    suspend fun pending(): List<WordCheck>
+
+    @Query("SELECT `key` FROM word_checks WHERE status = 'fixed'")
+    suspend fun fixedKeys(): List<String>
+
+    @Upsert
+    suspend fun put(check: WordCheck)
+
+    @Query("DELETE FROM word_checks WHERE `key` = :key")
+    suspend fun delete(key: String)
+}
+
+@Dao
 interface MetaDao {
     @Query("SELECT value FROM meta WHERE `key` = :key")
     suspend fun get(key: String): String?
@@ -344,8 +401,8 @@ interface MetaDao {
  *  3. fallbackToDestructiveMigration НЕ использовать никогда.
  */
 @Database(
-    entities = [SavedWord::class, Progress::class, AppMeta::class, DailyStats::class, ChapterActivity::class, GrammarProgress::class, WordImage::class, ScenarioProgress::class, InboxItem::class],
-    version = 9,
+    entities = [SavedWord::class, Progress::class, AppMeta::class, DailyStats::class, ChapterActivity::class, GrammarProgress::class, WordImage::class, ScenarioProgress::class, InboxItem::class, WordCheck::class],
+    version = 10,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -356,6 +413,7 @@ interface MetaDao {
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(Converters::class)
@@ -369,6 +427,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun wordImages(): WordImageDao
     abstract fun scenarios(): ScenarioDao
     abstract fun inbox(): InboxDao
+    abstract fun wordChecks(): WordCheckDao
 }
 
 /** Ручные миграции (для изменений, которые AutoMigration не умеет). */

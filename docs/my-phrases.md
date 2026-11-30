@@ -34,11 +34,12 @@ The learner writes in Russian. The Mac turns each entry into simple Peninsular S
 
 | Endpoint | |
 |---|---|
-| `GET /ws` (WebSocket, heartbeat 15 s) | `hello` {protocol, audio}, `status` {queue, busy, phase, current}, `done` {inboxId}, `error` {inboxId, text} |
+| `GET /ws` (WebSocket, heartbeat 15 s) | `hello` {protocol, audio, chat, checks}, `status` {queue, busy, phase, current}, `done` {inboxId}, `error` {inboxId, text}; `check.done` / `check.error` for «Проверить перевод» |
 | `POST /sync` `{"items": [InboxEntry]}` | Returns `{"results": [...ready...], ...status}`; entries without a ready result are queued |
 | `GET /audio/<name>` | An `.m4a` from `books/.work/personal/audio/` |
 | `/chat/…` | «Живой разговор», see [live-chat.md](live-chat.md) |
 | `POST /progress` | Progress mirror for the conversation, see [learner-progress.md](learner-progress.md) |
+| `POST /words/check` `{"items": [card]}` | «Проверить перевод»: returns `{"results": [...cached...], "pending": [card keys]}`; the rest arrive as WS `check.done`, see [review.md](review.md) |
 
 - **Worker:**
   - One MLX thread (`ThreadPoolExecutor(1)`) does all voicing (here and for «Живой разговор»); MLX must stay on one thread. Translation (`claude -p`) runs in the default thread pool so it doesn't block the conversation's audio.
@@ -49,7 +50,7 @@ The learner writes in Russian. The Mac turns each entry into simple Peninsular S
 
 ### Phone side
 - **Connection: `data/MacLink.kt`.**
-  - Runs while «Говорить» or «Мои фразы» is visible (`MacLinkWhileVisible` → `acquire`/`release`, closed 5 s after the last screen).
+  - Runs while «Говорить», «Мои фразы» or «Живой разговор» is visible, and in «Повторение» while a translation check waits (`MacLinkWhileVisible` → `acquire`/`release`, closed 5 s after the last screen).
   - Host search: manual address (`Prefs.macAddress`) → NSD discovery (`registerServiceInfoCallback`, IPv4, 4 s) → last host that worked (`Prefs.macLastHost`).
   - OkHttp WebSocket with a 10 s ping, so a Mac that goes away is noticed within ~10–20 s.
   - Syncs on connect, on every change of pending entries (Room flow), and on `done`.

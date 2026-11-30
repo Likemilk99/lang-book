@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 class ProgressSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         LecturaApp.instance.progressSync.run()
+        LecturaApp.instance.wordChecks.flush() // translation checks that waited for the Mac
         return Result.success() // a miss is normal (not at home); the next hour tries again
     }
 

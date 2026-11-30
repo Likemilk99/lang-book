@@ -167,8 +167,9 @@ object WordCards {
      * Остаётся самая продвинутая (ступень, затем интервал, затем число повторений) — её расписание
      * и ступень сохраняются; примеры всех карточек переходят к ней. Заголовок — начальная форма,
      * перевод — словарный (если он есть в [lexicon]). Фразы не трогаются.
+     * [keepRu]: keys of cards whose translation the learner had checked and fixed («Проверить перевод») — it stays.
      */
-    fun consolidate(words: List<SavedWord>, lexicon: Lexicon): Consolidation {
+    fun consolidate(words: List<SavedWord>, lexicon: Lexicon, keepRu: Set<String> = emptySet()): Consolidation {
         val phraseKeys = words.filter { it.isPhrase }.map { it.key }.toSet()
         val groups = words.filter { !it.isPhrase }.groupBy { wordKey(it.lemma.ifBlank { it.word }) }
         val best = groups.mapValues { (_, g) ->
@@ -197,7 +198,7 @@ object WordCards {
                 key = keys.getValue(target),
                 word = head,
                 lemma = head,
-                ru = lexicon.ru(head) ?: b.ru,
+                ru = g.firstOrNull { it.key in keepRu }?.ru ?: lexicon.ru(head) ?: b.ru,
                 sentence = first?.sentence ?: b.sentence,
                 sentenceRu = first?.sentenceRu ?: b.sentenceRu,
                 grammar = first?.g?.ifBlank { null } ?: b.grammar,

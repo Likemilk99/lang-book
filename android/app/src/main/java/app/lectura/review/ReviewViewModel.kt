@@ -93,6 +93,25 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
     /** Записи в БД идут строго по очереди. */
     private var writeJob: Job? = null
 
+    init {
+        // «Проверить перевод»: a fix arrives in the background — the cards of this session show it at once.
+        viewModelScope.launch { app.wordChecks.changed.collect(::onTranslationChanged) }
+    }
+
+    /** Swap the translation of [card] in the session's copies (queue, the current card, the last written state). */
+    private fun onTranslationChanged(card: SavedWord) {
+        fun SavedWord.fixed() = if (key == card.key) copy(ru = card.ru) else this
+        for (i in queue.indices) {
+            val e = queue[i]
+            if (e is Entry.Word && e.word.key == card.key) queue[i] = e.copy(word = e.word.fixed())
+        }
+        latest.replaceAll { _, w -> w.fixed() }
+        val task = current ?: return
+        val entry = (task.entry as? Entry.Word)?.let { it.copy(word = it.word.fixed()) } ?: task.entry
+        val ex = (task.exercise as? Exercise.Flash)?.let { it.copy(word = it.word.fixed()) } ?: task.exercise
+        if (entry != task.entry || ex != task.exercise) current = task.copy(entry = entry, exercise = ex)
+    }
+
     fun load() = viewModelScope.launch {
         loaded = false
         started = false
