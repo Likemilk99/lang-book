@@ -22,6 +22,8 @@ Only through the `/release` skill (`.claude/skills/release/SKILL.md`, local, not
 2. Push to `main`. `.github/workflows/release.yml` builds a signed APK, checks the Room schemas and publishes `vX.Y.Z` with `lectura-X.Y.Z.apk` and `lectura.apk`.
 3. `gh run watch <id>`, then `gh release view vX.Y.Z`.
 
+- **Old releases:** after publishing, the workflow keeps only the 3 latest `vX.Y.Z` releases and deletes the rest (their git tags stay). The `audio` pre-release with narrator packs is never deleted.
+
 - **Latest APK:** https://github.com/Likemilk99/lang-book/releases/latest/download/lectura.apk
 - **Approval:** invoking `/release` is the approval; without it, no version bump, commit to `version.properties` or release push.
 
