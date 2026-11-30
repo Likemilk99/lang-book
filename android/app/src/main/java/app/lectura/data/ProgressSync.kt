@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit
  *
  * Runs when the app opens or comes back, after a review session, and hourly in the background on Wi-Fi
  * ([ProgressSyncWorker]). Without the Mac (away from home, no code) it simply does nothing.
+ * Pending crash reports ([CrashReports]) are sent first, on the same occasions.
  */
 class ProgressSync(
     private val context: Context,
@@ -77,7 +78,13 @@ class ProgressSync(
     suspend fun run(): Boolean = mutex.withLock {
         if (prefs.macCode.isBlank()) return@withLock false
         _state.value = _state.value.copy(running = true)
-        val r = runCatching { withContext(Dispatchers.IO) { syncWith(mac.locate() ?: error("Mac не найден")) } }
+        val r = runCatching {
+            withContext(Dispatchers.IO) {
+                val host = mac.locate() ?: error("Mac не найден")
+                sendCrashes(host)
+                syncWith(host)
+            }
+        }
         _state.value = r.fold(
             onSuccess = { n ->
                 val now = System.currentTimeMillis()
@@ -144,6 +151,19 @@ class ProgressSync(
             "save_word" -> op.card?.let { c -> userData.saveWord(c.toSavedWord(at), op.known, at) }
             "add_phrases" -> userData.addPhrases(op.phrases.map { Phrase(id = it.id, es = it.es, ru = it.ru.ifBlank { it.es }) }, op.label, at)
             "delete_word" -> userData.deleteWord(op.key)
+        }
+    }
+
+    /** Pending crash reports ([CrashReports]) go along with every sync; a failure here never stops the sync. */
+    private fun sendCrashes(host: String) {
+        runCatching {
+            val n = CrashReports(File(context.filesDir, "crashes")).send { text ->
+                http.newCall(
+                    Request.Builder().url("http://$host/crash").header(MacLink.HEADER, prefs.macCode)
+                        .post(text.toRequestBody("text/plain; charset=utf-8".toMediaType())).build(),
+                ).execute().use { it.isSuccessful }
+            }
+            if (n > 0) Log.i("ProgressSync", "crash reports sent: $n")
         }
     }
 

@@ -1,10 +1,13 @@
 package app.lectura.images
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -12,13 +15,14 @@ import okhttp3.Request
 import java.io.IOException
 import java.net.URLEncoder
 
+/** Real data has `"keyword": null` (e.g. Russian 6481 «он, ему…», 7194 «для», 7212 «через, на»), so both are optional. */
 @Serializable
-data class ArasaacKeyword(val keyword: String = "", val plural: String? = null)
+data class ArasaacKeyword(val keyword: String? = null, val plural: String? = null)
 
 @Serializable
 data class ArasaacPictogram(
     @SerialName("_id") val id: Long,
-    val keywords: List<ArasaacKeyword> = emptyList(),
+    val keywords: List<ArasaacKeyword?> = emptyList(),
     val sex: Boolean = false,
     val violence: Boolean = false,
 )
@@ -33,9 +37,7 @@ class ArasaacApi(
     private val baseUrl: HttpUrl = "https://api.arasaac.org/v1/".toHttpUrl(),
     private val staticUrl: HttpUrl = "https://static.arasaac.org/pictograms/".toHttpUrl(),
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-
-    /** GET /pictograms/{lang}/search/{query}. No results is HTTP 404 with `[]`. */
+    /** GET /pictograms/{lang}/search/{query}. No results is HTTP 404 with `[]`. A reply that isn't a JSON list — IOException. */
     suspend fun search(lang: String, query: String): List<ArasaacPictogram> = withContext(Dispatchers.IO) {
         val url = baseUrl.newBuilder()
             .addPathSegment("pictograms").addPathSegment(lang).addPathSegment("search")
@@ -44,7 +46,7 @@ class ArasaacApi(
         client.newCall(Request.Builder().url(url).build()).execute().use { r ->
             when {
                 r.code == 404 -> emptyList()
-                r.isSuccessful -> json.decodeFromString<List<ArasaacPictogram>>(r.body.string())
+                r.isSuccessful -> parse(r.body.string())
                 else -> throw IOException("ARASAAC: HTTP ${r.code}")
             }
         }
@@ -65,9 +67,12 @@ class ArasaacApi(
         if (found.size > 1) {
             val ru = translation?.let(WordImageRepository::cleanTranslation).orEmpty()
             if (ru.isNotEmpty()) {
+                // Only an ordering hint: whatever goes wrong here, ARASAAC's order stays.
                 val ids = try {
                     search("ru", ru).mapTo(HashSet()) { it.id }
-                } catch (_: IOException) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
                     emptySet()
                 }
                 found = found.sortedByDescending { it.id in ids } // stable: ARASAAC order within each group
@@ -88,8 +93,8 @@ class ArasaacApi(
     private fun exact(word: String, hits: List<ArasaacPictogram>): List<ArasaacPictogram> =
         hits.filter { p ->
             !p.sex && !p.violence && p.keywords.any { k ->
-                WordImageRepository.normalize(k.keyword) == word ||
-                    k.plural?.let(WordImageRepository::normalize) == word
+                k?.keyword?.let(WordImageRepository::normalize) == word ||
+                    k?.plural?.let(WordImageRepository::normalize) == word
             }
         }
 
@@ -98,5 +103,29 @@ class ArasaacApi(
         const val PAGE_PREFIX = "https://arasaac.org/pictograms/es/"
         private const val MAX_HITS = 10
         private val REFLEXIVE = Regex("""^\S+[aeií]rse$""")
+
+        /** coerceInputValues: `null` where a field has a default (`"sex": null`, `"keywords": null`) → the default. */
+        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+        /**
+         * A search reply, tolerant to odd entries: an element that doesn't decode (no `_id`, not an object) is
+         * skipped. Not JSON at all (a captive portal page) or not a list — IOException, i.e. «ARASAAC unreachable».
+         */
+        fun parse(body: String): List<ArasaacPictogram> {
+            val root = try {
+                json.parseToJsonElement(body)
+            } catch (e: Exception) {
+                throw IOException("ARASAAC: not JSON (${body.take(40)})", e)
+            }
+            if (root !is JsonArray) throw IOException("ARASAAC: not a list")
+            return root.mapNotNull(::pictogram)
+        }
+
+        private fun pictogram(e: JsonElement): ArasaacPictogram? =
+            try {
+                json.decodeFromJsonElement(ArasaacPictogram.serializer(), e)
+            } catch (_: Exception) {
+                null
+            }
     }
 }

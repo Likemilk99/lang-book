@@ -61,6 +61,9 @@ class LecturaApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // First, so even a crash during start-up is written down (sent to the Mac by ProgressSync).
+        app.lectura.data.CrashReports(java.io.File(filesDir, "crashes"))
+            .install("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         instance = this
         prefs = Prefs(this)
         // Никакого fallbackToDestructiveMigration: при отсутствии миграции лучше упасть, чем стереть прогресс.

@@ -8,6 +8,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -82,8 +86,6 @@ class PixabayApi(
     private val limiter: RateLimiter = RateLimiter(),
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     val hasKey: Boolean get() = key.isNotBlank()
 
     suspend fun search(
@@ -109,7 +111,7 @@ class PixabayApi(
             val attempt = runCatching {
                 client.newCall(Request.Builder().url(url).build()).execute().use { r ->
                     when {
-                        r.isSuccessful -> Result.Ok(json.decodeFromString<PixabayResponse>(r.body.string()))
+                        r.isSuccessful -> Result.Ok(parse(r.body.string()))
                         r.code == 400 -> throw PixabayKeyException("Pixabay: неверный ключ (${r.body.string().take(80)})")
                         r.code == 429 -> Result.Retry(r.header("X-RateLimit-Reset")?.toLongOrNull()?.times(1000))
                         r.code >= 500 -> Result.Fail(IOException("Pixabay: HTTP ${r.code}"))
@@ -148,6 +150,30 @@ class PixabayApi(
         private const val TAG = "Pixabay"
         private const val MAX_RETRIES = 3
         private const val MAX_RATE_RETRIES = 5
+
+        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+        /**
+         * A search reply, tolerant like [ArasaacApi.parse]: a hit that doesn't decode (no id or link) is skipped;
+         * not a JSON object (an HTML error page) — IOException, retried like a network error.
+         */
+        fun parse(body: String): PixabayResponse {
+            val root = try {
+                json.parseToJsonElement(body)
+            } catch (e: Exception) {
+                throw IOException("Pixabay: not JSON (${body.take(40)})", e)
+            }
+            if (root !is JsonObject) throw IOException("Pixabay: not an object")
+            val hits = (root["hits"] as? JsonArray).orEmpty().mapNotNull { e ->
+                try {
+                    json.decodeFromJsonElement(ImageHit.serializer(), e)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            val total = (root["totalHits"] as? JsonPrimitive)?.intOrNull ?: hits.size
+            return PixabayResponse(totalHits = total, hits = hits)
+        }
 
         /** URL для логов: ключ заменён на ***. */
         fun redact(url: HttpUrl): String = url.newBuilder().setQueryParameter("key", "***").build().toString()

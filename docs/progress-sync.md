@@ -40,6 +40,7 @@ Every op has `at` (ms). `clean_op` keeps known fields of sane size; a time more 
 - A review session ends (`ReviewViewModel`, forced).
 - Every hour in the background on Wi-Fi (`ProgressSyncWorker`, WorkManager, `NetworkType.UNMETERED`). Away from home the Mac isn't found and the run ends.
 - The Mac is found like for «Мои фразы» (`MacLink.locate`: the connected host, the manual address, Bonjour, the last host). Without a code nothing happens.
+- Each run first sends pending crash reports (`POST /crash`, [build-and-release.md](build-and-release.md#crash-reports)); a failure there doesn't stop the sync.
 
 ## One phone owns the snapshot
 - The push carries the install's random `Prefs.deviceId`. The first device that pushes owns the snapshot; another one (a second phone, the Android emulator with the same code) gets **409** and the server log says so. Otherwise the emulator's test data would replace the phone's in the web version.

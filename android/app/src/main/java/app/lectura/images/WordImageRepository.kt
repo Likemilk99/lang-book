@@ -3,6 +3,7 @@ package app.lectura.images
 import android.util.Log
 import app.lectura.data.WordImage
 import app.lectura.data.WordImageDao
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -55,7 +57,10 @@ class WordImageRepository(
     private val inFlight = HashMap<String, Deferred<WordImageState>>()
     private val changes = MutableSharedFlow<String>(extraBufferCapacity = 16)
 
-    /** Картинка слова; после «Другая картинка» / «Убрать картинку» выдаёт новое состояние. */
+    /**
+     * Картинка слова; после «Другая картинка» / «Убрать картинку» выдаёт новое состояние.
+     * Never throws: the card collects it in composition, where an exception closes the app (the 0.16.3 crash).
+     */
     fun image(word: String, translation: String? = null): Flow<WordImageState> = flow {
         val key = normalize(word)
         if (key.isEmpty()) {
@@ -70,6 +75,10 @@ class WordImageRepository(
             emit(resolve(word, translation))
         }
         changes.filter { it == key }.collect { emit(cached(dao.get(key)) ?: WordImageState.NotFound) }
+    }.catch { e ->
+        if (e is CancellationException) throw e
+        warn("image flow for '$word'", e)
+        emit(WordImageState.Error(FAILED))
     }
 
     /** Найти и скачать (или вернуть уже скачанное). Параллельные вызовы для одного слова ждут один результат. */
@@ -98,8 +107,8 @@ class WordImageRepository(
      */
     suspend fun next(word: String, translation: String? = null): WordImageState {
         val key = normalize(word)
-        val rec = dao.get(key)
         val state = try {
+            val rec = dao.get(key)
             val fresh = rec?.let(::freshCandidates)
             var hits = fresh ?: search(key, translation)
             var fetchedAt = if (fresh != null) rec.candidatesFetchedAt ?: now() else now()
@@ -120,6 +129,11 @@ class WordImageRepository(
             WordImageState.Error(e.message ?: PixabayApi.NO_KEY)
         } catch (e: IOException) {
             WordImageState.Error(OFFLINE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            warn("next image for '$key'", e)
+            WordImageState.Error(FAILED)
         }
         changes.tryEmit(key)
         return state
@@ -143,12 +157,18 @@ class WordImageRepository(
     /** «Убрать картинку»: файл удаляется, слово больше не ищем. */
     suspend fun disable(word: String) {
         val key = normalize(word)
-        val rec = dao.get(key)
-        rec?.localPath?.let { File(it).delete() }
-        dao.upsert(
-            (rec ?: WordImage(word = key, status = WordImage.DISABLED, updatedAt = now()))
-                .copy(status = WordImage.DISABLED, localPath = null, updatedAt = now()),
-        )
+        try {
+            val rec = dao.get(key)
+            rec?.localPath?.let { File(it).delete() }
+            dao.upsert(
+                (rec ?: WordImage(word = key, status = WordImage.DISABLED, updatedAt = now()))
+                    .copy(status = WordImage.DISABLED, localPath = null, updatedAt = now()),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            warn("disable '$key'", e)
+        }
         changes.tryEmit(key)
     }
 
@@ -165,11 +185,30 @@ class WordImageRepository(
         }
     }
 
-    private suspend fun load(key: String, translation: String?, force: Boolean): WordImageState {
+    /**
+     * The repository boundary: a picture problem of any kind ends here as [WordImageState.Error] (at worst no
+     * picture), never as an exception — it would reach the card's composition and close the app.
+     */
+    private suspend fun load(key: String, translation: String?, force: Boolean): WordImageState =
+        try {
+            loadOrThrow(key, translation, force)
+        } catch (e: PixabayKeyException) {
+            WordImageState.Error(e.message ?: PixabayApi.NO_KEY)
+        } catch (e: IOException) {
+            runCatching { Log.w(TAG, "image for '$key': ${e.message}") }
+            WordImageState.Error(OFFLINE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            warn("image for '$key'", e)
+            WordImageState.Error(FAILED)
+        }
+
+    private suspend fun loadOrThrow(key: String, translation: String?, force: Boolean): WordImageState {
         val rec = dao.get(key)
         if (!force) cached(rec)?.let { return it }
         if (rec?.status == WordImage.DISABLED) return WordImageState.Hidden
-        return try {
+        return run {
             // Запись есть, а файл пропал: берём того же кандидата, если ссылки ещё живы, иначе ищем заново.
             val fresh = rec?.takeIf { it.status == WordImage.FOUND }?.let(::freshCandidates)
             if (fresh != null && rec.candidateIndex in fresh.indices) {
@@ -182,11 +221,6 @@ class WordImageRepository(
             } else {
                 store(key, hits, 0, now(), rec)
             }
-        } catch (e: PixabayKeyException) {
-            WordImageState.Error(e.message ?: PixabayApi.NO_KEY)
-        } catch (e: IOException) {
-            runCatching { Log.w(TAG, "image for '$key': ${e.message}") }
-            WordImageState.Error(OFFLINE)
         }
     }
 
@@ -200,6 +234,13 @@ class WordImageRepository(
         } catch (e: IOException) {
             if (!api.hasKey) throw e
             runCatching { Log.w(TAG, "ARASAAC for '$key': ${e.message}") }
+            emptyList()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Anything unexpected from ARASAAC is «ARASAAC unreachable», not the end of the search.
+            warn("ARASAAC for '$key'", e)
+            if (!api.hasKey) throw IOException("ARASAAC: ${e.message}", e)
             emptyList()
         }
         return pictograms.ifEmpty { pixabay(key, translation) }
@@ -232,6 +273,11 @@ class WordImageRepository(
             } catch (e: IOException) {
                 last = e
                 continue
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                last = IOException("картинка: ${e.message}", e)
+                continue
             }
             old?.localPath?.takeIf { it != file.path }?.let { File(it).delete() }
             dao.upsert(
@@ -259,6 +305,12 @@ class WordImageRepository(
     companion object {
         private const val TAG = "WordImages"
         const val OFFLINE = "Нет сети — картинка загрузится позже"
+        const val FAILED = "Картинка не загрузилась"
+
+        /** Log.w with the stack trace; android.util.Log is absent in unit tests. */
+        private fun warn(what: String, e: Throwable) {
+            runCatching { Log.w(TAG, what, e) }
+        }
         const val NOT_FOUND_RETRY_MS = 7L * 24 * 3600 * 1000
         const val CANDIDATES_TTL_MS = 24L * 3600 * 1000
         private val ES = Locale.forLanguageTag("es")

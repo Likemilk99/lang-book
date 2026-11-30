@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.data.CrashReports
 import app.lectura.images.ImageHit
 import app.lectura.images.WordImageState
 import coil3.compose.AsyncImage
@@ -54,6 +56,7 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
     val repo = LecturaApp.instance.wordImages
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    SideEffect { CrashReports.note("word picture: $word") }
     val state by remember(word) { repo.image(word, translation) }
         .collectAsStateWithLifecycle(initialValue = WordImageState.Loading)
     var menu by remember { mutableStateOf(false) }

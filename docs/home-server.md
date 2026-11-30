@@ -12,6 +12,10 @@ The server (`pipeline/server.py`) serves «Мои фразы» ([my-phrases.md](
 - **Web version** ([web.md](web.md)): at start the server builds `web/` if it changed (needs Node) and serves it on `http://localhost:8765` with the same code.
 - Arguments pass through on both: `--llm`, `--local-model`, `--level`, `--no-audio`, `--new-code`.
 
+## Crash reports
+`POST /crash` takes a crash report from the phone and stores it in `books/.work/crashes/`, with a `💥` line in the
+console. Details: [build-and-release.md](build-and-release.md#crash-reports).
+
 ## Environment (`ensure_venv`)
 - **Mac with Apple silicon, voice on:** the audio venv `pipeline/.cache/audio-venv`. `audio.py` creates it with `uv` and installs mlx-audio, mlx-whisper and aiohttp. Without `uv` the server warns and runs without the Mac voice.
 - **Everything else** (Windows, Intel Mac, no `uv`): `pipeline/.cache/server-venv`.

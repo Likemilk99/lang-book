@@ -20,8 +20,13 @@ class ImageDownloader(
         dir.mkdirs()
         val target = File(dir, fileName)
         val tmp = File(dir, "$fileName.part")
+        val request = try {
+            Request.Builder().url(url).build()
+        } catch (e: IllegalArgumentException) {
+            throw IOException("плохая ссылка на картинку: ${url.take(80)}", e)
+        }
         try {
-            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            client.newCall(request).execute().use { r ->
                 if (!r.isSuccessful) throw IOException("картинка: HTTP ${r.code}")
                 val type = r.header("Content-Type").orEmpty()
                 if (!type.startsWith("image/")) throw IOException("не картинка: $type")

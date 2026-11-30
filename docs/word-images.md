@@ -47,6 +47,26 @@ mostly missing; they fall back to Pixabay.
     automatically (`candidateIndex = 0`) and `not_found` rows, so they are searched again, pictograms first.
     Photos chosen with «Другая картинка» and `disabled` words stay.
 
+## A picture never crashes the app
+- **The 0.16.3 crash:** the review closed on certain cards. The Russian search for a homonym (several pictograms,
+  so the translation decides) can return pictograms with `"keyword": null`. That is real ARASAAC data: in the Russian
+  set 14 pictograms have one, among them 6481 «он, ему, ей, Вам, его, Вас, себя, себе», 7029 «она, ее…»,
+  7031 / 7033 «они, им, их…», 7194 «для», 7212 «через, на». `ArasaacKeyword.keyword` was a non-null `String`, so
+  decoding threw `SerializationException`. Only `IOException` was caught, so the exception went through
+  `WordImageRepository.resolve` into the `image()` flow. The card collects that flow in composition
+  (`collectAsStateWithLifecycle`), so the app closed.
+- **Now:**
+  - **Tolerant parsers.** `ArasaacApi.parse` and `PixabayApi.parse` skip an element that doesn't decode, and treat
+    nulls as defaults (`coerceInputValues`). A reply that isn't JSON (e.g. a captive portal page) or has the wrong
+    shape is an `IOException`, i.e. «unreachable».
+  - **The Russian search is only an ordering hint.** Any failure there keeps ARASAAC's order.
+  - **The repository is the boundary.** `load`, `next`, `disable` and the `image()` flow catch every exception
+    (`CancellationException` is rethrown) and log it with `Log.w`. At worst the card shows
+    «Картинка не загрузилась» (`WordImageState.Error(FAILED)`), which is not saved, so the next show tries again.
+    A candidate whose download fails in any way (including a broken link) is skipped like a dead link.
+- If something still crashes, the report reaches the Mac ([build-and-release.md](build-and-release.md#crash-reports)),
+  and the card picture leaves the breadcrumb `word picture: <word>`.
+
 ## License and attribution
 - **ARASAAC:** CC BY-NC-SA 4.0, author Sergio Palao, owner Gobierno de Aragón. Fine for this personal,
   non-commercial app. The pictures are downloaded at runtime and never stored in the repo.
@@ -61,3 +81,6 @@ mostly missing; they fall back to Pixabay.
 `WordImagesTest` covers normalisation, `PixabayApi` on MockWebServer, and the repository on MockWebServer:
 pictogram first, homonyms by translation, exact keywords only, reflexive verbs, ARASAAC down → Pixabay,
 «Другая картинка» from pictograms to photos, the one-time re-check, and old candidates without `source`.
+Odd replies, none of which may throw: a `null` keyword in the Russian search (the 0.16.3 crash), entries with no `_id`
+or `null` fields, ARASAAC or Pixabay replying with HTML or the wrong JSON shape, hits with broken links, a download
+that isn't an image, and a DAO that throws (the `image()` flow, `next`, `disable`).

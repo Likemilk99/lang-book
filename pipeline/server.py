@@ -31,6 +31,8 @@ Runs on macOS and Windows (launchers: `Lectura Server.command`, `Lectura Server.
 
 - Веб-версия (web/, docs/web.md): GET / — страница (собирается при запуске, нужен Node), вход по тому же коду
   через POST /web/login → cookie, дальше те же /chat/* и /ws.
+- POST /crash — crash report from the phone (plain text, ≤ 256 KB, CrashReports.kt): saved to books/.work/crashes/,
+  one line «💥 …» in the console (docs/build-and-release.md).
 
 ЛИЧНЫЕ ДАННЫЕ: всё лежит только в books/.work/personal (не в git) и на телефоне.
 """
@@ -778,6 +780,25 @@ def asset_clip(kind: str, name: str) -> Path | None:
     return f if f.is_file() else None
 
 
+# Crash reports from the phone (docs/build-and-release.md): gitignored, like all personal data.
+CRASHES = HERE.parent / "books" / ".work" / "crashes"
+CRASH_MAX = 256 * 1024
+
+
+def save_crash(text: str, folder: Path | None = None) -> tuple[Path, str]:
+    """Store one report as crash-<time>-<random>.txt; returns the file and a one-line summary for the console."""
+    folder = folder or CRASHES
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / f"crash-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}.txt"
+    f.write_text(text, encoding="utf-8")
+    head, _, trace = text.partition("\n\n")
+    version = next((ln[len("version: "):] for ln in head.splitlines() if ln.startswith("version: ")), "?")
+    crumb = next((ln[len("breadcrumb: "):] for ln in head.splitlines() if ln.startswith("breadcrumb: ")), "")
+    first = next((ln.strip() for ln in (trace or text).splitlines() if ln.strip()), "?")
+    summary = f"{first[:160]} · {version}" + (f" · {crumb[:80]}" if crumb else "")
+    return f, summary
+
+
 # -------------------------------------------------------------------- HTTP
 
 def make_app(hub: Hub, code: str):
@@ -915,6 +936,17 @@ def make_app(hub: Hub, code: str):
                 "первого телефона. Новый телефон: python3 pipeline/userstate.py --new-phone")
             return web.json_response({"error": "device"}, status=409)
         log(f"🔄 прогресс телефона: карточек {len(backup.get('words') or [])}, применено действий до №{applied}")
+        return web.json_response({"ok": True})
+
+    async def crash_report(request):
+        """The phone: one crash report (plain text, CrashReports.kt), kept in books/.work/crashes/."""
+        if (request.content_length or 0) > CRASH_MAX:
+            return web.json_response({"error": "size"}, status=413)
+        raw = await request.read()
+        if not raw.strip() or len(raw) > CRASH_MAX:
+            return web.json_response({"error": "size"}, status=413 if raw.strip() else 400)
+        f, summary = await asyncio.to_thread(save_crash, raw.decode("utf-8", errors="replace"))
+        log(f"💥 сбой на телефоне: {summary} → {f}")
         return web.json_response({"ok": True})
 
     async def web_review_pool(request):
@@ -1153,6 +1185,7 @@ def make_app(hub: Hub, code: str):
         return web.FileResponse(f, headers={"Content-Type": "audio/wav"})
 
     app = web.Application(middlewares=[auth], client_max_size=32 * 1024 * 1024)  # the phone's full snapshot (/state/push)
+    app.router.add_post("/crash", crash_report)
     app.add_routes([web.get("/ws", ws_handler), web.post("/sync", sync), web.post("/progress", progress),
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
