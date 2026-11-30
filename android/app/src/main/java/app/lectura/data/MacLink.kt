@@ -156,6 +156,13 @@ class MacLink(
 
     private enum class Outcome { NOT_FOUND, CODE, CLOSED }
 
+    /**
+     * Where the Mac is now, for a one-off request without the WebSocket (progress sync, also in the background):
+     * the connected host, else the usual search. null — not found.
+     */
+    suspend fun locate(): String? =
+        _state.value.host.takeIf { it.isNotBlank() && _state.value.status in CONNECTED } ?: findHost()
+
     /** Адрес вручную → Bonjour → где Mac был в прошлый раз. */
     private suspend fun findHost(): String? {
         parseAddress(prefs.macAddress)?.let { return it }

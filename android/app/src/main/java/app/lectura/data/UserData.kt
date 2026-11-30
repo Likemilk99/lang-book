@@ -27,11 +27,19 @@ object MetaKeys {
     const val LAST_LAUNCH_VERSION = "lastLaunchVersion"
     const val LAST_SAVE_VERSION = "lastSaveVersion"
     const val LAST_SAVE_AT = "lastSaveAt"
+    /** The last op of the web version applied here (ProgressSync); set in the same transaction as the ops. */
+    const val WEB_OPS_APPLIED = "webOpsApplied"
+    /** A safety copy was made before the first ops from the web version were applied. */
+    const val WEB_SYNC_BACKUP = "webSyncBackup"
 }
 
 /**
  * Все записи пользовательских данных идут через этот класс:
  * каждая запись помечается versionCode приложения, а в meta обновляется «последнее сохранение».
+ *
+ * `at` (ms): when it happened. The phone's own writes use «now»; actions done in the web version are applied later
+ * ([ProgressSync]) with their own time, so a review from yesterday is scheduled from yesterday and counted in
+ * yesterday's stats.
  */
 class UserData(
     private val context: Context,
@@ -39,8 +47,8 @@ class UserData(
     private val lexicon: LexiconRepository? = null,
 ) {
 
-    suspend fun saveProgress(bookId: String, chapter: Int, sentence: Int) = db.withTransaction {
-        db.progress().put(Progress(bookId, chapter, sentence, System.currentTimeMillis(), AppVersion.code))
+    suspend fun saveProgress(bookId: String, chapter: Int, sentence: Int, at: Long = System.currentTimeMillis()) = db.withTransaction {
+        db.progress().put(Progress(bookId, chapter, sentence, at, AppVersion.code))
         stamp()
     }
 
@@ -55,14 +63,14 @@ class UserData(
      * (сохранили hablo, теперь hablamos), к ней добавляется пример, новая не создаётся.
      * [known] — «Знаю»: карточка сразу на средней ступени (см. [markKnown]).
      */
-    suspend fun saveWord(card: SavedWord, known: Boolean = false): SaveResult = db.withTransaction {
-        val now = System.currentTimeMillis()
+    suspend fun saveWord(card: SavedWord, known: Boolean = false, at: Long = System.currentTimeMillis()): SaveResult = db.withTransaction {
+        val now = at
         val existing = db.words().byKey(card.key)
         val result = when {
             existing == null -> {
                 val w = (if (known) knownCopy(card, null, now) else card).copy(appVersion = AppVersion.code)
                 db.words().insert(w)
-                if (!known) bumpStats { it.copy(newWords = it.newWords + 1) }
+                if (!known) bumpStats(at) { it.copy(newWords = it.newWords + 1) }
                 SaveResult.ADDED
             }
             existing.isPhrase -> SaveResult.ALREADY
@@ -98,8 +106,12 @@ class UserData(
      * Фразы из разговорника → в повторение. Если такая фраза уже сохранена (например, из книги),
      * к ней только привязывается разговорник (шаблон и озвучка). Возвращает число новых фраз.
      */
-    suspend fun addPhrases(phrases: List<Phrase>, label: String = "разговорник"): Int = db.withTransaction {
-        val now = System.currentTimeMillis()
+    suspend fun addPhrases(
+        phrases: List<Phrase>,
+        label: String = "разговорник",
+        at: Long = System.currentTimeMillis(),
+    ): Int = db.withTransaction {
+        val now = at
         var added = 0
         phrases.forEachIndexed { i, p ->
             val key = p.es.lowercase().trim()
@@ -117,7 +129,7 @@ class UserData(
             )
             if (db.words().insert(w) > 0) added++
         }
-        if (added > 0) bumpStats { it.copy(newWords = it.newWords + added) }
+        if (added > 0) bumpStats(at) { it.copy(newWords = it.newWords + added) }
         stamp()
         added
     }
@@ -133,17 +145,17 @@ class UserData(
      * @param stageDelta +1 за верный ответ в «объективном» упражнении, -1 за ошибку, 0 — без изменения
      * @return обновлённая запись
      */
-    suspend fun recordReview(word: SavedWord, grade: Int, stageDelta: Int = 0): SavedWord {
-        val upd = Srs.schedule(word, grade).let {
+    suspend fun recordReview(word: SavedWord, grade: Int, stageDelta: Int = 0, at: Long = System.currentTimeMillis()): SavedWord {
+        val upd = Srs.schedule(word, grade, at).let {
             it.copy(
                 stage = (it.stage + stageDelta).coerceIn(0, MAX_STAGE),
                 appVersion = AppVersion.code,
-                lastReviewed = System.currentTimeMillis(),
+                lastReviewed = at,
             )
         }
         db.withTransaction {
             db.words().update(upd)
-            bumpStats { it.copy(reviews = it.reviews + 1, correct = it.correct + if (grade >= Srs.HARD) 1 else 0) }
+            bumpStats(at) { it.copy(reviews = it.reviews + 1, correct = it.correct + if (grade >= Srs.HARD) 1 else 0) }
             stamp()
         }
         return upd
@@ -154,12 +166,12 @@ class UserData(
      * Верно — расписание не трогаем (повтор «раньше срока» не доказывает долгую память), только отмечаем,
      * что слово вспоминали. Ошибка — слово забыто: возвращаем его в обычное повторение (как «Снова»).
      */
-    suspend fun recordPractice(word: SavedWord, correct: Boolean): SavedWord {
-        val now = System.currentTimeMillis()
+    suspend fun recordPractice(word: SavedWord, correct: Boolean, at: Long = System.currentTimeMillis()): SavedWord {
+        val now = at
         val upd = if (correct) {
             word.copy(lastReviewed = now, practiceCount = word.practiceCount + 1, appVersion = AppVersion.code)
         } else {
-            Srs.schedule(word, Srs.AGAIN).copy(
+            Srs.schedule(word, Srs.AGAIN, now).copy(
                 stage = (word.stage - 1).coerceAtLeast(0),
                 lastReviewed = now,
                 practiceCount = word.practiceCount + 1,
@@ -168,7 +180,7 @@ class UserData(
         }
         db.withTransaction {
             db.words().update(upd)
-            bumpStats { it.copy(practice = it.practice + 1, correct = it.correct + if (correct) 1 else 0, reviews = it.reviews + 1) }
+            bumpStats(at) { it.copy(practice = it.practice + 1, correct = it.correct + if (correct) 1 else 0, reviews = it.reviews + 1) }
             stamp()
         }
         return upd
@@ -192,8 +204,8 @@ class UserData(
      * «Я это слово знаю»: сохраняем сразу на средней ступени — оно не считается новым,
      * попадает в практику, а повтор по плану — через неделю.
      */
-    suspend fun markKnown(word: SavedWord): Unit = db.withTransaction {
-        val now = System.currentTimeMillis()
+    suspend fun markKnown(word: SavedWord, at: Long = System.currentTimeMillis()): Unit = db.withTransaction {
+        val now = at
         val existing = db.words().byKey(word.key)
         val known = knownCopy(existing ?: word, existing, now).copy(appVersion = AppVersion.code)
         if (existing == null) db.words().insert(known) else db.words().update(known)
@@ -309,20 +321,27 @@ class UserData(
         stamp()
     }
 
-    suspend fun recordFreeExercise(correct: Boolean) = db.withTransaction {
-        bumpStats { it.copy(reviews = it.reviews + 1, correct = it.correct + if (correct) 1 else 0) }
+    suspend fun recordFreeExercise(correct: Boolean, at: Long = System.currentTimeMillis()) = db.withTransaction {
+        bumpStats(at) { it.copy(reviews = it.reviews + 1, correct = it.correct + if (correct) 1 else 0) }
         stamp()
     }
 
-    suspend fun recordSpeaking() = db.withTransaction {
-        bumpStats { it.copy(speaking = it.speaking + 1) }
+    suspend fun recordSpeaking(at: Long = System.currentTimeMillis()) = db.withTransaction {
+        bumpStats(at) { it.copy(speaking = it.speaking + 1) }
         stamp()
     }
 
-    suspend fun recordSentenceRead() = bumpStats { it.copy(sentencesRead = it.sentencesRead + 1) }
+    suspend fun recordSentenceRead(at: Long = System.currentTimeMillis(), n: Int = 1) =
+        bumpStats(at) { it.copy(sentencesRead = it.sentencesRead + n) }
 
-    private suspend fun bumpStats(change: (DailyStats) -> DailyStats) {
-        val day = today()
+    /** Remove a card («Убрать» in the web version; the app's own screens still delete directly). */
+    suspend fun deleteWord(key: String) = db.withTransaction {
+        db.words().deleteKey(key)
+        stamp()
+    }
+
+    private suspend fun bumpStats(at: Long = System.currentTimeMillis(), change: (DailyStats) -> DailyStats) {
+        val day = dayOf(at)
         db.stats().put(change(db.stats().get(day) ?: DailyStats(day)))
     }
 
@@ -391,7 +410,16 @@ class UserData(
     }
 
     suspend fun exportTo(uri: Uri): Int = withContext(Dispatchers.IO) {
-        val backup = Backup(
+        val backup = backup()
+        context.contentResolver.openOutputStream(uri, "wt")!!.use {
+            it.write(json.encodeToString(Backup.serializer(), backup).toByteArray())
+        }
+        backup.words.size
+    }
+
+    /** All user data in the backup format (the file in «Данные», and the snapshot for the web version). */
+    suspend fun backup(): Backup = withContext(Dispatchers.IO) {
+        Backup(
             format = Backup.FORMAT,
             appVersionName = AppVersion.name,
             appVersionCode = AppVersion.code,
@@ -426,10 +454,6 @@ class UserData(
                 )
             },
         )
-        context.contentResolver.openOutputStream(uri, "wt")!!.use {
-            it.write(json.encodeToString(Backup.serializer(), backup).toByteArray())
-        }
-        backup.words.size
     }
 
     /** Слияние: прогресс берётся более свежий, слова — добавляются те, которых нет. */
@@ -653,4 +677,7 @@ const val MAX_STAGE = 6
 const val KNOWN_STAGE = 3
 const val KNOWN_INTERVAL_DAYS = 7
 
-fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+fun today(): String = dayOf(System.currentTimeMillis())
+
+/** The local day of a moment, "yyyy-MM-dd" (the key of [DailyStats]). */
+fun dayOf(at: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at))

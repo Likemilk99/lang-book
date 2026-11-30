@@ -1,7 +1,8 @@
 // The reader's player: reads a chapter sentence by sentence — the narrator clip (Qwen3-TTS, audio.py) when the
-// sentence is voiced, else the browser's Spanish voice — like playback/Player.kt. The reading position is kept in
-// this browser only: the phone's progress is not touched.
+// sentence is voiced, else the browser's Spanish voice — like playback/Player.kt. The reading position is shared
+// with the phone (a «progress» op, at most every 20 s), and sentences read aloud count in the day's stats («read»).
 import { get } from './api.svelte'
+import { progress } from './progress.svelte'
 import * as audio from './audio'
 import { sentencesOf, sentenceText, type Book } from './books'
 
@@ -38,6 +39,10 @@ class Reader {
   playing = $state(false)
   speed = $state(Number(localStorage.getItem('lectura.speed')) || 1)
   private run = 0
+  /** Sentences read aloud and not yet sent; the position not yet sent. */
+  private readCount = 0
+  private positionDirty = false
+  private flushTimer: ReturnType<typeof setTimeout> | undefined
 
   async open(id: string): Promise<void> {
     if (this.book?.id === id) return
@@ -45,8 +50,11 @@ class Reader {
     this.loading = true
     this.error = ''
     try {
-      const b = await get<Book>(`/web/book/${encodeURIComponent(id)}`)
-      const p = positions[id]
+      const [b] = await Promise.all([get<Book>(`/web/book/${encodeURIComponent(id)}`), progress.loaded ? null : progress.load()])
+      // The newer of this browser's position and the phone's.
+      const phone = progress.books.get(id)
+      const local = positions[id]
+      const p = phone && (!local || phone.updatedAt > local.at) ? { c: phone.chapter, s: phone.sentence, at: phone.updatedAt } : local
       this.book = b
       this.chapter = p && p.c < b.chapters.length ? p.c : 0
       this.sentence = p && p.c === this.chapter ? Math.min(p.s, sentencesOf(b.chapters[this.chapter]).length - 1) : 0
@@ -66,6 +74,23 @@ class Reader {
     if (!this.book) return
     positions[this.book.id] = { c: this.chapter, s: this.sentence, at: Date.now() }
     localStorage.setItem(POS_KEY, JSON.stringify(positions))
+    this.positionDirty = true
+    this.flushTimer ??= setTimeout(() => this.flush(), 20_000)
+  }
+
+  /** Send the position and the sentences read to the phone (when leaving, stopping, or every 20 s). */
+  flush(): void {
+    clearTimeout(this.flushTimer)
+    this.flushTimer = undefined
+    if (!this.book || progress.empty) return
+    if (this.readCount > 0) {
+      progress.send({ kind: 'read', n: this.readCount })
+      this.readCount = 0
+    }
+    if (this.positionDirty) {
+      progress.send({ kind: 'progress', book: this.book.id, chapter: this.chapter, sentence: this.sentence })
+      this.positionDirty = false
+    }
   }
 
   setChapter(c: number): void {
@@ -107,6 +132,7 @@ class Reader {
     this.run++
     this.playing = false
     audio.stop()
+    this.flush()
   }
 
   /** Read one sentence (🔊 in the word panel or a click on «▶» of a sentence) without starting the player. */
@@ -120,6 +146,7 @@ class Reader {
     while (run === this.run && this.book) {
       await this.speak(this.sentence)
       if (run !== this.run) return
+      this.readCount++
       if (this.sentence + 1 >= this.sentences.length) {
         this.playing = false // end of the chapter
         return
@@ -144,3 +171,5 @@ class Reader {
 }
 
 export const reader = new Reader()
+
+addEventListener('pagehide', () => reader.flush())

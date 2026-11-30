@@ -1,5 +1,8 @@
 <script lang="ts">
   import type { ChatMsg } from '../lib/chat.svelte'
+  import { chat } from '../lib/chat.svelte'
+  import { isSaved, savePhrases } from '../lib/learn'
+  import LearnButton from './LearnButton.svelte'
   import Speak from './Speak.svelte'
 
   let { m }: { m: ChatMsg } = $props()
@@ -15,6 +18,7 @@
         {#if m.fix.ru}<div class="small muted">{m.fix.ru}</div>{/if}
       </div>
       <Speak text={m.fix.es} />
+      <LearnButton saved={isSaved(m.fix.es)} onsave={() => savePhrases([{ es: m.fix!.es, ru: m.fix!.ru ?? '' }], chat.learnLabel)} />
     </div>
   {/if}
 </div>

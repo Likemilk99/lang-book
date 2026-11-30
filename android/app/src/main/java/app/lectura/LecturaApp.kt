@@ -16,6 +16,8 @@ import app.lectura.data.MIGRATIONS
 import app.lectura.data.MacLink
 import app.lectura.data.PersonalRepository
 import app.lectura.data.PhrasebookRepository
+import app.lectura.data.ProgressSync
+import app.lectura.data.ProgressSyncWorker
 import app.lectura.data.ScenarioRepository
 import app.lectura.data.Prefs
 import app.lectura.data.UserData
@@ -48,6 +50,8 @@ class LecturaApp : Application() {
     lateinit var mac: MacLink
     /** «Живой разговор» с персонажем на Mac. */
     lateinit var chat: LiveChat
+    /** Progress sync with the web version through the Mac (docs/progress-sync.md). */
+    lateinit var progressSync: ProgressSync
     lateinit var lessons: LessonPlayer
     lateinit var player: Player
     lateinit var wordImages: WordImageRepository
@@ -71,6 +75,7 @@ class LecturaApp : Application() {
         personal = PersonalRepository(this, db, userData, phrasebook)
         mac = MacLink(this, prefs, db, personal, applicationScope)
         chat = LiveChat(this, mac, prefs, db, userData, lexicon)
+        progressSync = ProgressSync(this, prefs, db, userData, mac, applicationScope)
         applicationScope.launch { runCatching { personal.sync() }.onFailure { Log.w("LecturaApp", "personal sync", it) } }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { userData.onAppStart() }.onFailure { Log.e("LecturaApp", "data upgrade failed", it) }
@@ -97,6 +102,7 @@ class LecturaApp : Application() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_PLAYBACK, "Чтение вслух", NotificationManager.IMPORTANCE_LOW),
         )
+        runCatching { ProgressSyncWorker.schedule(this) }.onFailure { Log.w("LecturaApp", "cannot schedule progress sync", it) }
         Reminder.createChannel(this)
         runCatching { Reminder.schedule(this) }.onFailure { Log.w("LecturaApp", "cannot schedule reminder", it) }
     }

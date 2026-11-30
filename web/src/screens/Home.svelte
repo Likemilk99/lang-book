@@ -1,6 +1,7 @@
 <script lang="ts">
   import { conn } from '../lib/api.svelte'
   import { chat } from '../lib/chat.svelte'
+  import { progress } from '../lib/progress.svelte'
   import { settings } from '../lib/settings.svelte'
   import Status from '../components/Status.svelte'
   import TopicOfDay from '../components/TopicOfDay.svelte'
@@ -9,7 +10,10 @@
     if (!conn.online) return
     void chat.refreshStats()
     void chat.autoSuggest(settings.level)
+    void progress.load()
   })
+
+  const due = $derived(progress.loaded ? progress.due().length : 0)
 </script>
 
 <div class="page">
@@ -19,6 +23,18 @@
   </header>
 
   <TopicOfDay />
+
+  <a class="card tile" href="#/review">
+    <span class="emoji">🔁</span>
+    <span class="grow">
+      <h2>Повторение{due ? ` · ${due}` : ''}</h2>
+      <span class="muted small">
+        {progress.loaded && !progress.empty
+          ? due ? `Пора повторить: ${due}. Ответы уходят на телефон.` : 'Сейчас повторять нечего — можно потренироваться.'
+          : 'Ваши карточки с телефона: та же сессия, что в приложении.'}
+      </span>
+    </span>
+  </a>
 
   <a class="card tile" href="#/chat">
     <span class="emoji">💬</span>
@@ -43,8 +59,8 @@
   </a>
 
   <p class="small muted">
-    Веб-версия не меняет прогресс на телефоне: повторение, «＋ учить» и результаты упражнений пока только там; место в книге запоминается в этом браузере. Разговоры попадают в журнал
-    на Mac, как и с телефона.
+    Повторение и «＋ учить» общие с телефоном: он забирает ваши ответы, когда дома открывается приложение (и раз в час
+    в фоне). Разговоры попадают в журнал на Mac, как и с телефона.
   </p>
 </div>
 

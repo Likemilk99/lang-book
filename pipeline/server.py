@@ -729,6 +729,47 @@ def listening_pools() -> dict:
     return {"dictation": dictation, "understand": understand}
 
 
+_review_pool: dict | None = None
+
+
+def review_pool() -> dict:
+    """Material for the web review session (ReviewViewModel.loadBookMaterial on the phone): unique book words for
+    distractors, chapter dialog exercises by book and chapter (the web version takes the chapters the learner
+    reached), and phrasebook phrases with their patterns and which narrator clips exist."""
+    global _review_pool
+    if _review_pool is not None:
+        return _review_pool
+    tokens: dict[str, list] = {}
+    replies: dict[str, list] = {}
+    for f in sorted(BOOKS.glob("*.json")):
+        b = json.loads(f.read_text(encoding="utf-8"))
+        for ci, ch in enumerate(b["chapters"]):
+            for p in ch["paragraphs"]:
+                for s in p["sentences"]:
+                    for t in s["tokens"]:
+                        ru, g, form = t.get("ru"), t.get("g"), t["t"]
+                        if not ru or not g or not (t.get("l") is not None or any(c.isalpha() for c in form)):
+                            continue
+                        lemma = t.get("l") or ""
+                        plain = form if lemma[:1].isupper() else form.lower()
+                        tokens.setdefault(plain.lower(), [plain, ru, g])
+            ok = [r for r in ch.get("replies", []) if len(r.get("options", [])) >= 2
+                  and 0 <= r.get("answer", -1) < len(r["options"])]
+            if ok:
+                replies.setdefault(b["id"], []).append([ci, ok])
+    clips = {f.stem for f in (ASSETS / "phrasebook" / "audio").glob("*.m4a")}
+    phrases = {}
+    for f in sorted((ASSETS / "phrasebook").glob("phrasebook_*.json")):
+        for t in json.loads(f.read_text(encoding="utf-8"))["themes"]:
+            for p in t["phrases"]:
+                slots = [{"es": s["es"], "ru": s.get("ru", "")} for s in p.get("slots", [])]
+                phrases[p["id"]] = {"id": p["id"], "es": p["es"], "ru": p["ru"], "pattern": p.get("pattern", ""),
+                                    "slots": slots,
+                                    "clips": [p["id"] in clips] + [f"{p['id']}_{k}" in clips for k in range(1, len(slots))]}
+    _review_pool = {"tokens": list(tokens.values()), "replies": replies, "phrases": phrases}
+    return _review_pool
+
+
 def asset_clip(kind: str, name: str) -> Path | None:
     """A bundled narrator clip of the phrasebooks or the scenarios (audio.py --phrasebook / --scenarios)."""
     if kind not in ("phrasebook", "scenarios") or not NAME_RE.match(name):
@@ -828,6 +869,56 @@ def make_app(hub: Hub, code: str):
         if book is None:
             raise web.HTTPNotFound()
         return web.json_response(book)
+
+    # ---------------------------------------------------------------- progress sync (userstate.py)
+
+    async def state_op(request):
+        """The web version's actions: {ops: [...]} → their ids. The phone applies them at its next sync."""
+        import userstate
+
+        body = await body_of(request)
+        raw = body.get("ops") if isinstance(body.get("ops"), list) else []
+        ops = [userstate.clean_op(o) for o in raw[:200]]
+        if not ops or any(o is None for o in ops):
+            return web.json_response({"error": "ops"}, status=400)
+        ids = await asyncio.to_thread(userstate.add_ops, ops)
+        return web.json_response({"ids": ids})
+
+    async def state_get(request):
+        import userstate
+
+        return web.json_response(await asyncio.to_thread(userstate.web_state))
+
+    async def state_pull(request):
+        """The phone: ops after the last one it applied."""
+        import userstate
+
+        body = await body_of(request)
+        after = body.get("after") if isinstance(body.get("after"), int) and body["after"] >= 0 else 0
+        ops = await asyncio.to_thread(userstate.ops_after, after)
+        return web.json_response({"ops": ops, "last": await asyncio.to_thread(userstate.last_op_id)})
+
+    async def state_push(request):
+        """The phone: its full snapshot (backup format) after applying ops up to `applied`."""
+        import userstate
+
+        body = await body_of(request)
+        applied, backup = body.get("applied"), body.get("backup")
+        if not isinstance(applied, int) or applied < 0 or not isinstance(backup, dict):
+            return web.json_response({"error": "state"}, status=400)
+        device_at = body.get("deviceAt") if isinstance(body.get("deviceAt"), int) else 0
+        device = _s(body.get("device"), 64)
+        try:
+            await asyncio.to_thread(userstate.push, applied, backup, device_at, device)
+        except userstate.OtherDevice:
+            log(f"⚠️  снимок от другого устройства ({request.remote}) не принят: веб-версия показывает данные "
+                "первого телефона. Новый телефон: python3 pipeline/userstate.py --new-phone")
+            return web.json_response({"error": "device"}, status=409)
+        log(f"🔄 прогресс телефона: карточек {len(backup.get('words') or [])}, применено действий до №{applied}")
+        return web.json_response({"ok": True})
+
+    async def web_review_pool(request):
+        return web.json_response(await asyncio.to_thread(review_pool))
 
     async def web_listening(request):
         return web.json_response(await asyncio.to_thread(listening_pools))
@@ -1061,7 +1152,7 @@ def make_app(hub: Hub, code: str):
             raise web.HTTPNotFound()
         return web.FileResponse(f, headers={"Content-Type": "audio/wav"})
 
-    app = web.Application(middlewares=[auth], client_max_size=4 * 1024 * 1024)  # progress snapshot: ~150 bytes per word
+    app = web.Application(middlewares=[auth], client_max_size=32 * 1024 * 1024)  # the phone's full snapshot (/state/push)
     app.add_routes([web.get("/ws", ws_handler), web.post("/sync", sync), web.post("/progress", progress),
                     web.get("/audio/{name}", audio_file),
                     web.post("/chat/start", chat_start), web.post("/chat/{cid}/say", chat_say),
@@ -1075,7 +1166,9 @@ def make_app(hub: Hub, code: str):
                     web.get("/web/info", web_info), web.post("/web/vocab", web_vocab),
                     web.get("/web/books", web_books), web.get("/web/book/{bid}", web_book),
                     web.get("/web/book/{bid}/audio/{name}.m4a", web_book_clip),
-                    web.get("/web/listening", web_listening), web.get("/web/clip/{kind}/{name}.m4a", web_asset_clip)])
+                    web.get("/web/listening", web_listening), web.get("/web/review-pool", web_review_pool),
+                    web.post("/state/op", state_op), web.get("/state", state_get),
+                    web.post("/state/pull", state_pull), web.post("/state/push", state_push), web.get("/web/clip/{kind}/{name}.m4a", web_asset_clip)])
     return app
 
 

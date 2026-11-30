@@ -6,6 +6,7 @@
 // journal of the conversation, as it does for the phone.
 import { ApiError, conn, onEvent, post, type ServerEvent } from './api.svelte'
 import * as audio from './audio'
+import { progress } from './progress.svelte'
 import { settings } from './settings.svelte'
 import { dropNumberGloss, newId, today } from './text'
 import { TOPICS } from './topics'
@@ -228,10 +229,17 @@ class LiveChat {
 
   // ---------------------------------------------------------------- lines
 
-  say(text: string): void {
+  /** [spoken] — said into the mic and sent as is: counts as speaking in the day's stats (recordSpeaking). */
+  say(text: string, spoken = false): void {
     const t = text.trim()
     if (!t || !this.st || this.st.busy) return
+    if (spoken && !progress.empty) progress.send({ kind: 'speaking' })
     void this.send(t)
+  }
+
+  /** The label of cards saved from this conversation («разговор: Бар»), as on the phone. */
+  get learnLabel(): string {
+    return `разговор: ${this.st?.topic.title ?? ''}`
   }
 
   /** Retry what didn't get through: the opening or the learner's last line. */

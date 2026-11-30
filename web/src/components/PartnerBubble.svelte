@@ -1,7 +1,9 @@
 <script lang="ts">
   // A partner's line: click — translation, unknown words, and «разобрать слово» (any word explained by the Mac).
   import { chat, type ChatMsg } from '../lib/chat.svelte'
+  import { fromChat, isSaved, saveCard, savePhrases } from '../lib/learn'
   import { sec, tokens } from '../lib/text'
+  import LearnButton from './LearnButton.svelte'
   import type { WordInfo } from '../lib/types'
 
   let { m }: { m: ChatMsg } = $props()
@@ -32,7 +34,12 @@
   <button class="text" disabled={m.pending} onclick={() => (open = !open)}>{m.text || '…'}</button>
   {#if open && !m.pending}
     {#if m.ru}<p class="muted">{m.ru}</p>{/if}
-    {#each m.words ?? [] as w (w.es)}<p class="small"><i>{w.es} — {w.ru}</i></p>{/each}
+    {#each m.words ?? [] as w (w.es)}
+      <div class="row small">
+        <i class="grow">{w.es} — {w.ru}</i>
+        <LearnButton saved={isSaved(w.es)} onsave={() => saveCard(fromChat(w.es, w.ru ?? '', w.form ?? '', m.text, m.ru ?? ''))} />
+      </div>
+    {/each}
     <p class="small muted">Нажмите на слово, чтобы разобрать его:</p>
     <div class="wrap">
       {#each tokens(m.text) as t (t)}
@@ -45,7 +52,8 @@
       {:else if !info}
         <p class="small">«{picked}»: не удалось разобрать (сервер не на связи?)</p>
       {:else}
-        <div>
+        <div class="row">
+          <div class="grow">
           <div class="es">{info.es} — {info.ru}</div>
           {#if (info.form_ru && picked.toLowerCase() !== info.es) || info.note_ru}
             <div class="small">
@@ -54,9 +62,14 @@
                 .join(' · ')}
             </div>
           {/if}
+          </div>
+          <LearnButton saved={isSaved(info.es)} onsave={() => saveCard(fromChat(info!.es, info!.ru ?? '', picked ?? '', m.text, m.ru ?? ''))} />
         </div>
       {/if}
     {/if}
+  {/if}
+  {#if open && !m.pending}
+    <div class="row small"><span class="grow muted">Вся фраза</span><LearnButton saved={isSaved(m.text)} onsave={() => savePhrases([{ es: m.text, ru: m.ru ?? '' }], chat.learnLabel)} /></div>
   {/if}
   {#if !m.pending}
     <div class="row small muted">

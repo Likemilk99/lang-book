@@ -3,6 +3,8 @@
   import { chat, type ChatState } from '../lib/chat.svelte'
   import type { ChatPair } from '../lib/types'
   import Modal from './Modal.svelte'
+  import { isSaved, savePhrases } from '../lib/learn'
+  import LearnButton from './LearnButton.svelte'
   import Speak from './Speak.svelte'
 
   let { st, oninsert, onclose }: { st: ChatState; oninsert: (s: string) => void; onclose: () => void } = $props()
@@ -28,6 +30,7 @@
       <span class="es">{p.es}</span>{#if p.ru}<br /><span class="small">{p.ru}</span>{/if}
     </button>
     <Speak text={p.es} />
+    <LearnButton saved={isSaved(p.es)} onsave={() => savePhrases([{ es: p.es, ru: p.ru ?? '' }], chat.learnLabel)} />
   </div>
 {/snippet}
 

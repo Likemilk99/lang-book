@@ -21,6 +21,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 | «Мои фразы»: `server.py` (Wi-Fi), `personal.py` (USB) | [docs/my-phrases.md](docs/my-phrases.md) |
 | Home server on macOS/Windows, Claude vs local model (`llm.py`) | [docs/home-server.md](docs/home-server.md) |
 | Web version (Svelte in `web/`, served by `server.py`) | [docs/web.md](docs/web.md) |
+| Progress sync phone ↔ web (op journal, `userstate.py`, `ProgressSync`) | [docs/progress-sync.md](docs/progress-sync.md) |
 | Audio lessons, listening trainer | [docs/lessons-and-listening.md](docs/lessons-and-listening.md) |
 | Home, daily plan, reminder, progress | [docs/home-and-progress.md](docs/home-and-progress.md) |
 | Syllabus and grammar | [docs/grammar-curriculum.md](docs/grammar-curriculum.md) |
@@ -37,7 +38,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 
 ## Rules that must not be broken
 - **User data survives updates:**
-  - Write it only through `UserData`.
+  - Write it only through `UserData`. Actions from the web version reach the phone as ops and are applied through `UserData` too ([docs/progress-sync.md](docs/progress-sync.md)).
   - Never use `fallbackToDestructiveMigration`.
   - A Room schema change needs a version bump, a migration and the committed `android/app/schemas/*.json`.
   - Backup fields are added only with defaults.

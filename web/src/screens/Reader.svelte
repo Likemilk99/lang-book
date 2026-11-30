@@ -3,6 +3,8 @@
   import { say } from '../lib/audio'
   import { isWord, sentencesOf, computeSpaces, type Sentence, type Token } from '../lib/books'
   import { reader, SPEEDS } from '../lib/reader.svelte'
+  import { fromGlossary, saveCard } from '../lib/learn'
+  import { progress } from '../lib/progress.svelte'
   import ChapterQuiz from '../components/ChapterQuiz.svelte'
   import WordPanel from '../components/WordPanel.svelte'
 
@@ -129,11 +131,25 @@
             </div>
           {/each}
         {:else if tab === 'glossary'}
-          <p class="small muted">Слова главы выше начального уровня.</p>
+          {@const canSave = progress.loaded && !progress.empty}
+          {@const fresh = (ch.glossary ?? []).filter((g) => !progress.has(g.l))}
+          <div class="row">
+            <p class="small muted grow">Слова главы выше начального уровня.</p>
+            {#if canSave && book && fresh.length}
+              <button class="small" onclick={() => fresh.forEach((g) => saveCard(fromGlossary(book, g, ch)))}>＋ Учить все ({fresh.length})</button>
+            {/if}
+          </div>
           {#each ch.glossary ?? [] as g (g.l)}
             <div class="row gloss">
               <button class="ghost small" onclick={() => say(g.form || g.l)}>🔊</button>
               <span class="grow"><span class="es">{g.l}</span>{g.form && g.form !== g.l ? ` (${g.form})` : ''} — {g.ru}{#if g.note}<span class="small muted"> · {g.note}</span>{/if}</span>
+              {#if canSave && book}
+                {#if progress.has(g.l)}<span class="small saved">✓</span>
+                {:else}
+                  <button class="ghost small" onclick={() => saveCard(fromGlossary(book, g, ch))}>＋ Учить</button>
+                  <button class="ghost small" onclick={() => saveCard(fromGlossary(book, g, ch), true)}>Знаю</button>
+                {/if}
+              {/if}
             </div>
           {/each}
         {:else}
@@ -194,6 +210,7 @@
   .chapters { margin-top: 1rem; }
   .item { display: flex; flex-direction: column; gap: 0.2rem; }
   .gloss { align-items: flex-start; }
+  .saved { color: var(--good); font-weight: 700; padding: 0.2rem 0.5rem; }
   footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); }
   .play { width: 2.6rem; height: 2.6rem; border-radius: 50%; padding: 0; }
   .now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

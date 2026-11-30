@@ -213,6 +213,7 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
                 nextDue = app.db.words().nextDue(now)
                 allWords = app.db.words().allOnce()
                 runCatching { app.userData.snapshotMemory() }
+                app.progressSync.request(force = true) // the web version sees this session at once
             }
             return
         }

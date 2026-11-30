@@ -1,6 +1,7 @@
 <script lang="ts">
   import { unlock } from '../lib/audio'
   import { chat, type ChatState } from '../lib/chat.svelte'
+  import { progress } from '../lib/progress.svelte'
   import { settings } from '../lib/settings.svelte'
   import { dropNumberGloss, nextHintLevel } from '../lib/text'
   import AskPanel from '../components/AskPanel.svelte'
@@ -43,10 +44,14 @@
     if (!st.busy) hintLevel = 0
   })
 
-  function send() {
+  $effect(() => {
+    if (!progress.loaded) void progress.load()
+  })
+
+  function send(spoken = false) {
     if (!input.trim() || st.busy) return
     unlock()
-    chat.say(input)
+    chat.say(input, spoken)
     input = ''
     hintLevel = 0
     micError = ''
@@ -143,11 +148,11 @@
         }}
         onfinal={(t) => {
           input = t
-          if (settings.autoSend) send()
+          if (settings.autoSend) send(true)
           else field?.focus()
         }}
         onerror={(msg) => (micError = msg)} />
-      <button class="primary" disabled={!input.trim() || st.busy} onclick={send}>➤</button>
+      <button class="primary" disabled={!input.trim() || st.busy} onclick={() => send()}>➤</button>
     </div>
   </footer>
 </div>

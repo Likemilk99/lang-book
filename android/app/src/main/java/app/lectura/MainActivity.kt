@@ -93,6 +93,12 @@ class MainActivity : ComponentActivity() {
         }
         setContent { LecturaTheme { AppNav() } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Opened or back from another app: take what was done in the web version, send the fresh state.
+        LecturaApp.instance.progressSync.request()
+    }
 }
 
 @Composable

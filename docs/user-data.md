@@ -5,6 +5,7 @@
 - **Main entry points:**
   - `saveWord` (words from books), `consolidateWords`, `markKnown`, `addPhrases`, `recordPractice`, `recordFreeExercise`, `recordChapterActivity`, `recordScenarioStep`;
   - `setAbout`, `addInbox`, `deleteInbox`, `markInboxDone`.
+- **`at`:** the write functions take the moment of the action (default «now»); ops from the web version pass their own, so schedules and `daily_stats` (`dayOf(at)`) follow when it happened.
 - **Data steps between app versions** go in `UserData.onAppStart()` (`if (from < X)`).
   - `from < 1400` (0.14.0): safety copy to `Android/data/app.lectura/files/backup-before-0.14.json`, then `consolidateWords()` merges cards of one word.
 
@@ -29,6 +30,7 @@
 
 ## Copies outside the phone
 - **Progress mirror on the Mac** (`ProgressSnapshot`, [learner-progress.md](learner-progress.md)): a read-only copy for «Живой разговор», sent whole before each conversation. Nothing comes back, so it never changes the data here.
+- **Snapshot for the web version** (`ProgressSync`, [progress-sync.md](progress-sync.md)): the backup format (`UserData.backup()`), pushed after each sync. What the web version does comes back as ops, applied through `UserData` with their own time (`at`); the last applied op is the meta key `webOpsApplied` (no schema change).
 
 ## Files outside Room
 - `files/books/` — book JSON.

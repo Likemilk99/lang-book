@@ -191,3 +191,46 @@ export function compare(expected: string, heardAlternatives: string[]): MatchRes
   const score = expWords.length ? Math.max(bestCount, 0) / expWords.length : bestHeard ? 1 : 0
   return { score, words: chunks.map((c, i) => ({ word: c.display, matched: chunkOk[i] })), heard: bestHeard, passed: score >= PASS_SCORE }
 }
+
+// ---------------------------------------------------------------- more of TextMatch (exercises)
+
+/** Like `same`'s main reading: no case/punctuation, numbers as words, accents kept. */
+export const norm = (s: string): string => normVariants(s)[0]
+
+/** The same without accents (á → a, ñ → n). */
+export const loose = (s: string): string => stripMarks(norm(s))
+
+export interface Cloze { before: string; answer: string; after: string }
+
+const EDGE_PUNCT = /^[.,;:!?¡¿…"«» ]+|[.,;:!?¡¿…"«» ]+$/g
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Find a word or phrase in a sentence (case-insensitive, at word boundaries). */
+export function cloze(sentence: string, item: string): Cloze | null {
+  const s = sentence.normalize('NFC')
+  const v0 = item.normalize('NFC').trim()
+  for (const v of [...new Set([v0, v0.replace(EDGE_PUNCT, '')])].filter(Boolean)) {
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(v)}(?![\\p{L}\\p{N}])`, 'iu').exec(s)
+    if (m) return { before: s.slice(0, m.index), answer: m[0], after: s.slice(m.index + m[0].length) }
+  }
+  return null
+}
+
+/** The sentence's words (punctuation stays stuck to them; lone marks are dropped). */
+export const tiles = (sentence: string): string[] =>
+  sentence.normalize('NFC').split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t))
+
+/** A grammar class for similar distractors: «сущ.», «прил.», «presente»… */
+export const grammarClass = (g: string | null | undefined): string =>
+  (g ?? '').split(',')[0].split('(')[0].trim().toLowerCase()
+
+/** An option takes the answer's capital (start of the sentence). */
+export function matchCase(option: string, like: string): string {
+  const first = [...like].find((c) => /\p{L}/u.test(c))
+  if (!first || first === first.toLowerCase()) return option
+  return option.charAt(0).toUpperCase() + option.slice(1)
+}
+
+/** A form without the «capital because it starts the sentence» (proper names keep it). */
+export const plainForm = (form: string, lemma?: string | null): string =>
+  lemma && lemma[0] && lemma[0] !== lemma[0].toLowerCase() ? form : form.toLowerCase()

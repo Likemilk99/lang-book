@@ -89,6 +89,17 @@ class Prefs(context: Context) {
         get() = sp.getString("macLastHost", "") ?: ""
         set(v) = sp.edit().putString("macLastHost", v).apply()
 
+    /** This install's random id: the Mac keeps the snapshot of one phone only (pipeline/userstate.py). */
+    val deviceId: String
+        get() = sp.getString("deviceId", null) ?: java.util.UUID.randomUUID().toString().also {
+            sp.edit().putString("deviceId", it).apply()
+        }
+
+    /** The last successful progress sync with the web version (ProgressSync), ms. */
+    var progressSyncAt: Long
+        get() = sp.getLong("progressSyncAt", 0L)
+        set(v) = sp.edit().putLong("progressSyncAt", v).apply()
+
     /** «Живой разговор»: уровень, голос собеседника ("none" | "phone" | "mac"), проверка Whisper, своя тема. */
     var chatLevel: String
         get() = sp.getString("chatLevel", "A1") ?: "A1"

@@ -3,6 +3,8 @@
   // and reusable patterns, picked by the Mac with the first turn. The opening line waits until it is closed.
   import { chat, type ChatState } from '../lib/chat.svelte'
   import Modal from './Modal.svelte'
+  import { fromChat, isSaved, saveCard } from '../lib/learn'
+  import LearnButton from './LearnButton.svelte'
   import Speak from './Speak.svelte'
 
   let { st }: { st: ChatState } = $props()
@@ -24,11 +26,14 @@
       <h3>Полезные слова (нажмите — послушать):</h3>
       <div class="wrap">
         {#each st.brief.words as w (w.es)}
-          <button class="chip {w.tag ?? ''}" onclick={() => chat.speak(w.es)}>
-            <span class="es">{w.es}</span>
-            {#if w.ru}<span class="ru">{w.ru}</span>{/if}
-            {#if w.tag && TAG[w.tag]}<span class="ru tag">{TAG[w.tag]}</span>{/if}
-          </button>
+          <span class="chip-wrap">
+            <button class="chip {w.tag ?? ''}" onclick={() => chat.speak(w.es)}>
+              <span class="es">{w.es}</span>
+              {#if w.ru}<span class="ru">{w.ru}</span>{/if}
+              {#if w.tag && TAG[w.tag]}<span class="ru tag">{TAG[w.tag]}</span>{/if}
+            </button>
+            <LearnButton label="＋" saved={isSaved(w.es)} onsave={() => saveCard(fromChat(w.es, w.ru ?? ''))} />
+          </span>
         {/each}
       </div>
     {/if}
@@ -54,4 +59,5 @@
   .chip.review { background: var(--review-soft); }
   .chip.new { background: var(--primary-soft); }
   .tag { font-weight: 600; }
+  .chip-wrap { display: inline-flex; align-items: center; }
 </style>

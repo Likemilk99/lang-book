@@ -1,6 +1,8 @@
 <script lang="ts">
   import { chat, type ChatState } from '../lib/chat.svelte'
   import Modal from './Modal.svelte'
+  import { isSaved, savePhrases } from '../lib/learn'
+  import { progress } from '../lib/progress.svelte'
   import Speak from './Speak.svelte'
 
   let { st, onclose }: { st: ChatState; onclose: () => void } = $props()
@@ -9,6 +11,8 @@
   )
   const said = $derived(st.messages.filter((m) => m.mine && !m.failed).length)
   const goals = $derived(st.topic.goals ?? [])
+  const unsaved = $derived(fixes.filter((f) => !isSaved(f.es)))
+  let added: number | null = $state(null)
 </script>
 
 <Modal {onclose}>
@@ -26,7 +30,10 @@
         <Speak text={f.es} />
       </div>
     {/each}
-    <p class="small muted">Сохранить фразы в повторение пока можно только на телефоне.</p>
+    {#if progress.loaded && !progress.empty}
+      {#if added !== null}<p class="small good">В повторение: +{added}</p>
+      {:else if unsaved.length}<button onclick={() => (added = savePhrases(unsaved.map((f) => ({ es: f.es, ru: f.ru ?? '' })), chat.learnLabel))}>Фразы в повторение ({unsaved.length})</button>{/if}
+    {/if}
   {/if}
   <div class="row end">
     <button onclick={onclose}>Продолжить</button>
@@ -36,4 +43,5 @@
 
 <style>
   .end { justify-content: flex-end; }
+  .good { color: var(--good); font-weight: 600; }
 </style>

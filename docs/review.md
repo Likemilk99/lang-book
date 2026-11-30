@@ -1,5 +1,7 @@
 # Review and vocabulary
 
+The web version runs the same session in the browser; its answers reach the phone through the op journal ([web.md](web.md), [progress-sync.md](progress-sync.md)).
+
 ## Items
 - **What becomes an item:** saved words and phrases (Room `words`) are review items. `SavedWord.ref` links a phrase to a phrasebook, scenario or «Мои фразы» phrase id, so narrator audio and templates can be found.
 - **One card per word** (`data/WordCards.kt`, since 0.14):
