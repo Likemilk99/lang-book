@@ -12,6 +12,7 @@
   import PartnerBubble from '../components/PartnerBubble.svelte'
   import Summary from '../components/Summary.svelte'
   import VoiceSettings from '../components/VoiceSettings.svelte'
+  import ThemeToggle from '../components/ThemeToggle.svelte'
 
   let { st }: { st: ChatState } = $props()
 
@@ -91,6 +92,7 @@
       </button>
       <button class="ghost" onclick={() => (showSettings = !showSettings)}>{showSettings ? 'Готово' : 'Звук'}</button>
       <button class="ghost" onclick={() => (summary = true)}>Итог</button>
+      <ThemeToggle />
     </div>
     {#if showSettings}<div class="settings"><VoiceSettings compact /></div>{/if}
     {#if st.topic.goals?.length}

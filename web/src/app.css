@@ -11,6 +11,7 @@
   --good: #15803d;
   --good-soft: #dcf3e3;
   --review-soft: #fdf0c4;
+  --warn: #b45309;
   --danger: #b91c1c;
   --radius: 14px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.04);
@@ -20,10 +21,30 @@
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  color-scheme: light;
 }
 
+/* Theme: «auto» follows the system; the toggle sets <html data-theme="light|dark"> (see lib/settings.svelte.ts). */
+:root[data-theme='dark'] {
+  --bg: #171411;
+  --surface: #211d19;
+  --surface-2: #2b2621;
+  --border: #3a332c;
+  --text: #f2ece4;
+  --muted: #a99d8f;
+  --primary: #f97316;
+  --primary-text: #1b0f05;
+  --primary-soft: #3d2414;
+  --good: #4ade80;
+  --good-soft: #17301f;
+  --review-soft: #3a3115;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --shadow: none;
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #171411;
     --surface: #211d19;
     --surface-2: #2b2621;
@@ -36,8 +57,10 @@
     --good: #4ade80;
     --good-soft: #17301f;
     --review-soft: #3a3115;
+    --warn: #fbbf24;
     --danger: #f87171;
     --shadow: none;
+    color-scheme: dark;
   }
 }
 

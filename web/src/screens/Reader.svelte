@@ -7,6 +7,7 @@
   import { progress } from '../lib/progress.svelte'
   import ChapterQuiz from '../components/ChapterQuiz.svelte'
   import WordPanel from '../components/WordPanel.svelte'
+  import ThemeToggle from '../components/ThemeToggle.svelte'
 
   let { id }: { id: string } = $props()
 
@@ -76,6 +77,7 @@
           {#each book.chapters as c, i (i)}<option value={i}>{i + 1}. {c.title}</option>{/each}
         </select>
       {/if}
+      <ThemeToggle />
     </div>
     {#if ch}
       <div class="row tabs">

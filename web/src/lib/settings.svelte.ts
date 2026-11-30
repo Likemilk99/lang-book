@@ -2,6 +2,8 @@
 // goes to the phone or the server.
 import type { TopicStat, Voice } from './types'
 
+export type Theme = 'auto' | 'light' | 'dark'
+
 const KEY = 'lectura.settings'
 
 interface Settings {
@@ -12,6 +14,8 @@ interface Settings {
   manualStop: boolean
   rate: number
   customTopic: string
+  /** «auto» follows the system's light/dark appearance. */
+  theme: Theme
   /** The last /chat/stats answer (for when the server is away). */
   stats: Record<string, TopicStat>
 }
@@ -24,6 +28,7 @@ const defaults: Settings = {
   manualStop: false,
   rate: 0.95,
   customTopic: '',
+  theme: 'auto',
   stats: {},
 }
 
@@ -42,5 +47,10 @@ export const settings: Settings = $state(load())
 $effect.root(() => {
   $effect(() => {
     localStorage.setItem(KEY, JSON.stringify(settings))
+  })
+  // index.html applies the saved theme before the first paint; this keeps it in sync with the toggle.
+  $effect(() => {
+    if (settings.theme === 'auto') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = settings.theme
   })
 })

@@ -25,7 +25,7 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/chat.svelte.ts` | `LiveChat`: a port of `data/LiveChat.kt` (turns, WebSocket events, the play queue, ❓, word lookup, restart after a server restart) |
 | `lib/audio.ts` | One `<audio>` element for the Mac clips, `speechSynthesis` es-ES for the browser voice, `unlock()` |
 | `lib/speech.ts` | Speech recognition (Web Speech API, `es-ES`) |
-| `lib/settings.svelte.ts` | Settings in `localStorage`: level, voice, rate, auto-send, manual stop, the custom topic, cached stats |
+| `lib/settings.svelte.ts` | Settings in `localStorage`: level, voice, rate, auto-send, manual stop, the custom topic, the theme, cached stats |
 | `lib/text.ts` | `dropNumberGloss`, `topicStatText`, `nextHintLevel`, `tokens`, `newId` — the same behaviour as the Kotlin code |
 | `lib/topics.json` | The 13 scenes = `CHAT_TOPICS` |
 | `lib/books.ts` | The book format (= `model/Book.kt`), `computeSpaces` (the same spacing rules), `sentenceText` |
@@ -33,6 +33,11 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/match.ts` | Answer checking = `TextMatch` (`same`, `sameLoose`), `SpeechMatch.compare`, `SpanishNumbers`; `match.test.ts` has the Kotlin tests' cases |
 | `lib/listening.ts` | Listening sessions = `data/Listening.kt` (`questions` with distractors from the same scenario first) |
 | `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary; library, reader, word panel, chapter quiz |
+
+## Theme
+- Light and dark colors are CSS variables in `app.css`. The theme toggle (`components/ThemeToggle.svelte`: 🌓 as in the system → 🌙 dark → ☀️ light) is on Home, in the reader and in the chat room.
+- «Как в системе» follows `prefers-color-scheme`; a chosen theme sets `<html data-theme>`. An inline script in `index.html` applies the saved theme before the first paint, so a dark page doesn't flash white.
+- Use the variables instead of fixed colors (`--warn` for amber verdicts).
 
 ## Server side (`pipeline/server.py`)
 - **Login:** `POST /web/login {code}` checks the same 6-digit code as the phone (with the same slow-down on wrong codes) and sets the `lectura` cookie (HttpOnly, SameSite=Strict, a year). The browser can't send the `X-Lectura-Code` header on a WebSocket or an `<audio src>`, so the `auth` middleware accepts the header or the cookie.

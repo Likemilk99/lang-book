@@ -242,7 +242,7 @@
   .bad { background: color-mix(in srgb, var(--danger) 18%, transparent); border-color: var(--danger); }
   .verdict { display: flex; flex-direction: column; gap: 0.4rem; }
   .verdict.good strong { color: var(--good); }
-  .verdict.warn strong { color: #b45309; }
+  .verdict.warn strong { color: var(--warn); }
   .verdict.bad strong { color: var(--danger); }
   .target { font-size: 1.3rem; }
   .missed { color: var(--danger); font-weight: 700; text-decoration: underline; }

@@ -237,9 +237,9 @@
   .built { min-height: 3.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .tile { font-size: 1.05rem; background: var(--review-soft); }
   .tile.used { opacity: 0.25; }
-  .warn { color: #b45309; }
+  .warn { color: var(--warn); }
   .verdict { display: flex; flex-direction: column; gap: 0.2rem; }
   .verdict.correct strong { color: var(--good); }
-  .verdict.hard strong { color: #b45309; }
+  .verdict.hard strong { color: var(--warn); }
   .verdict.wrong strong { color: var(--danger); }
 </style>

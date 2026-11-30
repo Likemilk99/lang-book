@@ -5,6 +5,7 @@
   import { settings } from '../lib/settings.svelte'
   import Status from '../components/Status.svelte'
   import TopicOfDay from '../components/TopicOfDay.svelte'
+  import ThemeToggle from '../components/ThemeToggle.svelte'
 
   $effect(() => {
     if (!conn.online) return
@@ -18,7 +19,7 @@
 
 <div class="page">
   <header>
-    <h1>Lectura</h1>
+    <div class="row"><h1 class="grow">Lectura</h1><ThemeToggle /></div>
     <Status />
   </header>
 
