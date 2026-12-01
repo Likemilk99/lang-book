@@ -237,7 +237,7 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
             return
         }
         val ex = when (e) {
-            is Entry.Word -> builder.forWord(e.word, lastType, e.avoid, cardsOnly = mode == ReviewMode.CARDS)
+            is Entry.Word -> builder.forWord(e.word, lastType, e.avoid, cardsOnly = mode == ReviewMode.CARDS, front = e.spanishFront)
             is Entry.Dialog -> builder.forReply(e.reply)
         }
         lastType = ex.type
@@ -299,7 +299,9 @@ class ReviewViewModel(private val app: LecturaApp) : ViewModel() {
             // Вернётся через несколько упражнений и другим типом. Копия — как её запишет recordReview.
             val again = Srs.schedule(w, grade).copy(stage = (w.stage + delta).coerceIn(0, MAX_STAGE))
             val avoid = if (mode == ReviewMode.CARDS) null else ex.type
-            queue.add(minOf(queue.size, REQUEUE_GAP + Random.nextInt(3)), Entry.Word(again, avoid))
+            // Проваленная карточка возвращается той же стороной: ошибку в RU→ES не «закрыть» ответом ES→RU.
+            val front = (ex as? Exercise.Flash)?.spanishFront
+            queue.add(minOf(queue.size, REQUEUE_GAP + Random.nextInt(3)), Entry.Word(again, avoid, front))
         }
     }
 

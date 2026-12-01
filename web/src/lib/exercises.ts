@@ -70,9 +70,11 @@ export class ExerciseBuilder {
     private rnd: () => number = Math.random,
   ) {}
 
-  forCard(card: Card, last: ExerciseType | null, avoid: ExerciseType | null, cardsOnly: boolean): Exercise {
+  /** `front` — the card side when it is already set (a failed card coming back). */
+  forCard(card: Card, last: ExerciseType | null, avoid: ExerciseType | null, cardsOnly: boolean, front: boolean | null = null): Exercise {
     const w = this.withNextExample(card)
-    if (cardsOnly) return { type: 'flash', card: w, spanishFront: this.spanishFront(w.stage) }
+    const flash = (): Exercise => ({ type: 'flash', card: w, spanishFront: front ?? this.spanishFront(w.stage) })
+    if (cardsOnly) return flash()
     const ladder = this.ladder(w.stage, isPhrase(w))
     const everything = shuffled(WORD_TYPES, this.rnd)
     const attempts = [
@@ -83,11 +85,11 @@ export class ExerciseBuilder {
     ]
     for (const candidates of attempts) {
       for (const t of shuffled(candidates, this.rnd)) {
-        const ex = this.build(w, t)
+        const ex = this.build(w, t, front)
         if (ex) return ex
       }
     }
-    return { type: 'flash', card: w, spanishFront: this.spanishFront(w.stage) }
+    return flash()
   }
 
   forReply(r: ReplyItem): Exercise {
@@ -121,10 +123,10 @@ export class ExerciseBuilder {
     return this.direction === 'es_ru' ? true : this.direction === 'ru_es' ? false : this.rnd() < 0.5
   }
 
-  private build(w: Card, type: ExerciseType): Exercise | null {
+  private build(w: Card, type: ExerciseType, front: boolean | null = null): Exercise | null {
     switch (type) {
       case 'flash':
-        return { type, card: w, spanishFront: this.spanishFront(w.stage) }
+        return { type, card: w, spanishFront: front ?? this.spanishFront(w.stage) }
       case 'say':
         return this.speech && w.ru.trim() ? { type, card: w } : null
       case 'listenRepeat':

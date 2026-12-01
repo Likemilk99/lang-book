@@ -46,9 +46,17 @@ class ExerciseBuilder(
     private val direction: Direction,
     private val rnd: Random = Random.Default,
 ) {
-    fun forWord(card: SavedWord, last: ExerciseType?, avoid: ExerciseType?, cardsOnly: Boolean): Exercise {
+    /** [front] — сторона карточки, если она уже задана (повтор проваленной карточки). */
+    fun forWord(
+        card: SavedWord,
+        last: ExerciseType?,
+        avoid: ExerciseType?,
+        cardsOnly: Boolean,
+        front: Boolean? = null,
+    ): Exercise {
         val w = withNextExample(card)
-        if (cardsOnly) return Exercise.Flash(w, spanishFront(w.stage))
+        fun flash() = Exercise.Flash(w, front ?: spanishFront(w.stage))
+        if (cardsOnly) return flash()
         val ladder = ladder(w.stage, w.isPhrase)
         val everything = WORD_TYPES.shuffled(rnd)
         val attempts = listOf(
@@ -58,9 +66,9 @@ class ExerciseBuilder(
             everything.filter { it != last },
         )
         for (candidates in attempts) {
-            candidates.shuffled(rnd).firstNotNullOfOrNull { build(w, it) }?.let { return it }
+            candidates.shuffled(rnd).firstNotNullOfOrNull { build(w, it, front) }?.let { return it }
         }
-        return Exercise.Flash(w, spanishFront(w.stage))
+        return flash()
     }
 
     /**
@@ -108,8 +116,8 @@ class ExerciseBuilder(
     }
 
     /** null — упражнение этого типа для слова построить нельзя. */
-    private fun build(w: SavedWord, type: ExerciseType): Exercise? = when (type) {
-        ExerciseType.FLASH -> Exercise.Flash(w, spanishFront(w.stage))
+    private fun build(w: SavedWord, type: ExerciseType, front: Boolean? = null): Exercise? = when (type) {
+        ExerciseType.FLASH -> Exercise.Flash(w, front ?: spanishFront(w.stage))
         ExerciseType.SAY_ES -> if (speechAvailable && w.ru.isNotBlank()) Exercise.SayEs(w) else null
         ExerciseType.LISTEN_REPEAT -> if (speechAvailable) Exercise.ListenRepeat(w) else null
         ExerciseType.PATTERN_SAY -> patternSay(w)

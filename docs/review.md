@@ -20,6 +20,8 @@ The web version runs the same session in the browser; its answers reach the phon
 - `data/Memory.kt`: recall estimate on the FSRS curve. It is used to pick words for extra practice and for «Память словаря» (`ui/MemoryCard`).
 - Extra practice doesn't change the schedule when the answer is right; a wrong answer sends the word back into regular review (`UserData.recordPractice`).
 - **Settings for both kinds of session:** mode (mixed / cards only), card side and auto-speech are the same block (`SessionSettings` in `SessionViews.kt`) and are remembered in `Prefs`.
+- **Card side** (`ExerciseBuilder.spanishFront`): stage 0 — Spanish first, stages 3–4 — Russian first, stages 1–2 and 5+ — as set («Вперемешку» by default; it used to be «Испанский → русский», which made ~75 % of cards Spanish side first). A card has one schedule for both sides; there are no per-side stats.
+  - **A failed card keeps its side:** «Снова» on a flash card requeues it with the same side (`Entry.Word.spanishFront`, web: `front`). Otherwise a miss in RU→ES lowered the stage, the card came back ES→RU and an easy answer raised the stage again.
   - Planned review: `SetupPanel` shows them before «Начать»; «Дополнительная практика» there starts with them.
   - When nothing is due or a batch is finished, «Дополнительная практика» opens `SetupPanel(practice = true)` (`ReviewViewModel.practiceSetup`; «Назад» / system back closes it). After a practice, «Ещё практика» starts right away with the same settings, and «Параметры: … · изменить» reopens them.
 

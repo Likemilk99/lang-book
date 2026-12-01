@@ -17,7 +17,8 @@ export type Items = 'all' | 'words' | 'phrases'
 
 export const accepts = (items: Items, c: Card): boolean => (items === 'all' ? true : items === 'words' ? !isPhrase(c) : isPhrase(c))
 
-type Entry = { kind: 'card'; card: Card; avoid: ExerciseType | null } | { kind: 'dialog'; reply: ReplyItem }
+/** `front` — the side of a failed flash card: it comes back on the same side until answered. */
+type Entry = { kind: 'card'; card: Card; avoid: ExerciseType | null; front?: boolean } | { kind: 'dialog'; reply: ReplyItem }
 export interface Task { id: number; entry: Entry; ex: Exercise }
 export interface Answer { outcome: Outcome; note?: string }
 
@@ -29,7 +30,7 @@ const SETTINGS = 'lectura.review'
 interface ReviewSettings { mode: Mode; items: Items; direction: Direction; autoWord: boolean; autoExample: boolean }
 
 function loadSettings(): ReviewSettings {
-  const d: ReviewSettings = { mode: 'mixed', items: 'all', direction: 'es_ru', autoWord: true, autoExample: false }
+  const d: ReviewSettings = { mode: 'mixed', items: 'all', direction: 'mixed', autoWord: true, autoExample: false }
   try {
     return { ...d, ...JSON.parse(localStorage.getItem(SETTINGS) ?? '{}') }
   } catch {
@@ -134,7 +135,7 @@ class Session {
       return
     }
     const ex = e.kind === 'card'
-      ? this.builder.forCard(e.card, this.lastType, e.avoid, this.settings.mode === 'cards')
+      ? this.builder.forCard(e.card, this.lastType, e.avoid, this.settings.mode === 'cards', e.front ?? null)
       : this.builder.forReply(e.reply)
     this.lastType = ex.type
     this.current = { id: this.nextId++, entry: e, ex }
@@ -160,11 +161,11 @@ class Session {
     if (!task || task.ex.type !== 'flash') return
     audio.stop()
     this.results.push({ type: 'flash', ok: g >= HARD })
-    this.record(task.ex.card, 'flash', g, flashStage(g))
+    this.record(task.ex.card, 'flash', g, flashStage(g), task.ex.spanishFront)
     this.advance()
   }
 
-  private record(card: Card, type: ExerciseType, grade: number, delta: number): void {
+  private record(card: Card, type: ExerciseType, grade: number, delta: number, front?: boolean): void {
     const w = this.latest.get(card.key) ?? card
     if (this.practice) progress.send({ kind: 'practice', key: card.key, correct: grade >= HARD })
     else progress.send({ kind: 'review', key: card.key, grade, stage: delta })
@@ -174,7 +175,8 @@ class Session {
       // Comes back a few exercises later with another type — as recordReview would store it.
       const again = { ...schedule(w, grade, Date.now()), stage: Math.min(MAX_STAGE, Math.max(0, w.stage + delta)) }
       const avoid = this.settings.mode === 'cards' ? null : type
-      this.queue.splice(Math.min(this.queue.length, REQUEUE_GAP + Math.floor(Math.random() * 3)), 0, { kind: 'card', card: again, avoid })
+      // A failed flash card comes back on the same side: a miss in RU→ES isn't «fixed» by an ES→RU answer.
+      this.queue.splice(Math.min(this.queue.length, REQUEUE_GAP + Math.floor(Math.random() * 3)), 0, { kind: 'card', card: again, avoid, front })
     }
   }
 

@@ -13,6 +13,7 @@ import app.lectura.model.GlossaryItem
 import app.lectura.model.Sentence
 import app.lectura.model.Token
 import app.lectura.review.Direction
+import app.lectura.review.Exercise
 import app.lectura.review.ExerciseBuilder
 import app.lectura.review.Pool
 import app.lectura.review.TextMatch
@@ -186,5 +187,16 @@ class WordCardsTest {
         }
         val back = b.withNextExample(card.withExample(card.allExamples[1]))
         assertEquals("Hablo español.", back.sentence)
+    }
+
+    @Test
+    fun failedCardComesBackOnTheSameSide() {
+        val card = legacy(1, "perro", "perro", "El perro es grande.").copy(stage = 2)
+        val b = ExerciseBuilder(Pool.EMPTY, speechAvailable = false, direction = Direction.ES_RU, rnd = Random(1))
+        repeat(20) {
+            val ex = b.forWord(card, null, null, cardsOnly = true, front = false) as Exercise.Flash
+            assertEquals(false, ex.spanishFront) // ES_RU would show it Spanish side first
+        }
+        assertEquals(true, (b.forWord(card, null, null, cardsOnly = true) as Exercise.Flash).spanishFront)
     }
 }

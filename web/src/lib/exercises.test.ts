@@ -38,6 +38,16 @@ describe('ExerciseBuilder', () => {
       expect(ex.type).not.toBe('clozeInput')
     }
   })
+  it('a failed card comes back on the side it was failed on', () => {
+    const builder = new ExerciseBuilder(pool([]), false, 'es_ru')
+    const c = { ...card('perro'), stage: 2 } // es_ru would show it Spanish side first
+    for (let i = 0; i < 20; i++) {
+      const ex = builder.forCard(c, null, null, true, false)
+      expect(ex.type === 'flash' && ex.spanishFront).toBe(false)
+    }
+    const ex = builder.forCard(c, null, null, true)
+    expect(ex.type === 'flash' && ex.spanishFront).toBe(true)
+  })
   it('without speech nothing asks to speak', () => {
     const builder = new ExerciseBuilder(pool([card('a'), card('b'), card('c')]), false, 'es_ru')
     for (let i = 0; i < 30; i++) expect(['say', 'listenRepeat', 'pattern']).not.toContain(builder.forCard(card('a'), null, null, false).type)

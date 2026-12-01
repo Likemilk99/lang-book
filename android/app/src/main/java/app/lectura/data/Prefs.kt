@@ -36,7 +36,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("reviewAutoExample", v).apply()
     /** "es_ru" — испанское слово спереди, "ru_es" — русское спереди, "mixed" — вперемешку. */
     var reviewDirection: String
-        get() = sp.getString("reviewDirection", "es_ru") ?: "es_ru"
+        get() = sp.getString("reviewDirection", "mixed") ?: "mixed"
         set(v) = sp.edit().putString("reviewDirection", v).apply()
     /** What review sessions take: "all" (words and phrases, balanced), "words" or "phrases" (ReviewItems). */
     var reviewItems: String

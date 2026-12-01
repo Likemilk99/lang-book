@@ -11,7 +11,7 @@ enum class Direction(val key: String, val label: String) {
     ;
 
     companion object {
-        fun of(key: String) = entries.firstOrNull { it.key == key } ?: ES_RU
+        fun of(key: String) = entries.firstOrNull { it.key == key } ?: MIXED
     }
 }
 
@@ -151,8 +151,12 @@ sealed interface Exercise {
 
 /** Элемент очереди сессии: тип упражнения выбирается, когда элемент доходит до показа. */
 sealed interface Entry {
-    /** avoid — тип, на котором была ошибка (повтор даём другим упражнением). */
-    data class Word(val word: SavedWord, val avoid: ExerciseType? = null) : Entry
+    /**
+     * avoid — тип, на котором была ошибка (повтор даём другим упражнением).
+     * spanishFront — сторона проваленной карточки: повтор показывается той же стороной, пока не ответишь
+     * (иначе после ошибки в RU→ES ступень падает и слово возвращается лёгкой стороной ES→RU).
+     */
+    data class Word(val word: SavedWord, val avoid: ExerciseType? = null, val spanishFront: Boolean? = null) : Entry
     data class Dialog(val reply: ReplyItem) : Entry
 }
 
