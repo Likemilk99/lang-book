@@ -25,6 +25,8 @@ The web version runs the same session in the browser; its answers reach the phon
   - Planned review: `SetupPanel` shows them before «Начать»; «Дополнительная практика» there starts with them.
   - When nothing is due or a batch is finished, «Дополнительная практика» opens `SetupPanel(practice = true)` (`ReviewViewModel.practiceSetup`; «Назад» / system back closes it). After a practice, «Ещё практика» starts right away with the same settings, and «Параметры: … · изменить» reopens them.
 
+- **«⏱ Пары на время»** on the review tab opens a timed matching game on the saved words; it doesn't touch the schedule ([pairs-game.md](pairs-game.md)).
+
 ## Session (`review/`)
 - **Batch size:** a session is at most 20 words and phrases combined (`SessionBatch`). Reviewed and most overdue items come first, with at least 5 new ones (oldest added first). After it, «Ещё подход» takes the next 20.
 - **Words vs phrases:** phrases take at most 8 of 20 (`MAX_PHRASES`, 40 %) while words are waiting; with fewer words they fill the rest. The «at least 5 new» floor is shared between the two, not doubled. This keeps many lines saved from «Живой разговор» from crowding out the words.

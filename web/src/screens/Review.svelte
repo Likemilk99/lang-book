@@ -5,6 +5,7 @@
   import { progress } from '../lib/progress.svelte'
   import { accepts, session, type Items, type Mode } from '../lib/session.svelte'
   import type { Direction } from '../lib/exercises'
+  import { MIN_WORDS, eligible } from '../lib/pairs'
   import Exercise from '../components/review/Exercise.svelte'
   import SyncStatus from '../components/SyncStatus.svelte'
 
@@ -23,6 +24,7 @@
   onDestroy(() => session.stop())
 
   const due = $derived(progress.loaded ? progress.due(now).filter((c) => accepts(session.settings.items, c)) : [])
+  const pairsReady = $derived(progress.loaded && eligible(progress.list()).length >= MIN_WORDS)
   const dueAll = $derived(progress.loaded ? progress.due(now) : [])
   const done = $derived(session.started && !session.current)
   const right = $derived(session.results.filter((r) => r.ok).length)
@@ -79,6 +81,7 @@
     {#if session.practiceCount() > 0}
       <button class="big" onclick={() => session.startPractice()}>Дополнительная практика ({session.practiceCount()})</button>
     {/if}
+    {#if pairsReady}<a class="pairs" href="#/pairs">⏱ Пары на время</a>{/if}
     <button class="ghost" onclick={() => { session.stop(); now = Date.now() }}>К настройкам</button>
     <SyncStatus />
   {:else}
@@ -109,6 +112,7 @@
         {#if session.practiceCount() > 0}
           <button onclick={() => session.startPractice()}>Дополнительная практика ({session.practiceCount()})</button>
         {/if}
+        {#if pairsReady}<a class="pairs" href="#/pairs">⏱ Пары на время</a>{/if}
       </div>
 
       <details>
@@ -136,5 +140,10 @@
   .summary { display: flex; flex-direction: column; gap: 0.6rem; }
   details { padding: 0.2rem 0; }
   summary { cursor: pointer; font-weight: 600; }
+  .pairs {
+    display: block; text-align: center; padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius);
+    color: inherit; text-decoration: none; background: var(--surface);
+  }
+  .pairs:hover { border-color: var(--primary); }
   section { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.5rem; }
 </style>

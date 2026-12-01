@@ -147,6 +147,16 @@ class Prefs(context: Context) {
         get() = sp.getStringSet("lessonSelection", emptySet()).orEmpty().toSet()
         set(v) = sp.edit().putStringSet("lessonSelection", v).apply()
 
+    /** «Пары на время»: the mode ("text" / "audio"), saying the matched word, the best score per mode. */
+    var pairsMode: String
+        get() = sp.getString("pairsMode", "text") ?: "text"
+        set(v) = sp.edit().putString("pairsMode", v).apply()
+    var pairsSpeak: Boolean
+        get() = sp.getBoolean("pairsSpeak", true)
+        set(v) = sp.edit().putBoolean("pairsSpeak", v).apply()
+    fun pairsBest(mode: String): Int = sp.getInt("pairsBest:$mode", 0)
+    fun setPairsBest(mode: String, v: Int) = sp.edit().putInt("pairsBest:$mode", v).apply()
+
     fun deletedBundled(): Set<String> = sp.getStringSet("deletedBundled", emptySet()).orEmpty()
     fun markBundledDeleted(name: String) {
         sp.edit().putStringSet("deletedBundled", deletedBundled() + name).apply()

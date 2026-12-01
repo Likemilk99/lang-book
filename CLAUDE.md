@@ -13,6 +13,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 | Books, `prepare_book.py`, library, reader | [docs/books.md](docs/books.md) |
 | Qwen3-TTS narrator audio, `audio.py`, packs | [docs/narrator-audio.md](docs/narrator-audio.md) |
 | Review, SRS, exercises, answer matching | [docs/review.md](docs/review.md) |
+| «Пары на время»: timed matching game on saved words | [docs/pairs-game.md](docs/pairs-game.md) |
 | Word pictures: ARASAAC pictograms, Pixabay photos | [docs/word-images.md](docs/word-images.md) |
 | «Говорить»: phrasebooks, scenarios, recognition | [docs/speaking.md](docs/speaking.md) |
 | «Живой разговор»: character on the Mac, `chat.py`, voices | [docs/live-chat.md](docs/live-chat.md) |

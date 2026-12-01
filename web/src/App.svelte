@@ -8,6 +8,7 @@
   import Reader from './screens/Reader.svelte'
   import Listen from './screens/Listen.svelte'
   import Review from './screens/Review.svelte'
+  import Pairs from './screens/Pairs.svelte'
 
   let route = $state(location.hash.replace(/^#\/?/, ''))
   onMount(() => {
@@ -26,6 +27,8 @@
   <Chat />
 {:else if route === 'review'}
   <Review />
+{:else if route === 'pairs'}
+  <Pairs />
 {:else if route === 'listen'}
   <Listen />
 {:else if route === 'library'}

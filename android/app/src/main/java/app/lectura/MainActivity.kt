@@ -57,6 +57,7 @@ import app.lectura.ui.QuestionsScreen
 import app.lectura.ui.ShadowingScreen
 import app.lectura.ui.TalkScreen
 import app.lectura.ui.ReaderScreen
+import app.lectura.pairs.PairsScreen
 import app.lectura.ui.ReviewScreen
 import app.lectura.ui.VocabScreen
 import app.lectura.ui.grammar.GrammarPracticeScreen
@@ -243,7 +244,8 @@ private fun AppNav() {
             composable("grammar/{id}/practice") { e ->
                 GrammarPracticeScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
             }
-            composable("review") { ReviewScreen() }
+            composable("review") { ReviewScreen(onPairs = { nav.navigate("pairs") }) }
+            composable("pairs") { PairsScreen(onBack = { nav.popBackStack() }) }
         }
     }
 }

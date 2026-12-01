@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.lectura.pairs.PairsDeck
 import app.lectura.ui.MemoryCard
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,7 +75,7 @@ private fun ColumnScope.AutoCheckedView(vm: ReviewViewModel, ex: Exercise) {
  * (открываются кнопкой «Дополнительная практика», когда плановых нет или подход закончен).
  */
 @Composable
-fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
+fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false, onPairs: () -> Unit = {}) {
     // How many of each kind the session could take: planned ones now, or extra practice.
     val counts = ReviewItems.entries.associateWith { k -> if (practice) vm.practiceCount(k) else vm.due.count(k::accepts) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -131,6 +132,7 @@ fun SetupPanel(vm: ReviewViewModel, practice: Boolean = false) {
                         Text("Дополнительная практика (${vm.practiceAvailable})")
                     }
                 }
+                PairsButton(vm, onPairs, Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -243,6 +245,15 @@ private fun PracticeButton(vm: ReviewViewModel) {
     }
 }
 
+/** «Пары на время» (app.lectura.pairs): a timed warm-up on the saved words. */
+@Composable
+private fun PairsButton(vm: ReviewViewModel, onPairs: () -> Unit, modifier: Modifier = Modifier) {
+    if (PairsDeck.eligible(vm.allWords).size < PairsDeck.MIN_WORDS) return
+    OutlinedButton(onClick = onPairs, modifier = modifier.fillMaxWidth()) {
+        Text("⏱ Пары на время")
+    }
+}
+
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -255,7 +266,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-fun FinishedView(vm: ReviewViewModel, onAgain: () -> Unit) {
+fun FinishedView(vm: ReviewViewModel, onAgain: () -> Unit, onPairs: () -> Unit = {}) {
     val results = vm.results
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 32.dp)) {
         if (results.isEmpty()) {
@@ -298,6 +309,7 @@ fun FinishedView(vm: ReviewViewModel, onAgain: () -> Unit) {
             )
         }
         PracticeButton(vm)
+        PairsButton(vm, onPairs, Modifier.padding(top = 12.dp))
         if (results.isNotEmpty()) {
             OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Text("Проверить плановые повторения")

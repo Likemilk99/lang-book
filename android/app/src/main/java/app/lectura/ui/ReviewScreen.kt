@@ -32,7 +32,7 @@ import app.lectura.review.SetupPanel
 /** «Повторение»: смешанные упражнения с лестницей сложности (логика — в пакете app.lectura.review). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewScreen() {
+fun ReviewScreen(onPairs: () -> Unit = {}) {
     val app = LecturaApp.instance
     val vm: ReviewViewModel = viewModel { ReviewViewModel(app) }
     // Незаконченную сессию при возврате на вкладку не сбрасываем.
@@ -71,8 +71,8 @@ fun ReviewScreen() {
                 !vm.loaded -> Unit
                 task != null && vm.started -> SessionView(vm, task)
                 vm.practiceSetup -> SetupPanel(vm, practice = true)
-                vm.started || vm.due.isEmpty() -> FinishedView(vm, onAgain = { vm.load() })
-                else -> SetupPanel(vm)
+                vm.started || vm.due.isEmpty() -> FinishedView(vm, onAgain = { vm.load() }, onPairs = onPairs)
+                else -> SetupPanel(vm, onPairs = onPairs)
             }
         }
     }

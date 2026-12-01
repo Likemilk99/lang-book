@@ -25,6 +25,7 @@
 | `playback/` | `Player` (book reading + system TTS), `PlaybackService`, `Lessons` + `LessonService` (audio lessons), `ClipPlayer`, `SpeakEs` |
 | `speech/` | Recognition (`Speech.kt`: `SpeakButton`, `SpeechMatch`), `SpeechTts`, `SpanishNumbers` |
 | `review/` | Mixed review session: `ExerciseBuilder`, exercise views, `ReviewViewModel`, `SessionBatch`, `TextMatch` |
+| `pairs/` | «Пары на время»: `PairsGame` (logic), `PairsScreen` + `PairsViewModel` ([pairs-game.md](pairs-game.md)) |
 | `images/` | Word card pictures: ARASAAC pictograms, Pixabay photos |
 | `reminder/` | Daily reminder (WorkManager) |
 | `ui/` | Screens; `ui/grammar/` holds the grammar topics |
@@ -33,7 +34,7 @@
 - `MainActivity` has four tabs: **Главная · Говорить · Повторение · Словарь**. The start destination is `home`. The review tab shows a badge with the number of due items.
 - Library and Grammar are sections opened from Home and have «Назад».
 - Helpers: `NavHostController.openTab(route)` switches tabs; `openRoute(route)` switches to a tab or pushes a screen.
-- Routes: `library`, `grammar`, `grammar/{id}`, `grammar/{id}/practice`, `progress`, `bookstats/{id}`, `reader/{id}`, `questions/{id}/{ch}`, `speak/{id}/{ch}/{mode}`, `phrasebook/{level}[/{theme}[/train]]`, `scenario/{id}[/{step}]`, `chat`, `mine`, `mine/train`, `lessons`, `listen`.
+- Routes: `library`, `grammar`, `grammar/{id}`, `grammar/{id}/practice`, `progress`, `bookstats/{id}`, `reader/{id}`, `questions/{id}/{ch}`, `speak/{id}/{ch}/{mode}`, `phrasebook/{level}[/{theme}[/train]]`, `scenario/{id}[/{step}]`, `chat`, `mine`, `mine/train`, `lessons`, `listen`, `pairs`.
 
 ## Language
 - Spanish is Peninsular only (vosotros, Spain vocabulary).
