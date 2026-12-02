@@ -9,7 +9,7 @@ Project-wide rules (user data, signing key, privacy, language) live in [`../CLAU
 | [books.md](books.md) | Book format, `prepare_book.py`, the generated library, originals, the reader |
 | [narrator-audio.md](narrator-audio.md) | Qwen3-TTS on the Mac (`audio.py`), voices, book audio packs, `BookAudio` |
 | [review.md](review.md) | SRS, the exercise ladder, sessions, answer matching, vocabulary |
-| [pairs-game.md](pairs-game.md) | «Пары на время»: a timed word ↔ translation matching game, text and by-ear modes |
+| [pairs-game.md](pairs-game.md) | «Пары на время»: a timed word ↔ translation matching game in 3 rounds, text and by-ear modes |
 | [word-images.md](word-images.md) | Word card pictures: ARASAAC pictograms, Pixabay photos |
 | [speaking.md](speaking.md) | «Говорить» tab: phrasebooks, scenarios, shadowing/role-play, speech recognition, «Записать себя» |
 | [live-chat.md](live-chat.md) | «Живой разговор»: a character on the Mac (`chat.py`), streaming over the server, voices, hints |

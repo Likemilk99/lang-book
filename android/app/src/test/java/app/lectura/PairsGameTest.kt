@@ -4,6 +4,7 @@ import app.lectura.data.SavedWord
 import app.lectura.pairs.PairsDeck
 import app.lectura.pairs.PairsGame
 import app.lectura.pairs.PairsMode
+import app.lectura.pairs.Phase
 import app.lectura.pairs.Side
 import app.lectura.pairs.TapResult
 import org.junit.Assert.assertEquals
@@ -21,7 +22,20 @@ class PairsGameTest {
         kind = if (phrase) SavedWord.KIND_PHRASE else SavedWord.KIND_WORD,
     )
 
-    private val words = (1..20).map { w("es$it", "ru$it") }
+    private val words = (1..60).map { w("es$it", "ru$it") }
+    private val total = PairsDeck.ROUND_SIZES.sum()
+
+    private fun game(cards: List<SavedWord> = words, mode: PairsMode = PairsMode.TEXT, seed: Int = 1) =
+        PairsGame.create(cards, mode, now = 0, rnd = Random(seed))
+
+    /** Matches the first pair on the board. */
+    private fun PairsGame.matchOne(): TapResult {
+        val s = state
+        val i = s.left.indexOfFirst { it != null }
+        val id = s.left[i]!!.id
+        tap(Side.ES, i)
+        return tap(Side.RU, s.right.indexOfFirst { it?.id == id })
+    }
 
     @Test
     fun deckTakesWordsOnly() {
@@ -30,13 +44,29 @@ class PairsGameTest {
     }
 
     @Test
-    fun deckPrefersFadingWords() {
-        val weak = (1..40).map { w("weak$it", "слабое$it", stage = 0, lapses = 5) }
+    fun threeRoundsOfTheirOwnWords() {
+        val rounds = PairsDeck.rounds(words, now = 0, rnd = Random(1))
+        assertEquals(PairsDeck.ROUND_SIZES, rounds.map { it.size })
+        val keys = rounds.flatten().map { it.key }
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun fadingWordsFirstAndSpreadOverRounds() {
+        val weak = (1..40).map { w("weak$it", "слабое$it", stage = 0, lapses = 2) }
         val strong = (1..100).map { w("strong$it", "сильное$it", stage = 6) }
-        val deck = PairsDeck.pick(weak + strong, now = 0, rnd = Random(1))
-        assertEquals(PairsDeck.SIZE, deck.size)
-        // Half the deck is the most fading ones; the random rest can add a few more.
-        assertTrue(deck.count { it.key.startsWith("weak") } >= PairsDeck.SIZE / 2)
+        val rounds = PairsDeck.rounds(weak + strong, now = 0, rnd = Random(1))
+        assertTrue(rounds.flatten().count { it.key.startsWith("weak") } >= total / 2)
+        rounds.forEach { r -> assertTrue(r.any { it.key.startsWith("weak") }) }
+    }
+
+    @Test
+    fun recentlyMatchedWordsWait() {
+        val recent = words.take(40).associate { it.key to 0L }
+        val keys = PairsDeck.rounds(words, now = 1000, recent = recent, rnd = Random(2)).flatten().map { it.key }
+        // The 20 not recent ones come first, the rest is filled from the recent ones.
+        assertTrue(words.drop(40).all { it.key in keys })
+        assertEquals(total, keys.size)
     }
 
     @Test
@@ -46,7 +76,7 @@ class PairsGameTest {
     }
 
     @Test
-    fun overlappingTranslationsNeverShareABoard() {
+    fun overlappingTranslationsNeverShareARound() {
         val ser = w("ser", "быть")
         val estar = w("estar", "быть, находиться")
         val llamar = w("llamar", "звонить, звать")
@@ -54,92 +84,126 @@ class PairsGameTest {
         assertTrue(PairsDeck.conflict(ser, estar))
         assertTrue(PairsDeck.conflict(llamar, gritar))
         assertFalse(PairsDeck.conflict(ser, llamar))
-        val game = PairsGame(listOf(ser, estar, llamar, gritar) + words, PairsMode.TEXT, rnd = Random(3))
-        val board = game.state.left.filterNotNull().map { it.card.key }
-        assertFalse("ser" in board && "estar" in board)
-        assertFalse("llamar" in board && "gritar" in board)
+        for (seed in 1..10) {
+            PairsDeck.rounds(listOf(ser, estar, llamar, gritar) + words.take(10), now = 0, rnd = Random(seed)).forEach { r ->
+                val k = r.map { it.key }
+                assertFalse("ser" in k && "estar" in k)
+                assertFalse("llamar" in k && "gritar" in k)
+            }
+        }
     }
 
     @Test
     fun atMostTwoHardWordsOnABoard() {
         val hard = (1..10).map { w("hard$it", "трудное$it", stage = 0, lapses = 9) }
-        val game = PairsGame(hard + words, PairsMode.TEXT, rnd = Random(5))
-        assertTrue(game.state.left.filterNotNull().count { PairsDeck.isHard(it.card) } <= 2)
+        val g = game(hard + words, seed = 5)
+        assertTrue(g.state.left.filterNotNull().count { PairsDeck.isHard(it.card) } <= 2)
     }
 
     @Test
-    fun matchMissAndRefill() {
-        val game = PairsGame(words, PairsMode.TEXT, rnd = Random(7))
-        val s = game.state
-        assertEquals(5, s.left.size)
-        val item = s.left[0]!!
-        val ruIndex = s.right.indexOfFirst { it?.id == item.id }
-        val wrongIndex = s.right.indexOfFirst { it != null && it.id != item.id }
-
-        assertEquals(TapResult.SELECT, game.tap(Side.ES, 0))
-        assertEquals(TapResult.MISS, game.tap(Side.RU, wrongIndex))
-        assertEquals(1, game.state.mistakes)
-        assertEquals(PairsMode.TEXT.seconds * 1000L - PairsGame.MISS_PENALTY_MS, game.state.remainingMs)
-        assertEquals(listOf(item.card.key), game.missed.keys.toList())
-
-        // The other side first works too.
-        assertEquals(TapResult.SELECT, game.tap(Side.RU, ruIndex))
-        assertEquals(TapResult.MATCH, game.tap(Side.ES, 0))
-        assertEquals(1, game.state.matched)
-        assertEquals(item, game.state.last)
-        // One free row waits for a second one.
-        assertNull(game.state.left[0])
-
-        val next = game.state.left[1]!!
-        game.tap(Side.ES, 1)
-        game.tap(Side.RU, game.state.right.indexOfFirst { it?.id == next.id })
-        assertEquals(2, game.state.matched)
-        assertTrue(game.state.left.all { it != null })
-        assertTrue(game.state.right.all { it != null })
-        assertEquals(game.state.left.map { it!!.id }.toSet(), game.state.right.map { it!!.id }.toSet())
+    fun aMatchIsReplacedAtOnceAndTheBoardKeepsItsSize() {
+        val g = game(seed = 7)
+        val s = g.state
+        assertEquals(PairsDeck.ROWS, s.left.size)
+        assertTrue(s.left.all { it != null && !it.fresh })
+        assertEquals(TapResult.MATCH, g.matchOne())
+        val after = g.state
+        assertEquals(PairsDeck.ROWS, after.left.size)
+        assertTrue(after.left.all { it != null })
+        assertTrue(after.right.all { it != null })
+        assertEquals(1, after.left.count { it!!.fresh })
+        assertEquals(after.left.map { it!!.id }.toSet(), after.right.map { it!!.id }.toSet())
     }
 
     @Test
     fun aTranslationIsNeverInItsWordsRowOnAFreshBoard() {
         for (seed in 1..30) {
-            val s = PairsGame(words, PairsMode.TEXT, rnd = Random(seed)).state
+            val s = game(seed = seed).state
             s.left.forEachIndexed { i, p -> assertTrue(s.right[i]?.id != p!!.id) }
         }
     }
 
     @Test
-    fun sameSideTapsMoveTheSelection() {
-        val game = PairsGame(words, PairsMode.TEXT, rnd = Random(2))
-        game.tap(Side.ES, 0)
-        game.tap(Side.ES, 2)
-        assertEquals(2, game.state.selected?.index)
-        game.tap(Side.ES, 2)
-        assertNull(game.state.selected)
+    fun missCostsTimeAndIsCountedForTheFirstTap() {
+        val g = game(seed = 3)
+        val s = g.state
+        val item = s.left[0]!!
+        val wrong = s.right.indexOfFirst { it != null && it.id != item.id }
+        g.tap(Side.ES, 0)
+        assertEquals(TapResult.MISS, g.tap(Side.RU, wrong))
+        assertEquals(1, g.state.mistakes)
+        assertEquals(s.roundMs - PairsGame.MISS_PENALTY_MS, g.state.remainingMs)
+        assertEquals(listOf(item.card.key), g.missed.keys.toList())
     }
 
     @Test
-    fun streakBonusAndGrowingBoard() {
-        val game = PairsGame(words, PairsMode.TEXT, rnd = Random(4))
-        repeat(PairsGame.GROW_EVERY) {
-            val s = game.state
-            val i = s.left.indexOfFirst { it != null }
-            val id = s.left[i]!!.id
-            game.tap(Side.ES, i)
-            game.tap(Side.RU, s.right.indexOfFirst { it?.id == id })
-        }
-        val bonus = PairsGame.STREAK_BONUS_MS * (PairsGame.GROW_EVERY / PairsGame.STREAK)
-        assertEquals(PairsMode.TEXT.seconds * 1000L + bonus, game.state.remainingMs)
-        assertEquals(PairsMode.TEXT.startRows + 1, game.state.left.size)
+    fun sameSideTapsMoveTheSelection() {
+        val g = game(seed = 2)
+        g.tap(Side.ES, 0)
+        g.tap(Side.ES, 2)
+        assertEquals(2, g.state.selected?.index)
+        g.tap(Side.ES, 2)
+        assertNull(g.state.selected)
+    }
+
+    @Test
+    fun roundsBreakBetweenAndScore() {
+        val g = game(seed = 4)
+        val sizes = PairsDeck.ROUND_SIZES
+        repeat(sizes[0]) { g.matchOne() }
+        val s = g.state
+        assertEquals(Phase.BREAK, s.phase)
+        assertEquals(sizes[0] * PairsGame.POINTS_PER_PAIR + s.roundBonus, s.points)
+        // The clock stands in a break.
+        g.tick(10_000)
+        assertEquals(s.remainingMs, g.state.remainingMs)
+        assertEquals(TapResult.NONE, g.tap(Side.ES, 0))
+
+        g.nextRound()
+        assertEquals(1, g.state.round)
+        assertEquals(Phase.PLAYING, g.state.phase)
+        assertEquals(sizes[1], g.state.roundSize)
+        assertEquals(PairsMode.TEXT.roundSeconds[1] * 1000L, g.state.remainingMs)
+        repeat(sizes[1]) { g.matchOne() }
+        g.nextRound()
+        repeat(sizes[2]) { g.matchOne() }
+        assertEquals(Phase.OVER, g.state.phase)
+        assertTrue(g.state.won)
+        assertEquals(sizes.sum(), g.matchedKeys.size)
+    }
+
+    @Test
+    fun theBoardEmptiesAtTheEndOfARound() {
+        val g = game(seed = 6)
+        repeat(PairsDeck.ROUND_SIZES[0] - 2) { g.matchOne() }
+        assertEquals(2, g.state.left.count { it != null })
+        assertEquals(2, g.state.right.count { it != null })
+    }
+
+    @Test
+    fun streakBonus() {
+        val g = game(seed = 4)
+        val start = g.state.remainingMs
+        repeat(PairsGame.STREAK) { g.matchOne() }
+        assertEquals(start + PairsGame.STREAK_BONUS_MS, g.state.remainingMs)
     }
 
     @Test
     fun timeRunsOut() {
-        val game = PairsGame(words, PairsMode.AUDIO, rnd = Random(1))
-        assertEquals(4, game.state.left.size)
-        game.tick(PairsMode.AUDIO.seconds * 1000L - 1)
-        assertFalse(game.state.over)
-        game.tick(5)
-        assertTrue(game.state.over)
-        assertEquals(TapResult.NONE, game.tap(Side.ES, 0))
+        val g = game(mode = PairsMode.AUDIO)
+        g.tick(PairsMode.AUDIO.roundSeconds[0] * 1000L - 1)
+        assertFalse(g.state.over)
+        g.tick(5)
+        assertTrue(g.state.over)
+        assertFalse(g.state.won)
+        assertEquals(TapResult.NONE, g.tap(Side.ES, 0))
+    }
+
+    @Test
+    fun fewWordsMakeFewerRounds() {
+        val g = game(words.take(10))
+        assertEquals(2, g.state.rounds)
+        assertEquals(8, g.state.roundSize)
+        assertEquals(2, g.roundSize(1))
     }
 }

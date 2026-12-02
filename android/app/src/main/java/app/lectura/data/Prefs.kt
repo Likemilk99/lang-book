@@ -147,15 +147,23 @@ class Prefs(context: Context) {
         get() = sp.getStringSet("lessonSelection", emptySet()).orEmpty().toSet()
         set(v) = sp.edit().putStringSet("lessonSelection", v).apply()
 
-    /** «Пары на время»: the mode ("text" / "audio"), saying the matched word, the best score per mode. */
+    /** «Пары на время»: the mode ("text" / "audio"), saying the matched word, the best points per mode. */
     var pairsMode: String
         get() = sp.getString("pairsMode", "text") ?: "text"
         set(v) = sp.edit().putString("pairsMode", v).apply()
     var pairsSpeak: Boolean
         get() = sp.getBoolean("pairsSpeak", true)
         set(v) = sp.edit().putBoolean("pairsSpeak", v).apply()
-    fun pairsBest(mode: String): Int = sp.getInt("pairsBest:$mode", 0)
-    fun setPairsBest(mode: String, v: Int) = sp.edit().putInt("pairsBest:$mode", v).apply()
+    fun pairsBest(mode: String): Int = sp.getInt("pairsPoints:$mode", 0)
+    fun setPairsBest(mode: String, v: Int) = sp.edit().putInt("pairsPoints:$mode", v).apply()
+
+    /** «Пары на время»: words matched without a mistake → when (ms), so the next games take other words first. */
+    var pairsRecent: Map<String, Long>
+        get() = sp.getString("pairsRecent", "").orEmpty().lineSequence().mapNotNull { line ->
+            val tab = line.lastIndexOf('\t')
+            if (tab <= 0) null else line.substring(tab + 1).toLongOrNull()?.let { line.substring(0, tab) to it }
+        }.toMap()
+        set(v) = sp.edit().putString("pairsRecent", v.entries.joinToString("\n") { "${it.key}\t${it.value}" }).apply()
 
     fun deletedBundled(): Set<String> = sp.getStringSet("deletedBundled", emptySet()).orEmpty()
     fun markBundledDeleted(name: String) {
