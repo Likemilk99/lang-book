@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  MISS_PENALTY_MS, MODES, POINTS_PER_PAIR, PairsGame, ROUND_SIZES, ROWS, STREAK, STREAK_BONUS_MS,
+  MISS_PENALTY_MS, MODES, POINTS_PER_PAIR, PairsGame, REFILL_AT, ROUND_SIZES, ROWS, STREAK, STREAK_BONUS_MS,
   conflict, eligible, isHard, makeRounds, shortRu,
 } from './pairs'
 import type { Card } from './srs'
@@ -89,15 +89,26 @@ describe('pairs words', () => {
 })
 
 describe('pairs game', () => {
-  it('a match is replaced at once, the board keeps its size', () => {
+  it('matches are replaced two at a time, the board keeps its size', () => {
     const g = game(words, 'text', 7)
     expect(g.state.left.length).toBe(ROWS)
     expect(g.state.left.every((p) => p && !p.fresh)).toBe(true)
     expect(matchOne(g)).toBe('match')
+    expect(g.state.left.filter((p) => !p).length).toBe(1)
+    expect(g.state.right.filter((p) => !p).length).toBe(1)
+    expect(matchOne(g)).toBe('match')
     const s = g.state
     expect(s.left.every(Boolean) && s.right.every(Boolean)).toBe(true)
-    expect(s.left.filter((p) => p!.fresh).length).toBe(1)
+    expect(s.left.filter((p) => p!.fresh).length).toBe(REFILL_AT)
     expect(new Set(s.left.map((p) => p!.id))).toEqual(new Set(s.right.map((p) => p!.id)))
+  })
+  it('the last word of a round comes in alone', () => {
+    // 8 words: 5 on the board, 3 in the queue — two come in after the second match, the last one after the third.
+    const g = game(words, 'text', 8)
+    matchOne(g)
+    matchOne(g)
+    expect(matchOne(g)).toBe('match')
+    expect(g.state.left.every(Boolean)).toBe(true)
   })
   it('a translation is never in its word\'s row on a fresh board', () => {
     for (let seed = 1; seed <= 30; seed++) {

@@ -176,7 +176,7 @@
   </div>
 {/snippet}
 
-<div class="page">
+<div class="page" class:game={playing}>
   <header class="row">
     {#if playing}
       <button class="ghost back" title="Закончить игру" onclick={quit}>←</button>
@@ -231,8 +231,8 @@
       </div>
     </div>
     <div class="bar"><div style:width="{Math.min(100, (st.remainingMs / st.roundMs) * 100)}%"></div></div>
-    <div class="board">{@render column('es', st.left, st)}{@render column('ru', st.right, st)}</div>
     <p class="last muted">{st.last ? `${st.last.es} — ${st.last.card.ru}` : ' '}</p>
+    <div class="board">{@render column('es', st.left, st)}{@render column('ru', st.right, st)}</div>
   {:else if !progress.loaded}
     <p class="row"><span class="spinner"></span></p>
   {:else}
@@ -283,6 +283,11 @@
   .bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
   .bar div { height: 100%; background: var(--primary); transition: width 0.1s linear; }
   .board { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  /* On a phone the board sits at the bottom, in reach of the thumb. */
+  @media (max-width: 760px) {
+    .page.game { min-height: 100dvh; box-sizing: border-box; padding-bottom: 1rem; }
+    .page.game .board { margin-top: auto; }
+  }
   .col { display: flex; flex-direction: column; gap: 0.5rem; }
   .cell {
     height: 3.6rem; display: flex; align-items: center; justify-content: center; text-align: center;

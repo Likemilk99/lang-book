@@ -229,14 +229,14 @@ class PairsGame(
             val streak = s.streak + 1
             val bonus = if (streak % STREAK == 0) STREAK_BONUS_MS else 0
             fun List<PairItem?>.cleared() = map { if (it?.id == item.id) null else it }
-            var next = refill(
-                s.copy(
-                    left = s.left.cleared(), right = s.right.cleared(), selected = null,
-                    matched = s.matched + 1, roundMatched = s.roundMatched + 1, streak = streak, last = item,
-                    remainingMs = s.remainingMs + bonus, points = s.points + POINTS_PER_PAIR,
-                ),
-                fresh = true,
+            val cleared = s.copy(
+                left = s.left.cleared(), right = s.right.cleared(), selected = null,
+                matched = s.matched + 1, roundMatched = s.roundMatched + 1, streak = streak, last = item,
+                remainingMs = s.remainingMs + bonus, points = s.points + POINTS_PER_PAIR,
             )
+            // New pairs come in twos: with two new translations it isn't known which one is whose.
+            val free = cleared.left.count { it == null }
+            var next = if (free >= minOf(REFILL_AT, queue.size)) refill(cleared, fresh = true) else cleared
             if (next.roundMatched >= next.roundSize) {
                 val secs = (next.remainingMs / 1000).toInt()
                 val last = next.round + 1 >= next.rounds
@@ -258,8 +258,9 @@ class PairsGame(
     }
 
     /**
-     * Every free row is filled at once from the round's set. Translations go into the free rows so that,
-     * where possible, none lands in its word's row (it would be matched without reading).
+     * Every free row is filled at once from the round's set (after a match, once [REFILL_AT] rows are free).
+     * Translations go into the free rows so that, where possible, none lands in its word's row
+     * (it would be matched without reading).
      */
     private fun refill(s: PairsState, fresh: Boolean): PairsState {
         val freeLeft = s.left.indices.filter { s.left[it] == null }
@@ -301,6 +302,8 @@ class PairsGame(
         const val STREAK = 5
         const val STREAK_BONUS_MS = 2_000L
         const val POINTS_PER_PAIR = 10
+        /** A match is replaced once this many rows are free (or the round has fewer words left). */
+        const val REFILL_AT = 2
         private const val SHUFFLES = 20
 
         fun create(

@@ -21,6 +21,8 @@ export const MISS_PENALTY_MS = 3000
 export const STREAK = 5
 export const STREAK_BONUS_MS = 2000
 export const POINTS_PER_PAIR = 10
+/** A match is replaced once this many rows are free (or the round has fewer words left). */
+export const REFILL_AT = 2
 const MAX_ES_LENGTH = 24
 const MAX_HARD_ON_BOARD = 2
 const MAX_HARD_IN_ROUND = 4
@@ -198,13 +200,13 @@ export class PairsGame {
       const streak = s.streak + 1
       const bonus = streak % STREAK === 0 ? STREAK_BONUS_MS : 0
       const cleared = (col: (PairItem | null)[]) => col.map((p) => (p?.id === item.id ? null : p))
-      let next = this.refill(
-        {
-          ...s, left: cleared(s.left), right: cleared(s.right), selected: null, matched: s.matched + 1,
-          roundMatched: s.roundMatched + 1, streak, last: item, remainingMs: s.remainingMs + bonus, points: s.points + POINTS_PER_PAIR,
-        },
-        true,
-      )
+      const after: PairsState = {
+        ...s, left: cleared(s.left), right: cleared(s.right), selected: null, matched: s.matched + 1,
+        roundMatched: s.roundMatched + 1, streak, last: item, remainingMs: s.remainingMs + bonus, points: s.points + POINTS_PER_PAIR,
+      }
+      // New pairs come in twos: with two new translations it isn't known which one is whose.
+      const free = after.left.filter((p) => !p).length
+      let next = free >= Math.min(REFILL_AT, this.queue.length) ? this.refill(after, true) : after
       if (next.roundMatched >= next.roundSize) {
         const secs = Math.floor(next.remainingMs / 1000)
         const last = next.round + 1 >= next.rounds
@@ -219,7 +221,7 @@ export class PairsGame {
     return 'miss'
   }
 
-  /** Every free row is filled at once; translations avoid their word's row where possible. */
+  /** Every free row is filled at once (after a match, once REFILL_AT rows are free); translations avoid their word's row where possible. */
   private refill(s: PairsState, fresh: boolean): PairsState {
     const freeLeft = s.left.flatMap((p, i) => (p ? [] : [i]))
     if (!freeLeft.length || !this.queue.length) return s

@@ -101,18 +101,31 @@ class PairsGameTest {
     }
 
     @Test
-    fun aMatchIsReplacedAtOnceAndTheBoardKeepsItsSize() {
+    fun matchesAreReplacedTwoAtATimeAndTheBoardKeepsItsSize() {
         val g = game(seed = 7)
         val s = g.state
         assertEquals(PairsDeck.ROWS, s.left.size)
         assertTrue(s.left.all { it != null && !it.fresh })
         assertEquals(TapResult.MATCH, g.matchOne())
+        // One free row waits for the next match.
+        assertEquals(1, g.state.left.count { it == null })
+        assertEquals(1, g.state.right.count { it == null })
+        assertEquals(TapResult.MATCH, g.matchOne())
         val after = g.state
         assertEquals(PairsDeck.ROWS, after.left.size)
         assertTrue(after.left.all { it != null })
         assertTrue(after.right.all { it != null })
-        assertEquals(1, after.left.count { it!!.fresh })
+        assertEquals(PairsGame.REFILL_AT, after.left.count { it!!.fresh })
         assertEquals(after.left.map { it!!.id }.toSet(), after.right.map { it!!.id }.toSet())
+    }
+
+    @Test
+    fun theLastWordOfARoundComesInAlone() {
+        // 8 words: 5 on the board, 3 in the queue — two come in after the second match, the last one after the third.
+        val g = game(seed = 8)
+        repeat(2) { g.matchOne() }
+        assertEquals(TapResult.MATCH, g.matchOne())
+        assertTrue(g.state.left.all { it != null })
     }
 
     @Test

@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -277,7 +279,7 @@ fun PairsScreen(onBack: () -> Unit) {
             )
         },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(pad).navigationBarsPadding().padding(16.dp)) {
             val result = vm.result
             val state = vm.state
             when {
@@ -367,7 +369,7 @@ private fun SetupView(vm: PairsViewModel) {
 }
 
 @Composable
-private fun GameView(vm: PairsViewModel, s: PairsState) {
+private fun ColumnScope.GameView(vm: PairsViewModel, s: PairsState) {
     val secs = ((s.remainingMs + 999) / 1000).toInt()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -396,11 +398,6 @@ private fun GameView(vm: PairsViewModel, s: PairsState) {
         progress = { (s.remainingMs.toFloat() / s.roundMs).coerceIn(0f, 1f) },
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(6.dp),
     )
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BoardColumn(vm, s, Side.ES, s.left)
-        BoardColumn(vm, s, Side.RU, s.right)
-    }
     val last = s.last
     Text(
         if (last != null) "${last.es} — ${last.card.ru}" else " ",
@@ -409,8 +406,14 @@ private fun GameView(vm: PairsViewModel, s: PairsState) {
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
+    // The board sits at the bottom, in reach of the thumb on a big phone.
+    Spacer(Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BoardColumn(vm, s, Side.ES, s.left)
+        BoardColumn(vm, s, Side.RU, s.right)
+    }
 }
 
 @Composable
