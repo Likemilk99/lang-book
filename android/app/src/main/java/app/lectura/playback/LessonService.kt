@@ -99,18 +99,18 @@ class LessonService : LifecycleService() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("🎧 ${s.topic}")
             .setContentText(if (item == null) "" else "${item.ru} — ${item.es}")
-            .setSubText("${s.mode.label} · ${minOf(s.index + 1, s.items.size)}/${s.items.size}" + if (s.loop) " · 🔁 круг ${s.round}" else "")
+            .setSubText("${getString(s.mode.label)} · ${minOf(s.index + 1, s.items.size)}/${s.items.size}" + if (s.loop) " · " + getString(R.string.lesson_round, s.round) else "")
             .setContentIntent(open)
             .setDeleteIntent(action(ACTION_STOP, 14))
             .setOngoing(s.playing)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(button(android.R.drawable.ic_media_previous, "Назад", ACTION_PREV, 11))
+            .addAction(button(android.R.drawable.ic_media_previous, getString(R.string.playback_prev), ACTION_PREV, 11))
             .addAction(
-                if (s.playing) button(android.R.drawable.ic_media_pause, "Пауза", ACTION_TOGGLE, 12)
-                else button(android.R.drawable.ic_media_play, "Играть", ACTION_TOGGLE, 12),
+                if (s.playing) button(android.R.drawable.ic_media_pause, getString(R.string.playback_pause), ACTION_TOGGLE, 12)
+                else button(android.R.drawable.ic_media_play, getString(R.string.playback_play), ACTION_TOGGLE, 12),
             )
-            .addAction(button(android.R.drawable.ic_media_next, "Дальше", ACTION_NEXT, 13))
+            .addAction(button(android.R.drawable.ic_media_next, getString(R.string.playback_next), ACTION_NEXT, 13))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }

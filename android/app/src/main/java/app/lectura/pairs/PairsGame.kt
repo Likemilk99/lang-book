@@ -1,5 +1,7 @@
 package app.lectura.pairs
 
+import androidx.annotation.StringRes
+import app.lectura.R
 import app.lectura.data.MAX_STAGE
 import app.lectura.data.Memory
 import app.lectura.data.SavedWord
@@ -12,12 +14,12 @@ import kotlin.random.Random
  * Recognition at speed, a warm-up; it never moves the review schedule (docs/pairs-game.md).
  * The web version has the same rules in web/src/lib/pairs.ts.
  */
-enum class PairsMode(val key: String, val label: String, val roundSeconds: List<Int>) {
+enum class PairsMode(val key: String, @StringRes val label: Int, val roundSeconds: List<Int>) {
     /** Spanish text — Russian text. */
-    TEXT("text", "Слово — перевод", listOf(45, 50, 55)),
+    TEXT("text", R.string.pairs_mode_text, listOf(45, 50, 55)),
 
     /** Spanish by ear (a speaker button, no text) — Russian text. */
-    AUDIO("audio", "На слух", listOf(70, 75, 85)),
+    AUDIO("audio", R.string.pairs_mode_audio, listOf(70, 75, 85)),
     ;
 
     val totalSeconds: Int get() = roundSeconds.sum()

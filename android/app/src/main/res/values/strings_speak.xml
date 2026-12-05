@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Speak tab: scenarios, phrasebooks, listening trainer, shadowing and role-play. -->
+
+    <!-- Shared within the group -->
+    <string name="speak_again">Again</string>
+    <string name="speak_done">Done</string>
+    <string name="speak_done_title">Done! 🎉</string>
+    <string name="speak_next">Next</string>
+    <string name="speak_next_arrow">Next →</string>
+    <string name="speak_next_skip">Next ⏭</string>
+    <string name="speak_skip">Skip ⏭</string>
+    <string name="speak_listen">Listen</string>
+    <string name="speak_pronounce">Pronounce</string>
+    <string name="speak_hint">💡 Hint</string>
+    <string name="speak_pause">⏸ Pause</string>
+    <string name="speak_continue">▶ Continue</string>
+    <string name="speak_slower">🐢 Slower</string>
+    <string name="speak_slow">🐢 Slow</string>
+    <string name="speak_restart">Start over</string>
+    <string name="speak_your_line">Your line</string>
+    <string name="speak_x_of_y">%1$d of %2$d</string>
+
+    <!-- Scenarios -->
+    <string name="scenario_step_phrases">Key phrases</string>
+    <string name="scenario_step_listen">Listen to the conversation</string>
+    <string name="scenario_step_role_me">Your role</string>
+    <string name="scenario_step_role_them">The other person\'s role</string>
+    <string name="scenario_step_twist">Unexpected twist</string>
+    <string name="scenario_step_understand">Understand the reply</string>
+    <string name="scenario_step_answer">Answer in your own words</string>
+    <string name="scenario_can_do_badge">✓ I can</string>
+    <string name="scenario_partner">You talk to: %1$s</string>
+    <string name="scenario_goal">Goal: %1$s</string>
+    <string name="scenario_continue_step">Continue: %1$s</string>
+    <string name="scenario_start_step">Start: %1$s</string>
+    <string name="scenario_hint_phrases">%1$d phrases: listen and repeat</string>
+    <string name="scenario_hint_listen">First without the text — what can you catch by ear?</string>
+    <string name="scenario_hint_role_me">You say your lines, %1$s replies</string>
+    <string name="scenario_hint_role_them">Now you are %1$s: it helps you understand what you\'ll be told</string>
+    <string name="scenario_hint_twist">Things don\'t go to plan</string>
+    <string name="scenario_hint_understand">%1$d phrases by ear: what are they telling you?</string>
+    <string name="scenario_hint_answer">%1$d questions — answer in your own words</string>
+    <string name="scenario_phrases_title">%1$s: phrases</string>
+    <string name="scenario_text">Text</string>
+    <string name="scenario_tap_line">Tap a line to see the translation</string>
+    <string name="scenario_you">You</string>
+    <string name="scenario_you_are">You are: %1$s</string>
+    <string name="scenario_listened">Conversation heard ✓</string>
+    <string name="scenario_said">Said: %1$d of %2$d</string>
+    <string name="scenario_says">%1$s says:</string>
+    <string name="scenario_asks">%1$s asks:</string>
+    <string name="scenario_understood">Understood: %1$d of %2$d</string>
+    <string name="scenario_answers_counted">Answers counted: %1$d of %2$d</string>
+    <string name="scenario_show_text">Show text and translation</string>
+    <string name="scenario_could_answer">You could answer, for example:</string>
+    <string name="scenario_count_mine">My answer is right too — count it</string>
+    <string name="scenario_step_threshold">A step counts from %1$d%%.</string>
+    <string name="scenario_back_to">Back to the scenario</string>
+
+    <!-- Speak tab -->
+    <string name="talk_scenarios">Scenarios</string>
+    <string name="talk_scenarios_hint">A whole situation: phrases → conversation → both roles → an unexpected twist → understand the reply → answer in your own words.</string>
+    <string name="talk_level_can">%1$s · can do %2$d of %3$d</string>
+    <string name="talk_phrasebooks">Phrasebooks</string>
+    <string name="talk_book_dialogues">Dialogues from books</string>
+    <string name="talk_empty">Dialogues from the chapters you read will appear here.</string>
+    <string name="talk_open_library">Open the library</string>
+    <string name="talk_howto_role">🎭 Role-play — you see your line in Russian and say it in Spanish, the others answer in the narrator\'s voices.</string>
+    <string name="talk_howto_shadow">🗣 Repeat after the narrator — you hear a phrase and repeat it aloud, the app checks whether your words are recognized.</string>
+    <string name="talk_howto_tip">Best: repeat first, then the role. An exercise counts from %1$d%%.</string>
+    <string name="talk_chapter">Ch. %1$d · %2$s</string>
+    <string name="talk_role">🎭 Role%1$s</string>
+    <string name="talk_shadow">🗣 Repeat%1$s</string>
+
+    <!-- Phrasebooks -->
+    <string name="phrase_card_title">💬 Phrasebook %1$s · %2$s</string>
+    <string name="phrase_card_stats">%1$d phrases · %2$d topics · %3$d in review</string>
+    <string name="phrase_book">Phrasebook</string>
+    <string name="phrase_book_level">Phrasebook %1$s</string>
+    <string name="phrase_how_to">How to learn: open a topic → «Practice» (you listen and repeat) → «Learn all» — the phrases go to review, where you\'ll say them yourself.</string>
+    <string name="phrase_theme_count">%1$d phrases</string>
+    <string name="phrase_theme_count_review">%1$d phrases · %2$d in review</string>
+    <string name="phrase_all_in_review">All in review</string>
+    <string name="phrase_added">Added to review: +%1$d</string>
+    <string name="phrase_already">Already in review</string>
+    <string name="phrase_train">🗣 Practice</string>
+    <string name="phrase_learn_all">Learn all (%1$d)</string>
+    <string name="phrase_in_review">In review</string>
+    <string name="phrase_add_review">Add to review</string>
+    <string name="phrase_variants">· variants ▼</string>
+    <string name="phrase_listen_repeat">Listen and repeat · %1$d of %2$d</string>
+    <string name="phrase_got_first">Right first time: %1$d of %2$d</string>
+    <string name="phrase_add_hint">Add the phrases to review — there you\'ll recall and say them yourself, from a pattern and without a hint.</string>
+    <string name="phrase_hide_translation">Hide translation</string>
+    <string name="phrase_show_translation">Show translation</string>
+
+    <!-- Listening trainer -->
+    <string name="listen_title">Listening trainer</string>
+    <string name="listen_card_title">👂 Listening trainer</string>
+    <string name="listen_card_text">Understand what people tell you: dictation and lines from shop assistants, doctors, officials — at normal speed and faster, just once.</string>
+    <string name="listen_mode_dictation">Dictation</string>
+    <string name="listen_mode_understand">Understand by ear</string>
+    <string name="listen_progress">%1$s · %2$d of %3$d</string>
+    <string name="listen_what">What to practice</string>
+    <string name="listen_dictation_hint">You hear a phrase — type what you heard. You\'ll see which words you missed.</string>
+    <string name="listen_understand_hint">You hear what a shop assistant, a doctor or an official would tell you — choose what it means. The text appears only after you answer.</string>
+    <string name="listen_speed">Speed</string>
+    <string name="listen_speed_slow">0.8 slower</string>
+    <string name="listen_speed_normal">1.0 normal</string>
+    <string name="listen_speed_fast">1.2 fast speech</string>
+    <string name="listen_once">Once, no replay — like in real life</string>
+    <string name="listen_start">Start (%1$d)</string>
+    <string name="listen_only_once">Only once</string>
+    <string name="listen_play_again">Listen again</string>
+    <string name="listen_what_heard">What did you hear?</string>
+    <string name="listen_check">Check</string>
+    <string name="listen_right">Correct!</string>
+    <string name="listen_almost_accents">Almost: check the accents</string>
+    <string name="listen_almost_missed">Almost: a little was missed</string>
+    <string name="listen_heard_pct">Caught %1$d%% of the words</string>
+    <string name="listen_with_text">Listen with the text</string>
+    <string name="listen_what_said">What were you told?</string>
+    <string name="listen_correct">Correct: %1$d of %2$d</string>
+    <string name="listen_tip_great">Great — try a faster speed or «once».</string>
+    <string name="listen_tip_hard">Hard — try it slower, then normal speed again.</string>
+    <string name="listen_tip_daily">Practice every day — listening comprehension grows fastest from regularity.</string>
+
+    <!-- Shadowing and role-play from book chapters -->
+    <string name="shadow_role_play">Role-play</string>
+    <string name="shadow_role_play_progress">Role-play · %1$d/%2$d</string>
+    <string name="shadow_progress">Repeat after the narrator · %1$d/%2$d</string>
+    <string name="shadow_no_voice">The Spanish (Spain) voice isn\'t installed.</string>
+    <string name="shadow_install">Install</string>
+    <string name="shadow_error">Error: %1$s</string>
+    <string name="shadow_no_chapter">Chapter not found</string>
+    <string name="shadow_no_phrases">This chapter has no phrases to repeat.</string>
+    <string name="shadow_chapter_done">Chapter done! 🎉</string>
+    <plurals name="shadow_passed_of">
+        <item quantity="one">Passed %1$d of %2$d phrase</item>
+        <item quantity="other">Passed %1$d of %2$d phrases</item>
+    </plurals>
+    <string name="shadow_to_last">← To the last phrase</string>
+    <string name="shadow_hide_text">Hide text</string>
+    <string name="shadow_auto_advance">Auto-advance</string>
+    <string name="shadow_text_hidden">🎧 Text hidden — listen and repeat</string>
+    <string name="shadow_show_text">Show text</string>
+    <string name="shadow_no_translation">(no translation)</string>
+    <string name="shadow_tap_translation">Tap for the translation</string>
+    <string name="shadow_listen_again">Listen again</string>
+    <string name="shadow_prev">← Back</string>
+    <string name="shadow_finish">Finish</string>
+    <string name="shadow_passed">Passed: %1$d of %2$d</string>
+    <string name="shadow_no_dialogues">This chapter has no dialogues. Pick another chapter — or practice in «Repeat after the narrator» mode.</string>
+    <string name="shadow_no_dialogue_markup">This book has no dialogue markup yet (who says which line), so role-play isn\'t available.\n\nThe book needs an update: prepare it again on the Mac (prepare_book.py) and load it onto the phone. Meanwhile you can practice in «Repeat after the narrator» mode.</string>
+    <string name="shadow_pick_role">Choose a role</string>
+    <string name="shadow_pick_role_hint">You\'ll say this character\'s lines (the hint is in Russian), the phone voices the others.</string>
+    <plurals name="shadow_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <string name="shadow_only_dialogues">Dialogues only</string>
+    <string name="shadow_role_edit">Role: %1$s ✎</string>
+    <string name="shadow_scene_over">Scene over! 🎭</string>
+    <string name="shadow_lines_passed">Lines passed: %1$d of %2$d</string>
+    <string name="shadow_other_role">Another role</string>
+    <string name="shadow_again_icon">🔁 Again</string>
+    <string name="shadow_your_line_of">Your line · %1$s</string>
+    <string name="shadow_you_suffix">%1$s (you)</string>
+    <string name="shadow_skipped">skipped</string>
+</resources>

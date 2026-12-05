@@ -19,10 +19,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.WordCheck
 import app.lectura.review.FinishedView
 import app.lectura.review.ReviewViewModel
@@ -53,8 +55,10 @@ fun ReviewScreen(onPairs: () -> Unit = {}) {
             Column {
                 TopAppBar(
                     title = {
-                        val name = if ((vm.practice && inSession) || (vm.practiceSetup && !inSession)) "Практика" else "Повторение"
-                        Text(if (inSession) "$name · осталось ${vm.remaining}" else name)
+                        val name = stringResource(
+                            if ((vm.practice && inSession) || (vm.practiceSetup && !inSession)) R.string.review_practice_title else R.string.review_title,
+                        )
+                        Text(if (inSession) stringResource(R.string.review_title_left, name, vm.remaining) else name)
                     },
                 )
                 if (inSession) {

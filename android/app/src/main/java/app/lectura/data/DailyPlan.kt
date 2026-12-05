@@ -1,6 +1,9 @@
 package app.lectura.data
 
+import android.content.Context
+import androidx.annotation.StringRes
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.model.CURRICULUM_LEVELS
 import app.lectura.model.GrammarLevel
 import kotlinx.coroutines.Dispatchers
@@ -44,13 +47,29 @@ data class PlanInput(
 enum class StepKind { REVIEW, LISTEN, SPEAK, GRAMMAR }
 
 /**
+ * Display text as a string resource and its format arguments. The plan and the reminder are computed in
+ * plain Kotlin (unit tests have no Android resources), so the text is resolved only where it is shown.
+ * An argument may itself be a [PlanText].
+ */
+class PlanText(@StringRes val id: Int, vararg args: Any) {
+    val args: List<Any> = args.toList()
+
+    fun resolve(ctx: Context): String =
+        ctx.getString(id, *args.map { if (it is PlanText) it.resolve(ctx) else it }.toTypedArray())
+
+    override fun equals(other: Any?) = other is PlanText && other.id == id && other.args == args
+    override fun hashCode() = 31 * id + args.hashCode()
+    override fun toString() = "PlanText($id, $args)"
+}
+
+/**
  * Шаг плана на сегодня. [route] — куда вести по нажатию: маршрут навигации
  * (`reader/…`, `speak/…`, `grammar/…`) или вкладка (`review`, `talk`, `library`).
  */
 data class PlanStep(
     val kind: StepKind,
-    val title: String,
-    val detail: String,
+    val title: PlanText,
+    val detail: PlanText,
     val progress: Int,
     /** 0 — у шага нет счётчика (например, грамматика: одна сессия). */
     val goal: Int,
@@ -77,8 +96,9 @@ object DailyPlan {
             reviewStep(t.reviews, input.due),
             PlanStep(
                 kind = StepKind.LISTEN,
-                title = "Читать и слушать",
-                detail = book?.let { "${it.title} · гл. ${it.chapter + 1}" } ?: "Выберите книгу в библиотеке",
+                title = PlanText(R.string.plan_listen),
+                detail = book?.let { PlanText(R.string.plan_listen_detail, it.title, it.chapter + 1) }
+                    ?: PlanText(R.string.plan_listen_no_book),
                 progress = t.sentencesRead,
                 goal = LISTEN_GOAL,
                 done = t.sentencesRead >= LISTEN_GOAL,
@@ -92,13 +112,17 @@ object DailyPlan {
     /** Говорение: следующий шаг сценария, иначе ролевая игра по книге, иначе разговорник. */
     private fun speakStep(speaking: Int, sc: ScenarioNext?, book: CurrentBook?): PlanStep {
         val (title, detail, route) = when {
-            sc != null -> Triple("Говорить: «${sc.title}»", "Шаг: ${sc.step.title}", "scenario/${sc.id}/${sc.step.key}")
+            sc != null -> Triple(
+                PlanText(R.string.plan_speak_scenario, sc.title),
+                PlanText(R.string.plan_speak_scenario_step, PlanText(sc.step.titleRes)),
+                "scenario/${sc.id}/${sc.step.key}",
+            )
             book != null -> Triple(
-                if (book.speakHasDialogue) "Говорить: ролевая игра" else "Говорить: повтор за диктором",
-                "Гл. ${book.speakChapter + 1} · ${book.speakChapterTitle}",
+                PlanText(if (book.speakHasDialogue) R.string.plan_speak_role else R.string.plan_speak_shadow),
+                PlanText(R.string.plan_speak_chapter, book.speakChapter + 1, book.speakChapterTitle),
                 "speak/${book.id}/${book.speakChapter}/${if (book.speakHasDialogue) "role" else "shadow"}",
             )
-            else -> Triple("Говорить", "Разговорник: послушайте и повторите фразы", "phrasebook/A0")
+            else -> Triple(PlanText(R.string.plan_speak), PlanText(R.string.plan_speak_phrasebook), "phrasebook/A0")
         }
         return PlanStep(StepKind.SPEAK, title, detail, speaking, SPEAK_GOAL, speaking >= SPEAK_GOAL, route)
     }
@@ -116,14 +140,14 @@ object DailyPlan {
     private fun reviewStep(reviews: Int, due: Int): PlanStep {
         val done = due == 0 || reviews >= REVIEW_GOAL
         val detail = when {
-            due > 0 && reviews >= REVIEW_GOAL -> "Подход сделан · ещё к повторению: $due"
-            due > 0 -> "К повторению: $due"
-            reviews > 0 -> "Всё повторено"
-            else -> "Сейчас нечего повторять — сохраняйте слова и фразы из книг"
+            due > 0 && reviews >= REVIEW_GOAL -> PlanText(R.string.plan_review_batch_done, due)
+            due > 0 -> PlanText(R.string.plan_review_due, due)
+            reviews > 0 -> PlanText(R.string.plan_review_all_done)
+            else -> PlanText(R.string.plan_review_nothing)
         }
         return PlanStep(
             kind = StepKind.REVIEW,
-            title = "Повторение",
+            title = PlanText(R.string.plan_review),
             detail = detail,
             progress = reviews,
             goal = if (due == 0 && reviews == 0) 0 else REVIEW_GOAL,
@@ -134,11 +158,11 @@ object DailyPlan {
 
     private fun grammarStep(next: GrammarNext?, doneToday: Boolean): PlanStep = PlanStep(
         kind = StepKind.GRAMMAR,
-        title = "Грамматика",
+        title = PlanText(R.string.plan_grammar),
         detail = when {
-            next == null -> "Все темы пройдены"
-            next.review -> "${next.title} · пора повторить"
-            else -> "${next.title} · новая тема ${next.level}"
+            next == null -> PlanText(R.string.plan_grammar_all_done)
+            next.review -> PlanText(R.string.plan_grammar_review, next.title)
+            else -> PlanText(R.string.plan_grammar_new, next.title, next.level)
         },
         progress = if (doneToday) 1 else 0,
         goal = 0,

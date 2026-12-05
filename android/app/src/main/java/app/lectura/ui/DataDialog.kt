@@ -26,9 +26,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.data.AppVersion
 import app.lectura.data.BookAudio
@@ -62,37 +64,39 @@ fun DataDialog(onDismiss: () -> Unit) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching { app.userData.exportTo(uri) }
-                .onSuccess { Toast.makeText(ctx, "Сохранено слов: $it", Toast.LENGTH_SHORT).show() }
-                .onFailure { Toast.makeText(ctx, "Ошибка: ${it.message}", Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.data_exported, it), Toast.LENGTH_SHORT).show() }
+                .onFailure { Toast.makeText(ctx, ctx.getString(R.string.data_error, it.message), Toast.LENGTH_LONG).show() }
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { app.userData.importFrom(uri) }
                 .onSuccess {
-                    Toast.makeText(ctx, "Из копии ${it.fromVersion}: слов +${it.words}, книг ${it.books}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, ctx.getString(R.string.data_imported, it.fromVersion, it.words, it.books), Toast.LENGTH_LONG).show()
                     reload++
                 }
-                .onFailure { Toast.makeText(ctx, "Ошибка: ${it.message}", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(ctx, ctx.getString(R.string.data_error, it.message), Toast.LENGTH_LONG).show() }
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Данные") },
+        title = { Text(stringResource(R.string.data_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 info?.let { i ->
-                    val fmt = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.forLanguageTag("ru"))
-                    Text("Версия приложения: ${i.appVersion}")
-                    Text("Первая установка: ${AppVersion.nameOf(i.firstVersion)}")
+                    val fmt = SimpleDateFormat("d MMM yyyy, HH:mm", ctx.resources.configuration.locales[0])
+                    Text(stringResource(R.string.data_app_version, i.appVersion))
+                    Text(stringResource(R.string.data_first_install, AppVersion.nameOf(i.firstVersion)))
                     Text(
-                        "Последнее сохранение: " +
+                        stringResource(
+                            R.string.data_last_save,
                             if (i.lastSaveAt > 0) "${AppVersion.nameOf(i.lastSaveVersion)} · ${fmt.format(Date(i.lastSaveAt))}" else "—",
+                        ),
                     )
-                    Text("Слов в словаре: ${i.words} · книг с прогрессом: ${i.books}")
+                    Text(stringResource(R.string.data_words_books, i.words, i.books))
                     Text(
-                        "Схема БД: v${i.dbVersion}",
+                        stringResource(R.string.data_db_schema, i.dbVersion),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -101,20 +105,19 @@ fun DataDialog(onDismiss: () -> Unit) {
                     val missing = voiced.filter { audioInstalled[it.id] != it.audio?.version }
                     val running = audioDownloads.values.count { it is BookAudio.Download.Running }
                     Spacer(Modifier.height(16.dp))
-                    Text("Озвучка книг", style = MaterialTheme.typography.titleSmall)
-                    Text("Скачано: ${voiced.size - missing.size} из ${voiced.size}")
+                    Text(stringResource(R.string.data_book_audio), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.data_audio_downloaded, voiced.size - missing.size, voiced.size))
                     when {
-                        running > 0 -> Text("Скачиваю… осталось книг: ${missing.size}")
+                        running > 0 -> Text(stringResource(R.string.data_audio_downloading, missing.size))
                         missing.isNotEmpty() -> OutlinedButton(
                             onClick = { app.bookAudio.downloadAll(missing) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Скачать озвучку (${megabytes(missing.sumOf { it.audio?.size ?: 0 })})") }
+                        ) { Text(stringResource(R.string.data_audio_download, megabytes(missing.sumOf { it.audio?.size ?: 0 }))) }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Прогресс сохраняется при обновлении приложения автоматически. " +
-                        "Резервная копия нужна, если приложение придётся удалить.",
+                    stringResource(R.string.data_backup_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -124,14 +127,14 @@ fun DataDialog(onDismiss: () -> Unit) {
                         exporter.launch("lectura-backup-$date.json")
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Сохранить резервную копию") }
+                ) { Text(stringResource(R.string.data_backup_save)) }
                 OutlinedButton(
                     onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Восстановить из копии") }
+                ) { Text(stringResource(R.string.data_backup_restore)) }
                 crash?.let { text ->
                     Spacer(Modifier.height(16.dp))
-                    Text("Последний сбой", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.data_last_crash), style = MaterialTheme.typography.titleSmall)
                     Text(
                         text.lineSequence().filter { it.isNotBlank() }.take(8).joinToString("\n"),
                         style = MaterialTheme.typography.labelSmall,
@@ -141,13 +144,13 @@ fun DataDialog(onDismiss: () -> Unit) {
                     TextButton(onClick = {
                         runCatching {
                             ctx.getSystemService(ClipboardManager::class.java)
-                                .setPrimaryClip(ClipData.newPlainText("Lectura: сбой", text))
+                                .setPrimaryClip(ClipData.newPlainText(ctx.getString(R.string.data_crash_clip_label), text))
                         }
-                        Toast.makeText(ctx, "Скопировано", Toast.LENGTH_SHORT).show()
-                    }) { Text("Скопировать отчёт") }
+                        Toast.makeText(ctx, ctx.getString(R.string.data_copied), Toast.LENGTH_SHORT).show()
+                    }) { Text(stringResource(R.string.data_copy_report)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.data_close)) } },
     )
 }

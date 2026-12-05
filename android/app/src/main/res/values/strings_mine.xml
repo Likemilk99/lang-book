@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Timed pairs» (pairs/) -->
+    <string name="pairs_title">Timed pairs</string>
+    <string name="pairs_mode_text">Word — translation</string>
+    <string name="pairs_mode_audio">By ear</string>
+    <string name="pairs_setup_intro">Spanish words on the left, translations on the right. %1$d rounds of %2$s pairs, each with its own words: a round ends when all its pairs are matched.</string>
+    <string name="pairs_setup_rules">A mistake costs %1$d s, %2$d pairs in a row without a mistake add %3$d s. Points: %4$d per pair and one for every second left after a round. The review schedule doesn\'t change; the words you missed can be sent to review at the end.</string>
+    <string name="pairs_mode">Mode</string>
+    <string name="pairs_hint_text">Recognize a word by sight, fast.</string>
+    <string name="pairs_hint_audio">On the left are speaker buttons: tap one to hear the word, then find its translation. Understanding speech by ear.</string>
+    <string name="pairs_round_times">Time per round: %1$s.</string>
+    <string name="pairs_speak_matched">Say the word of a matched pair</string>
+    <string name="pairs_best">Best score: %1$d</string>
+    <string name="pairs_need_words">You need at least %1$d saved words, you have %2$d.</string>
+    <string name="pairs_start">Start</string>
+    <string name="pairs_round_of">Round %1$d of %2$d</string>
+    <string name="pairs_pairs_count">Pairs: %1$d / %2$d</string>
+    <string name="pairs_mistakes">Mistakes: %1$d</string>
+    <string name="pairs_listen">Listen</string>
+    <string name="pairs_round_done">Round %1$d done ✓</string>
+    <plurals name="pairs_round_bonus">
+        <item quantity="one">Time left: %1$d s → +%1$d point · total %2$d</item>
+        <item quantity="other">Time left: %1$d s → +%1$d points · total %2$d</item>
+    </plurals>
+    <string name="pairs_next_round">%1$d new pairs · %2$s</string>
+    <string name="pairs_start_round">Start round %1$d</string>
+    <string name="pairs_result_record">New best score! 🎉</string>
+    <string name="pairs_result_all_rounds">All rounds done! 🎉</string>
+    <string name="pairs_result_time_up">Time\'s up ⏱</string>
+    <string name="pairs_result_over">Game over</string>
+    <string name="pairs_points">Points: %1$d</string>
+    <string name="pairs_rounds_done">Rounds done: %1$d of %2$d · pairs: %3$d</string>
+    <string name="pairs_best_mode">Best (%1$s): %2$d</string>
+    <string name="pairs_missed">Missed</string>
+    <string name="pairs_sent">Sent to review</string>
+    <string name="pairs_send_missed">Send to review (%1$d)</string>
+    <string name="pairs_again">Play again</string>
+    <string name="pairs_mode_settings">Mode and settings</string>
+
+    <!-- Speech recognition (speech/Speech.kt) -->
+    <string name="speech_unavailable">Speech recognition isn\'t available on this phone</string>
+    <string name="speech_no_mic_access">No access to the microphone</string>
+    <string name="speech_start_failed">Couldn\'t start speech recognition</string>
+    <string name="speech_mic_failed">Couldn\'t turn on the microphone</string>
+    <string name="speech_mic_busy">The microphone didn\'t turn on. Close apps that may be using it and try again</string>
+    <string name="speech_mic_no_response">The microphone isn\'t responding — try again</string>
+    <string name="speech_mic_not_ready">The microphone wasn\'t on yet. Tap, wait for the vibration and speak</string>
+    <string name="speech_no_voice">The microphone can\'t hear a voice. Speak louder or closer to the phone</string>
+    <string name="speech_err_network_timeout">The network isn\'t responding. Try again</string>
+    <string name="speech_err_network">Internet needed (the offline Spanish model isn\'t installed)</string>
+    <string name="speech_err_audio">Microphone error</string>
+    <string name="speech_err_server">Speech recognition service error</string>
+    <string name="speech_err_client">Recognition was interrupted</string>
+    <string name="speech_err_speech_timeout">Didn\'t hear anything — try again</string>
+    <string name="speech_err_no_match">Didn\'t catch that — say it again, more clearly</string>
+    <string name="speech_err_busy">The recognizer is busy — try again</string>
+    <string name="speech_err_too_many">Too many requests — wait a little</string>
+    <string name="speech_err_disconnected">The recognition service disconnected — try again</string>
+    <string name="speech_err_language_not_supported">Spanish (Spain) isn\'t supported by the recognizer</string>
+    <string name="speech_err_language_unavailable">The Spanish model isn\'t available yet (it may be downloading)</string>
+    <string name="speech_err_other">Recognition error (%1$d)</string>
+    <string name="speech_tap_and_say">Tap and say it out loud</string>
+    <string name="speech_turning_on">Turning on the microphone… speak after the vibration</string>
+    <string name="speech_speak_pauses">Speak, pauses are fine. Tap ■ when you\'re done</string>
+    <string name="speech_speak_tap_to_end">Speak… (tap to finish)</string>
+    <string name="speech_cancel">Cancel</string>
+    <string name="speech_score_great">%1$d%% — great! ✓</string>
+    <string name="speech_score_try_again">%1$d%% — try again</string>
+    <string name="speech_tap_to_repeat">Tap the mic to repeat</string>
+    <string name="speech_tap_to_retry">Tap the mic to try again</string>
+    <string name="speech_no_permission">Without microphone access the app can\'t hear your answer. Allow the microphone in settings.</string>
+    <string name="speech_open_settings">Open settings</string>
+    <string name="speech_stop_manual">Recording ends: with the ■ button (change)</string>
+    <string name="speech_stop_pause">Recording ends: on a pause (change)</string>
+    <string name="speech_engine_offline">Recognition: on the phone, offline (change)</string>
+    <string name="speech_engine_google">Recognition: Google, online (change)</string>
+    <string name="speech_you_said">You said: «%1$s»</string>
+    <string name="speech_finish">Finish</string>
+    <string name="speech_say">Speak</string>
+
+    <!-- Record yourself (ui/VoiceCompare.kt) -->
+    <string name="voice_stop">■ Stop</string>
+    <string name="voice_record">🎙 Record yourself</string>
+    <string name="voice_compare">▶ Narrator → you</string>
+
+    <!-- «My phrases» (ui/MyPhrasesScreens.kt, model/Personal.kt) -->
+    <plurals name="mine_arrived">
+        <item quantity="one">Translations arrived: +%1$d phrase for review</item>
+        <item quantity="other">Translations arrived: +%1$d phrases for review</item>
+    </plurals>
+    <string name="mine_card_title">🙋 My phrases</string>
+    <string name="mine_card_text">Tell about yourself and note what you want to be able to say, in Russian. The translations will arrive in review.</string>
+    <string name="mine_card_counts">About me: %1$d of %2$d · «how to say»: %3$d</string>
+    <string name="mine_title">My phrases</string>
+    <string name="mine_how_title">How it works</string>
+    <string name="mine_how_1">1. Write in Russian: answers about yourself or what you want to be able to say.</string>
+    <string name="mine_how_2">2. At home, start the server on the Mac (the phone finds it over Wi-Fi by itself):</string>
+    <string name="mine_how_3">3. Translations with audio arrive in review by themselves. The circle below is the link to the Mac; tap it to enter the code.</string>
+    <string name="mine_tab_about">About me</string>
+    <string name="mine_tab_ask">How to say…</string>
+    <string name="mine_train_button">🗣 Practice: tell about yourself (%1$d)</string>
+    <string name="mine_pronounce">Pronounce</string>
+    <string name="mine_save">Save</string>
+    <string name="mine_cancel">Cancel</string>
+    <string name="mine_answer_in_russian">Answer in Russian</string>
+    <string name="mine_waiting">⏳ Waiting for translation on the Mac</string>
+    <string name="mine_edit_answer">Edit answer</string>
+    <string name="mine_ask_title">What do you want to be able to say?</string>
+    <string name="mine_ask_hint">For example, something you couldn\'t say today: «у меня течёт кран» (my tap is leaking), «можно перенести встречу на пятницу?» (can we move the meeting to Friday?)</string>
+    <string name="mine_ask_placeholder">In Russian…</string>
+    <string name="mine_add">Add</string>
+    <string name="mine_delete">Delete</string>
+    <string name="mine_train_title">Tell about yourself</string>
+    <string name="mine_train_progress">%1$d of %2$d</string>
+    <string name="mine_train_done_title">Done! 🎉</string>
+    <string name="mine_train_counted">Answers counted: %1$d of %2$d</string>
+    <string name="mine_train_again">Again</string>
+    <string name="mine_train_done">Done</string>
+    <string name="mine_train_replay">Replay</string>
+    <string name="mine_train_great">Great! ✓</string>
+    <string name="mine_train_your_answer">Your answer:</string>
+    <string name="mine_train_count_anyway">I answered correctly — count it</string>
+    <string name="mine_train_next">Next</string>
+    <string name="mine_train_skip">Skip ⏭</string>
+
+    <!-- «About me» questions as shown in the interface (the Russian wire text stays in model/Personal.kt) -->
+    <string name="mine_q_name">What\'s your name?</string>
+    <string name="mine_q_from">Where are you from?</string>
+    <string name="mine_q_live">Where do you live?</string>
+    <string name="mine_q_time_spain">How long have you been in Spain?</string>
+    <string name="mine_q_why_spain">Why are you in Spain?</string>
+    <string name="mine_q_job">What do you do?</string>
+    <string name="mine_q_work_where">Where do you work or study?</string>
+    <string name="mine_q_family">Tell me about your family</string>
+    <string name="mine_q_live_with">Who do you live with?</string>
+    <string name="mine_q_age">How old are you?</string>
+    <string name="mine_q_languages">What languages do you speak?</string>
+    <string name="mine_q_why_spanish">Why are you learning Spanish?</string>
+    <string name="mine_q_hobbies">What do you like to do in your free time?</string>
+    <string name="mine_q_weekend">What do you usually do at the weekend?</string>
+    <string name="mine_q_food">What do you like to eat?</string>
+    <string name="mine_q_spain_like">What do you like about Spain?</string>
+    <string name="mine_q_spain_hard">What\'s the hardest thing for you here?</string>
+    <string name="mine_q_health">Do you have any allergies or illnesses that are important to know about?</string>
+    <string name="mine_q_plans">What are your plans for the future?</string>
+</resources>

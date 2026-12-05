@@ -73,7 +73,7 @@ class PlaybackService : LifecycleService() {
             MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, player.currentText)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, s.bookTitle)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Глава ${s.chapter + 1}")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, getString(R.string.playback_chapter, s.chapter + 1))
                 .build(),
         )
         val n = build(s)
@@ -95,18 +95,18 @@ class PlaybackService : LifecycleService() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(s.bookTitle.ifBlank { "Lectura" })
             .setContentText(player.currentText)
-            .setSubText("Глава ${s.chapter + 1} · ${s.sentence + 1}/${s.sentenceCount}")
+            .setSubText(getString(R.string.playback_chapter_progress, s.chapter + 1, s.sentence + 1, s.sentenceCount))
             .setContentIntent(open)
             .setDeleteIntent(action(ACTION_STOP, 4))
             .setOngoing(s.playing)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(button(android.R.drawable.ic_media_previous, "Назад", ACTION_PREV, 1))
+            .addAction(button(android.R.drawable.ic_media_previous, getString(R.string.playback_prev), ACTION_PREV, 1))
             .addAction(
-                if (s.playing) button(android.R.drawable.ic_media_pause, "Пауза", ACTION_TOGGLE, 2)
-                else button(android.R.drawable.ic_media_play, "Играть", ACTION_TOGGLE, 2),
+                if (s.playing) button(android.R.drawable.ic_media_pause, getString(R.string.playback_pause), ACTION_TOGGLE, 2)
+                else button(android.R.drawable.ic_media_play, getString(R.string.playback_play), ACTION_TOGGLE, 2),
             )
-            .addAction(button(android.R.drawable.ic_media_next, "Дальше", ACTION_NEXT, 3))
+            .addAction(button(android.R.drawable.ic_media_next, getString(R.string.playback_next), ACTION_NEXT, 3))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }

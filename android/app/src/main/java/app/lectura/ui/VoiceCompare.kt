@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.stringResource
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.playback.ClipPlayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,7 +105,7 @@ fun VoiceCompare(es: String, clip: String?, modifier: Modifier = Modifier) {
                 else -> permission.launch(Manifest.permission.RECORD_AUDIO)
             }
         }, modifier = Modifier.weight(1f)) {
-            Text(if (recording) "■ Стоп" else "🎙 Записать себя", color = if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            Text(stringResource(if (recording) R.string.voice_stop else R.string.voice_record), color = if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         }
         OutlinedButton(onClick = {
             scope.launch {
@@ -111,6 +113,6 @@ fun VoiceCompare(es: String, clip: String?, modifier: Modifier = Modifier) {
                 delay(400)
                 player.play(recorder.file.path, es)
             }
-        }, enabled = hasTake && !recording, modifier = Modifier.weight(1f)) { Text("▶ Диктор → вы") }
+        }, enabled = hasTake && !recording, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.voice_compare)) }
     }
 }

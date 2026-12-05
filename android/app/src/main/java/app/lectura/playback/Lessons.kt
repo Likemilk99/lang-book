@@ -1,5 +1,7 @@
 package app.lectura.playback
 
+import app.lectura.R
+import androidx.annotation.StringRes
 import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -26,12 +28,12 @@ import kotlin.coroutines.resume
  */
 data class LessonItem(val es: String, val ru: String, val clip: String? = null, val topic: String = "")
 
-enum class LessonMode(val label: String) {
+enum class LessonMode(@StringRes val label: Int) {
     /** Русская фраза → пауза (вы говорите по-испански) → эталон дважды. */
-    ANTICIPATE("Предугадай"),
+    ANTICIPATE(R.string.lesson_mode_anticipate),
 
     /** Испанская фраза → пауза (повторяете) → ещё раз. */
-    REPEAT("Слушай и повторяй"),
+    REPEAT(R.string.lesson_mode_repeat),
 }
 
 /**

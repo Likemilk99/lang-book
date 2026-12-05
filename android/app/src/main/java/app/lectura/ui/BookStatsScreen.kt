@@ -1,5 +1,7 @@
 package app.lectura.ui
 
+import app.lectura.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,8 +57,8 @@ fun BookStatsScreen(bookId: String, onBack: () -> Unit, onOpenChapter: (Int) -> 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(b?.title ?: "Книга", maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(b?.title ?: stringResource(R.string.book_fallback_title), maxLines = 1) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -69,13 +71,13 @@ fun BookStatsScreen(bookId: String, onBack: () -> Unit, onOpenChapter: (Int) -> 
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("Книга пройдена на ${st.overallPct}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.book_stats_overall, st.overallPct), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         LinearProgressIndicator(progress = { st.overallPct / 100f }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                        Text("📖 Прочитано глав: ${st.chaptersRead} из ${st.chapters.size}")
-                        Text("✅ Упражнений закрыто: ${st.exercisesDone} из ${st.exercisesTotal}")
-                        Text("🔤 Слов книги в вашем словаре: ${st.vocabInDict} из ${st.vocabTotal} (${st.vocabPct}%)")
+                        Text(stringResource(R.string.book_stats_chapters_read, st.chaptersRead, st.chapters.size))
+                        Text(stringResource(R.string.book_stats_exercises_done, st.exercisesDone, st.exercisesTotal))
+                        Text(stringResource(R.string.book_stats_vocab_in_dict, st.vocabInDict, st.vocabTotal, st.vocabPct))
                         Text(
-                            "Из них уже знаете: ${st.vocabKnown} (${st.knownPct}%)",
+                            stringResource(R.string.book_stats_vocab_known, st.vocabKnown, st.knownPct),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -87,7 +89,7 @@ fun BookStatsScreen(bookId: String, onBack: () -> Unit, onOpenChapter: (Int) -> 
                     }
                 }
                 Text(
-                    "Упражнение засчитано с результата ${ChapterStat.DONE_PCT}%. Нажмите на главу, чтобы открыть её.",
+                    stringResource(R.string.book_stats_hint, ChapterStat.DONE_PCT),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -108,13 +110,13 @@ private fun ChapterRow(ch: ChapterStat, onClick: () -> Unit) {
                 Text("${ch.exercisesDone}/${ch.exercisesTotal}", style = MaterialTheme.typography.labelLarge)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Badge("📖 прочитана", if (ch.read) 100 else null)
-                Badge("🗣 за диктором", ch.shadow)
-                if (ch.hasQuestions) Badge("❓ вопросы", ch.questions)
-                if (ch.hasRole) Badge("🎭 роль", ch.role)
-                if (ch.phrasesTotal > 0) Badge("💬 фразы ${ch.phrasesSaved}/${ch.phrasesTotal}", if (ch.phrasesSaved == ch.phrasesTotal) 100 else null, showPct = false)
+                Badge(stringResource(R.string.book_stats_badge_read), if (ch.read) 100 else null)
+                Badge(stringResource(R.string.book_stats_badge_shadow), ch.shadow)
+                if (ch.hasQuestions) Badge(stringResource(R.string.book_stats_badge_questions), ch.questions)
+                if (ch.hasRole) Badge(stringResource(R.string.book_stats_badge_role), ch.role)
+                if (ch.phrasesTotal > 0) Badge(stringResource(R.string.book_stats_badge_phrases, ch.phrasesSaved, ch.phrasesTotal), if (ch.phrasesSaved == ch.phrasesTotal) 100 else null, showPct = false)
                 val vocabPct = if (ch.vocabTotal == 0) 0 else ch.vocabInDict * 100 / ch.vocabTotal
-                Badge("🔤 слова $vocabPct%", vocabPct.takeIf { it >= ChapterStat.DONE_PCT }, showPct = false)
+                Badge(stringResource(R.string.book_stats_badge_words, vocabPct), vocabPct.takeIf { it >= ChapterStat.DONE_PCT }, showPct = false)
             }
         }
     }

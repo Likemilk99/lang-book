@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.model.Phrase
 import app.lectura.speech.MatchResult
 import app.lectura.speech.SpeakButton
@@ -42,21 +44,24 @@ fun SpeakCheck(
     ref: String,
     onShowAnswer: () -> Unit,
     onAnswer: (Answer) -> Unit,
-    giveUp: String = "Не знаю",
+    giveUp: String? = null,
 ) {
+    val giveUpLabel = giveUp ?: stringResource(R.string.review_dont_know)
+    val secondTry = stringResource(R.string.review_second_try)
+    val byYourWord = stringResource(R.string.review_by_your_word)
     var retried by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<MatchResult?>(null) }
     val f = failed
     if (f == null) {
         SpeakButton(expected = expected, modifier = Modifier.fillMaxWidth()) { r ->
             if (r.passed) {
-                onAnswer(if (retried) Answer(Outcome.HARD, "Со второй попытки") else Answer(Outcome.CORRECT))
+                onAnswer(if (retried) Answer(Outcome.HARD, secondTry) else Answer(Outcome.CORRECT))
             } else {
                 failed = r
                 onShowAnswer()
             }
         }
-        GiveUp(giveUp) { onAnswer(Answer(Outcome.WRONG)) }
+        GiveUp(giveUpLabel) { onAnswer(Answer(Outcome.WRONG)) }
         return
     }
     Surface(
@@ -67,10 +72,10 @@ fun SpeakCheck(
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                if (f.heard.isBlank()) "Ничего не распознано" else "Распознано: «${f.heard}»",
+                if (f.heard.isBlank()) stringResource(R.string.review_nothing_heard) else stringResource(R.string.review_heard, f.heard),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text("Правильно:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.review_right_is), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
             Text(expected, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             ListenButtons(expected, Modifier.padding(top = 8.dp), ref)
         }
@@ -84,17 +89,17 @@ fun SpeakCheck(
                 failed = null
             },
             modifier = Modifier.weight(1f).height(52.dp),
-        ) { Text("Ещё раз") }
+        ) { Text(stringResource(R.string.review_try_again)) }
         Button(
             onClick = {
                 onAnswer(
-                    if (retried) Answer(Outcome.HARD, "Засчитано по вашей оценке") else Answer(Outcome.CORRECT, "Засчитано по вашей оценке"),
+                    if (retried) Answer(Outcome.HARD, byYourWord) else Answer(Outcome.CORRECT, byYourWord),
                 )
             },
             modifier = Modifier.weight(1f).height(52.dp),
-        ) { Text("Я сказал правильно") }
+        ) { Text(stringResource(R.string.review_said_right)) }
     }
-    GiveUp(giveUp) { onAnswer(Answer(Outcome.WRONG)) }
+    GiveUp(giveUpLabel) { onAnswer(Answer(Outcome.WRONG)) }
 }
 
 @Composable
@@ -108,7 +113,7 @@ private fun GiveUp(label: String, onClick: () -> Unit) {
 @Composable
 fun ListenRepeatView(ex: Exercise.ListenRepeat, answered: Boolean, onShowAnswer: () -> Unit, onAnswer: (Answer) -> Unit) {
     val w = ex.word
-    Instruction("Послушайте и повторите вслух")
+    Instruction(stringResource(R.string.review_listen_repeat))
     Text(w.word, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Text(
         w.ru,
@@ -120,13 +125,13 @@ fun ListenRepeatView(ex: Exercise.ListenRepeat, answered: Boolean, onShowAnswer:
     ListenButtons(w.word, Modifier.padding(top = 12.dp), w.ref)
     Spacer(Modifier.height(20.dp))
     if (answered) return
-    SpeakCheck(w.word, w.ref, onShowAnswer, onAnswer, giveUp = "Не получается")
+    SpeakCheck(w.word, w.ref, onShowAnswer, onAnswer, giveUp = stringResource(R.string.review_cant))
 }
 
 /** «Скажите по шаблону»: шаблон фразы и перевод нового варианта → сказать вариант по-испански. */
 @Composable
 fun PatternSayView(ex: Exercise.PatternSay, answered: Boolean, onShowAnswer: () -> Unit, onAnswer: (Answer) -> Unit) {
-    Instruction("Скажите по-испански по образцу")
+    Instruction(stringResource(R.string.review_say_by_pattern))
     Text(ex.variantRu, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(12.dp))
     Surface(
@@ -135,7 +140,7 @@ fun PatternSayView(ex: Exercise.PatternSay, answered: Boolean, onShowAnswer: () 
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text("Образец", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(stringResource(R.string.review_pattern), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
             Text(
                 patternText(ex.pattern),
                 style = MaterialTheme.typography.titleLarge,

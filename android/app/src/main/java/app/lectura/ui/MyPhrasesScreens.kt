@@ -53,7 +53,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.res.stringResource
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.InboxItem
 import app.lectura.data.PersonalRepository
 import app.lectura.model.ABOUT_QUESTIONS
@@ -75,7 +77,7 @@ private fun SyncPersonalOnResume() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch {
             val n = runCatching { app.personal.sync() }.getOrDefault(0)
-            if (n > 0) Toast.makeText(ctx, "Пришли переводы: +$n фраз в повторение", Toast.LENGTH_LONG).show()
+            if (n > 0) Toast.makeText(ctx, ctx.resources.getQuantityString(R.plurals.mine_arrived, n, n), Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -90,14 +92,14 @@ fun MyPhrasesCard(onOpen: () -> Unit) {
     val pending = inbox.count { it.pending }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("🙋 Мои фразы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.mine_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                "Расскажите о себе и запишите, что хотите уметь сказать, — по-русски. Переводы придут в повторение.",
+                stringResource(R.string.mine_card_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Обо мне: $about из ${ABOUT_QUESTIONS.size} · «как сказать»: $phrases",
+                stringResource(R.string.mine_card_counts, about, ABOUT_QUESTIONS.size, phrases),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -126,8 +128,8 @@ fun MyPhrasesScreen(onBack: () -> Unit, onTrain: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Мои фразы") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.mine_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -139,26 +141,26 @@ fun MyPhrasesScreen(onBack: () -> Unit, onTrain: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Как это работает", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("1. Пишите по-русски: ответы о себе или что хотите уметь сказать.")
-                        Text("2. Дома включите на Mac сервер (телефон найдёт его сам по Wi-Fi):")
+                        Text(stringResource(R.string.mine_how_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.mine_how_1))
+                        Text(stringResource(R.string.mine_how_2))
                         Text(PersonalRepository.MAC_COMMAND, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
-                        Text("3. Переводы с озвучкой сами придут в повторение. Кружок ниже — связь с Mac; нажмите, чтобы ввести код.")
+                        Text(stringResource(R.string.mine_how_3))
                         MacStatusRow(pending, Modifier.padding(top = 4.dp))
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Обо мне") })
-                    FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Как сказать…") })
+                    FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text(stringResource(R.string.mine_tab_about)) })
+                    FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text(stringResource(R.string.mine_tab_ask)) })
                 }
             }
             if (tab == 0) {
                 if (trainable.isNotEmpty()) {
                     item {
                         Button(onClick = onTrain, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                            Text("🗣 Тренировка: расскажите о себе (${trainable.size})")
+                            Text(stringResource(R.string.mine_train_button, trainable.size))
                         }
                     }
                 }
@@ -211,9 +213,9 @@ private fun AboutCard(q: AboutQuestion, item: InboxItem?, result: PersonalResult
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(q.es, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(q.ru, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(q.text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { speakEs(q.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+                IconButton(onClick = { speakEs(q.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.mine_pronounce)) }
             }
             when {
                 editing || item == null && text.isNotEmpty() -> {
@@ -227,22 +229,22 @@ private fun AboutCard(q: AboutQuestion, item: InboxItem?, result: PersonalResult
                         Button(onClick = {
                             onSave(text)
                             editing = false
-                        }, enabled = text.isNotBlank()) { Text("Сохранить") }
+                        }, enabled = text.isNotBlank()) { Text(stringResource(R.string.mine_save)) }
                         TextButton(onClick = {
                             text = item?.ru.orEmpty()
                             editing = false
-                        }) { Text("Отмена") }
+                        }) { Text(stringResource(R.string.mine_cancel)) }
                     }
                 }
-                item == null -> OutlinedButton(onClick = { editing = true }) { Text("Ответить по-русски") }
+                item == null -> OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.mine_answer_in_russian)) }
                 else -> {
                     if (result != null) {
                         result.phrases.forEach { p -> PhraseLine(p.es, p.ru, p.id) }
                     } else {
                         Text(item.ru, style = MaterialTheme.typography.bodyMedium)
-                        Text("⏳ Ждёт перевода на Mac", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.mine_waiting), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
-                    TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) { Text("Изменить ответ") }
+                    TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.mine_edit_answer)) }
                 }
             }
         }
@@ -256,7 +258,7 @@ private fun PhraseLine(es: String, ru: String, id: String) {
             Text(es, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(ru, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = { speakEs(es, id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+        IconButton(onClick = { speakEs(es, id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.mine_pronounce)) }
     }
 }
 
@@ -265,17 +267,17 @@ private fun AskCard(onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Что хотите уметь сказать?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.mine_ask_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(
-                "Например, то, что не получилось сказать сегодня: «у меня течёт кран», «можно перенести встречу на пятницу?»",
+                stringResource(R.string.mine_ask_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text("По-русски…") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text(stringResource(R.string.mine_ask_placeholder)) }, modifier = Modifier.fillMaxWidth())
             Button(onClick = {
                 onAdd(text)
                 text = ""
-            }, enabled = text.isNotBlank()) { Text("Добавить") }
+            }, enabled = text.isNotBlank()) { Text(stringResource(R.string.mine_add)) }
         }
     }
 }
@@ -292,10 +294,10 @@ private fun InboxCard(item: InboxItem, result: PersonalResult?, onDelete: () -> 
                         if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodySmall)
                     }
                 } else {
-                    Text("⏳ Ждёт перевода на Mac", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.mine_waiting), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Удалить") }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.mine_delete)) }
         }
     }
 }
@@ -322,24 +324,24 @@ fun AboutTrainScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Расскажите о себе")
-                        Text("${minOf(index + 1, items.size)} из ${items.size}", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.mine_train_title))
+                        Text(stringResource(R.string.mine_train_progress, minOf(index + 1, items.size), items.size), style = MaterialTheme.typography.labelMedium)
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (index >= items.size) {
-                Text("Готово! 🎉", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("Ответов засчитано: $passed из ${items.size}")
+                Text(stringResource(R.string.mine_train_done_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mine_train_counted, passed, items.size))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
                         index = 0
                         passed = 0
-                    }, modifier = Modifier.weight(1f)) { Text("Ещё раз") }
-                    Button(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Готово") }
+                    }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.mine_train_again)) }
+                    Button(onClick = onBack, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.mine_train_done)) }
                 }
                 return@Column
             }
@@ -358,10 +360,10 @@ fun AboutTrainScreen(onBack: () -> Unit) {
                 vm.say(clip, q.es)
             }
             Text(q.es, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(q.ru, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(q.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { vm.say(clip, q.es) }) {
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-                Text("  Ещё раз")
+                Text("  " + stringResource(R.string.mine_train_replay))
             }
             Spacer(Modifier.height(4.dp))
             key(index) {
@@ -371,20 +373,20 @@ fun AboutTrainScreen(onBack: () -> Unit) {
                 }
             }
             val res = result
-            if (res != null && res.passed) Text("Отлично! ✓", color = Good, fontWeight = FontWeight.SemiBold)
+            if (res != null && res.passed) Text(stringResource(R.string.mine_train_great), color = Good, fontWeight = FontWeight.SemiBold)
             if (res != null && !res.passed) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Ваш ответ:", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.mine_train_your_answer), style = MaterialTheme.typography.labelLarge)
                         r.phrases.forEach { p -> PhraseLine(p.es, p.ru, p.id) }
-                        if (!counted) TextButton(onClick = { count() }) { Text("Я ответил правильно — засчитать") }
+                        if (!counted) TextButton(onClick = { count() }) { Text(stringResource(R.string.mine_train_count_anyway)) }
                     }
                 }
             }
             if (res != null) {
-                Button(onClick = { index++ }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Дальше") }
+                Button(onClick = { index++ }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.mine_train_next)) }
             } else {
-                TextButton(onClick = { index++ }, modifier = Modifier.fillMaxWidth()) { Text("Пропустить ⏭") }
+                TextButton(onClick = { index++ }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.mine_train_skip)) }
             }
         }
     }

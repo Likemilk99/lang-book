@@ -1,5 +1,8 @@
 package app.lectura.ui
 
+import app.lectura.str
+import app.lectura.R
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 
 import android.content.Intent
@@ -147,7 +150,7 @@ class ReaderViewModel(private val app: LecturaApp, val bookId: String) : ViewMod
             val card = WordCards.fromToken(tk, sentence, bookId, System.currentTimeMillis(), app.lexicon.get())
             val result = app.userData.saveWord(card, known)
             if (result == SaveResult.EXAMPLE_ADDED) {
-                Toast.makeText(app, "Уже в словаре (${card.word}) — добавлен пример", Toast.LENGTH_SHORT).show()
+                Toast.makeText(app, app.getString(R.string.reader_already_saved, card.word), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -241,8 +244,8 @@ class ReaderViewModel(private val app: LecturaApp, val bookId: String) : ViewMod
 
 private data class Selection(val sentence: Int, val token: Int)
 
-/** «5,2 МБ» */
-fun megabytes(bytes: Long): String = "%.1f МБ".format(java.util.Locale.forLanguageTag("ru"), bytes / 1_000_000.0)
+/** «5,2 МБ» / "5.2 MB" (the number is formatted in the interface locale). */
+fun megabytes(bytes: Long): String = str(R.string.book_megabytes, bytes / 1_000_000.0)
 
 private val RATES = listOf(0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.2f)
 
@@ -273,7 +276,7 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
     val b = book
     val audioFailure = audioDownloads[bookId] as? BookAudio.Download.Failed
     LaunchedEffect(audioFailure) {
-        audioFailure?.let { Toast.makeText(ctx, "Озвучка не скачалась: ${it.message}", Toast.LENGTH_LONG).show() }
+        audioFailure?.let { Toast.makeText(ctx, ctx.getString(R.string.reader_audio_failed, it.message), Toast.LENGTH_LONG).show() }
     }
     val chapterIdx = if (ps.bookId == bookId) ps.chapter else 0
     val chapter = b?.chapters?.getOrNull(chapterIdx)
@@ -310,20 +313,20 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                     Column {
                         Text(b?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (chapter != null) Text(
-                            "Глава ${chapterIdx + 1}/${b.chapters.size}",
+                            stringResource(R.string.reader_chapter_n, chapterIdx + 1, b.chapters.size),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
                     IconToggleButton(checked = showRu, onCheckedChange = { app.prefs.setShowRu(it) }) {
-                        Icon(Icons.Filled.Translate, "Перевод абзацев")
+                        Icon(Icons.Filled.Translate, stringResource(R.string.reader_translate_paragraphs))
                     }
                     Box {
-                        IconButton(onClick = { chaptersMenu = true }) { Icon(Icons.AutoMirrored.Filled.List, "Главы") }
+                        IconButton(onClick = { chaptersMenu = true }) { Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.reader_chapters)) }
                         DropdownMenu(expanded = chaptersMenu, onDismissRequest = { chaptersMenu = false }) {
                             b?.chapters?.forEachIndexed { i, ch ->
                                 DropdownMenuItem(
@@ -337,7 +340,7 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                         }
                     }
                     Box {
-                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Filled.MoreVert, "Ещё") }
+                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.reader_more)) }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             fun go(route: String) {
                                 moreMenu = false
@@ -349,15 +352,17 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                                 val dl = audioDownloads[bookId]
                                 when {
                                     dl is BookAudio.Download.Running -> DropdownMenuItem(
-                                        text = { Text("🎙 Скачиваю озвучку… ${(dl.progress * 100).toInt()}%") },
+                                        text = { Text(stringResource(R.string.reader_audio_downloading, (dl.progress * 100).toInt())) },
                                         onClick = {},
                                         enabled = false,
                                     )
                                     have == null || have != pack.version -> DropdownMenuItem(
                                         text = {
                                             Text(
-                                                (if (have == null) "🎙 Скачать озвучку" else "🎙 Обновить озвучку") +
-                                                    " (${megabytes(pack.size)})",
+                                                stringResource(
+                                                    if (have == null) R.string.reader_audio_download else R.string.reader_audio_update,
+                                                    megabytes(pack.size),
+                                                ),
                                             )
                                         },
                                         onClick = {
@@ -365,7 +370,7 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                                             app.bookAudio.download(b)
                                         },
                                     )
-                                    else -> DropdownMenuItem(text = { Text("🗑 Удалить озвучку") }, onClick = {
+                                    else -> DropdownMenuItem(text = { Text(stringResource(R.string.reader_audio_delete)) }, onClick = {
                                         moreMenu = false
                                         app.player.pause()
                                         app.bookAudio.delete(bookId)
@@ -373,21 +378,21 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                                 }
                                 HorizontalDivider()
                             }
-                            DropdownMenuItem(text = { Text("💬 Полезные фразы") }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.reader_phrases_menu)) }, onClick = {
                                 moreMenu = false
                                 showPhrases = true
                             })
-                            DropdownMenuItem(text = { Text("❓ Вопросы по главе") }, onClick = { go("questions/$bookId/$chapterIdx") })
-                            DropdownMenuItem(text = { Text("🗣 Повторять за диктором") }, onClick = { go("speak/$bookId/$chapterIdx/shadow") })
-                            DropdownMenuItem(text = { Text("🎭 Ролевая игра") }, onClick = { go("speak/$bookId/$chapterIdx/role") })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.reader_questions_menu)) }, onClick = { go("questions/$bookId/$chapterIdx") })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.reader_shadow)) }, onClick = { go("speak/$bookId/$chapterIdx/shadow") })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.reader_role)) }, onClick = { go("speak/$bookId/$chapterIdx/role") })
                             HorizontalDivider()
                             DropdownMenuItem(
-                                text = { Text("Шрифт крупнее") },
+                                text = { Text(stringResource(R.string.reader_font_bigger)) },
                                 leadingIcon = { Icon(Icons.Filled.TextIncrease, null) },
                                 onClick = { app.prefs.setFontSize(fontSize + 2) },
                             )
                             DropdownMenuItem(
-                                text = { Text("Шрифт мельче") },
+                                text = { Text(stringResource(R.string.reader_font_smaller)) },
                                 leadingIcon = { Icon(Icons.Filled.TextDecrease, null) },
                                 onClick = { app.prefs.setFontSize(fontSize - 2) },
                             )
@@ -399,7 +404,7 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
         bottomBar = { if (chapter != null) PlayerBar(ps) },
     ) { pad ->
         when {
-            error != null -> Text("Ошибка: $error", Modifier.padding(pad).padding(24.dp))
+            error != null -> Text(stringResource(R.string.reader_error, error.orEmpty()), Modifier.padding(pad).padding(24.dp))
             chapter == null -> Box(Modifier.fillMaxSize().padding(pad))
             else -> LazyColumn(
                 state = listState,
@@ -422,7 +427,7 @@ fun ReaderScreen(bookId: String, onBack: () -> Unit, onNavigate: (String) -> Uni
                         )
                         if (chapter.glossary.isNotEmpty()) {
                             OutlinedButton(onClick = { showGlossary = true }, modifier = Modifier.padding(top = 8.dp)) {
-                                Text("📚 Словарик главы (${chapter.glossary.size}) — перед чтением")
+                                Text(stringResource(R.string.reader_glossary_button, chapter.glossary.size))
                             }
                         }
                     }
@@ -541,14 +546,14 @@ private fun ChapterEnd(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Закрепить главу", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.reader_chapter_end), style = MaterialTheme.typography.titleMedium)
         if (chapter.grammar.isNotEmpty()) {
             val titles by androidx.compose.runtime.produceState(emptyMap<String, String>(), chapter) {
                 value = chapter.grammar.associateWith { id ->
                     LecturaApp.instance.curriculum.topic(id)?.title ?: id
                 }
             }
-            Text("Грамматика в этой главе:", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_grammar_in_chapter), style = MaterialTheme.typography.labelLarge)
             chapter.grammar.forEach { id ->
                 OutlinedButton(onClick = { onNavigate("grammar/$id") }, modifier = Modifier.fillMaxWidth()) {
                     Text("📐 ${titles[id] ?: id}")
@@ -557,27 +562,27 @@ private fun ChapterEnd(
         }
         if (chapter.phrases.isNotEmpty()) {
             OutlinedButton(onClick = onPhrases, modifier = Modifier.fillMaxWidth()) {
-                Text("💬 Полезные фразы (${chapter.phrases.size})")
+                Text(stringResource(R.string.reader_phrases_n, chapter.phrases.size))
             }
         }
         if (chapter.questions.isNotEmpty()) {
             OutlinedButton(onClick = { onNavigate("questions") }, modifier = Modifier.fillMaxWidth()) {
-                Text("❓ Вопросы по главе (${chapter.questions.size})")
+                Text(stringResource(R.string.reader_questions_n, chapter.questions.size))
             }
         }
         OutlinedButton(onClick = { onNavigate("shadow") }, modifier = Modifier.fillMaxWidth()) {
-            Text("🗣 Повторять за диктором")
+            Text(stringResource(R.string.reader_shadow))
         }
         if (chapter.sentences.any { it.sp != null }) {
             OutlinedButton(onClick = { onNavigate("role") }, modifier = Modifier.fillMaxWidth()) {
-                Text("🎭 Ролевая игра")
+                Text(stringResource(R.string.reader_role))
             }
         }
         Spacer(Modifier.height(8.dp))
         if (hasNext) {
-            FilledTonalButton(onClick = onNext) { Text("Следующая глава →") }
+            FilledTonalButton(onClick = onNext) { Text(stringResource(R.string.reader_next_chapter)) }
         } else {
-            Text("Конец книги 🎉", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.reader_book_end), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -598,8 +603,8 @@ private fun PhrasebookSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text("Полезные фразы", style = MaterialTheme.typography.titleLarge)
-                if (chapter.phrases.isEmpty()) Text("В этой главе пока нет разговорника — обновите книгу.")
+                Text(stringResource(R.string.reader_phrases_title), style = MaterialTheme.typography.titleLarge)
+                if (chapter.phrases.isEmpty()) Text(stringResource(R.string.reader_phrases_none))
             }
             itemsIndexed(chapter.phrases) { _, ph ->
                 val isSaved = ph.es.lowercase().trim() in saved
@@ -608,7 +613,7 @@ private fun PhrasebookSheet(
                         Text(ph.es, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(ph.ru, style = MaterialTheme.typography.bodyLarge)
                         if (ph.pattern.isNotBlank()) Text(
-                            "Модель: ${ph.pattern}",
+                            stringResource(R.string.reader_pattern, ph.pattern),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -619,7 +624,7 @@ private fun PhrasebookSheet(
                         )
                     }
                     IconButton(onClick = { if (isSaved) onRemove(ph) else onAdd(ph) }) {
-                        Icon(if (isSaved) Icons.Filled.Check else Icons.Filled.Add, if (isSaved) "В словаре" else "Добавить")
+                        Icon(if (isSaved) Icons.Filled.Check else Icons.Filled.Add, stringResource(if (isSaved) R.string.reader_saved else R.string.reader_add))
                     }
                 }
             }
@@ -716,11 +721,11 @@ private fun PlayerBar(ps: app.lectura.playback.Player.State) {
             }
             if (ps.narration) Text("🎙", modifier = Modifier.padding(start = 4.dp))
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { player.prev() }) { Icon(Icons.Filled.SkipPrevious, "Предыдущее") }
+            IconButton(onClick = { player.prev() }) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.reader_prev_sentence)) }
             FilledIconButton(onClick = { player.toggle() }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Icon(if (ps.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Играть")
+                Icon(if (ps.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(R.string.playback_play))
             }
-            IconButton(onClick = { player.next() }) { Icon(Icons.Filled.SkipNext, "Следующее") }
+            IconButton(onClick = { player.next() }) { Icon(Icons.Filled.SkipNext, stringResource(R.string.reader_next_sentence)) }
             Spacer(Modifier.weight(1f))
             Text(
                 "${ps.sentence + 1}/${ps.sentenceCount}",
@@ -739,8 +744,8 @@ private fun VoiceMissingBanner(onInstall: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text("Не установлен испанский голос (Испания).")
-            TextButton(onClick = onInstall) { Text("Установить голос") }
+            Text(stringResource(R.string.reader_voice_missing))
+            TextButton(onClick = onInstall) { Text(stringResource(R.string.reader_install_voice)) }
         }
     }
 }
@@ -777,12 +782,12 @@ private fun WordSheet(
             if (expression != null && !phraseMode) {
                 ExpressionCard(sentence, expression, savedKeys, phraseStatus, vocab, expressions, onLearnWord, onSaveExpression)
                 Spacer(Modifier.height(16.dp))
-                Text("Слово отдельно", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.reader_word_alone), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tk.t, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = { player.speakOnce(tk.t) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
-                TextButton(onClick = { player.speakOnce(tk.t, slow = true) }) { Text("медленно") }
+                IconButton(onClick = { player.speakOnce(tk.t) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.reader_pronounce)) }
+                TextButton(onClick = { player.speakOnce(tk.t, slow = true) }) { Text(stringResource(R.string.reader_slowly)) }
             }
             if (!tk.l.isNullOrBlank() && !tk.l.equals(tk.t, ignoreCase = true)) {
                 Text("→ ${tk.l}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -796,12 +801,12 @@ private fun WordSheet(
             )
             when (tk.r) {
                 "old" -> Text(
-                    "Устаревшее слово — понимать полезно, учить не обязательно.",
+                    stringResource(R.string.reader_word_old),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
                 "rare" -> Text(
-                    "Редкое/книжное слово — в живой речи встречается нечасто.",
+                    stringResource(R.string.reader_word_rare),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
@@ -814,34 +819,36 @@ private fun WordSheet(
                     Icon(if (card != null) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, null)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        when {
-                            card == null -> "Учить"
-                            hasExample -> "В словаре"
-                            else -> "Добавить пример"
-                        },
+                        stringResource(
+                            when {
+                                card == null -> R.string.reader_learn
+                                hasExample -> R.string.reader_saved
+                                else -> R.string.reader_add_example
+                            },
+                        ),
                     )
                 }
                 FilledTonalButton(onClick = onKnown, enabled = status != WordStatus.KNOWN) {
-                    Text(if (status == WordStatus.KNOWN) "Знаю ✓" else "Знаю")
+                    Text(stringResource(if (status == WordStatus.KNOWN) R.string.reader_know_done else R.string.reader_know))
                 }
             }
             if (card != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val n = card.allExamples.size
                     Text(
-                        "В словаре: ${card.word}" + if (n > 0) " · примеров: $n" else "",
+                        if (n > 0) stringResource(R.string.reader_in_dict_examples, card.word, n) else stringResource(R.string.reader_in_dict, card.word),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onRemove) { Text("Убрать") }
+                    TextButton(onClick = onRemove) { Text(stringResource(R.string.reader_remove)) }
                 }
             }
             OutlinedButton(onClick = { phraseMode = !phraseMode }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(if (phraseMode) "Отмена" else "Выделить несколько слов (фразу)")
+                Text(stringResource(if (phraseMode) R.string.book_cancel else R.string.reader_select_phrase))
             }
             if (status == WordStatus.KNOWN) Text(
-                "Вы знаете это слово (или его форму) — оно в практике, но не как новое.",
+                stringResource(R.string.reader_known_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -881,10 +888,10 @@ private fun WordSheet(
                 OutlinedButton(onClick = { player.speakOnce(sentence.text) }) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Фраза")
+                    Text(stringResource(R.string.reader_sentence))
                 }
-                OutlinedButton(onClick = { showSentenceRu = !showSentenceRu }) { Text("Перевод") }
-                OutlinedButton(onClick = onReadFromHere) { Text("Читать отсюда") }
+                OutlinedButton(onClick = { showSentenceRu = !showSentenceRu }) { Text(stringResource(R.string.reader_translation)) }
+                OutlinedButton(onClick = onReadFromHere) { Text(stringResource(R.string.reader_read_from_here)) }
             }
         }
     }
@@ -914,7 +921,7 @@ private fun PhraseSelector(
     val autoRu = dict?.ru ?: range.mapNotNull { sentence.tokens[it].ru?.takeIf { r -> r.isNotBlank() } }.joinToString(" ")
     var ru by remember(range, dict) { mutableStateOf(autoRu) }
 
-    Text("Нажмите на первое, затем на последнее слово фразы", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.reader_pick_phrase), style = MaterialTheme.typography.labelLarge)
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         sentence.tokens.forEachIndexed { i, t ->
@@ -943,16 +950,16 @@ private fun PhraseSelector(
     Spacer(Modifier.height(12.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(es, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = { player.speakOnce(es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+        IconButton(onClick = { player.speakOnce(es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.reader_pronounce)) }
     }
     OutlinedTextField(
         value = ru,
         onValueChange = { ru = it },
-        label = { Text(if (dict != null) "Перевод из словаря (можно поправить)" else "Пословный перевод — проверьте и поправьте") },
+        label = { Text(stringResource(if (dict != null) R.string.reader_ru_from_dict else R.string.reader_ru_word_by_word)) },
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        "Перевод предложения: ${sentence.ru}",
+        stringResource(R.string.reader_sentence_ru, sentence.ru),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp),
@@ -963,7 +970,7 @@ private fun PhraseSelector(
         onClick = { onSave(es, ru) },
         enabled = !already && range.count() >= 2 && ru.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (already) "Фраза уже в словаре" else "Сохранить фразу") }
+    ) { Text(stringResource(if (already) R.string.reader_phrase_saved else R.string.reader_save_phrase)) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -983,9 +990,9 @@ private fun GlossarySheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text("Словарик главы", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.reader_glossary_title), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Ключевые слова выше начального уровня. Просмотрите их до чтения — текст пойдёт легче.",
+                    stringResource(R.string.reader_glossary_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -993,17 +1000,17 @@ private fun GlossarySheet(
                     Button(onClick = { onSaveAll(fresh) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         Icon(Icons.Filled.BookmarkBorder, null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (fresh.size == chapter.glossary.size) "Учить все слова (${fresh.size})" else "Учить остальные (${fresh.size})")
+                        Text(stringResource(if (fresh.size == chapter.glossary.size) R.string.reader_glossary_learn_all else R.string.reader_glossary_learn_rest, fresh.size))
                     }
                     Text(
-                        "Слова, которые вы уже знаете, сначала отметьте «Знаю» — тогда они не попадут в новые.",
+                        stringResource(R.string.reader_glossary_know_first),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 } else if (chapter.glossary.isNotEmpty()) {
                     Text(
-                        "✓ Все слова словарика уже в словаре",
+                        stringResource(R.string.reader_glossary_all_saved),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 12.dp),
@@ -1030,12 +1037,12 @@ private fun GlossarySheet(
                     }
                     if (status == null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { onSave(g, false) }) { Text("Учить") }
-                            FilledTonalButton(onClick = { onSave(g, true) }) { Text("Знаю") }
+                            OutlinedButton(onClick = { onSave(g, false) }) { Text(stringResource(R.string.reader_learn)) }
+                            FilledTonalButton(onClick = { onSave(g, true) }) { Text(stringResource(R.string.reader_know)) }
                         }
                     } else {
                         Text(
-                            if (status == WordStatus.KNOWN) "✓ Знаете" else "✓ В словаре",
+                            stringResource(if (status == WordStatus.KNOWN) R.string.reader_status_known else R.string.reader_status_saved),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -1069,30 +1076,30 @@ private fun ExpressionCard(
     LaunchedEffect(m) { player.speakOnce(surface) }
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Выражение · ${m.expr.level}", style = MaterialTheme.typography.labelMedium, color = onCard)
+            Text(stringResource(R.string.reader_expression_level, m.expr.level), style = MaterialTheme.typography.labelMedium, color = onCard)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(surface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
-                IconButton(onClick = { player.speakOnce(surface) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+                IconButton(onClick = { player.speakOnce(surface) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.reader_pronounce)) }
             }
-            if (differs) Text("словарная форма: ${m.expr.es}", style = MaterialTheme.typography.bodyMedium, color = onCard)
+            if (differs) Text(stringResource(R.string.reader_dict_form, m.expr.es), style = MaterialTheme.typography.bodyMedium, color = onCard)
             Text(m.expr.ru, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
             if (saved) {
                 Text(
-                    if (phraseStatus == WordStatus.KNOWN) "✓ Выражение в словаре · знаю" else "✓ Выражение в словаре · учу",
+                    stringResource(if (phraseStatus == WordStatus.KNOWN) R.string.reader_expr_saved_known else R.string.reader_expr_saved_learning),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             } else {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { onSave(m, false) }) { Text("Учить выражение") }
-                    FilledTonalButton(onClick = { onSave(m, true) }) { Text("Знаю") }
+                    Button(onClick = { onSave(m, false) }) { Text(stringResource(R.string.reader_learn_expression)) }
+                    FilledTonalButton(onClick = { onSave(m, true) }) { Text(stringResource(R.string.reader_know)) }
                 }
             }
 
             // Из каких слов: употребляется ли слово само по себе (есть в программе — с уровнем) и где ещё встречается.
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = onCard.copy(alpha = 0.2f))
-            Text("Слова по отдельности", style = MaterialTheme.typography.labelLarge, color = onCard)
+            Text(stringResource(R.string.reader_words_separately), style = MaterialTheme.typography.labelLarge, color = onCard)
             for (i in m.range) {
                 val tk = sentence.tokens[i]
                 if (!tk.isWord) continue
@@ -1111,21 +1118,21 @@ private fun ExpressionCard(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            if (entry != null) "само по себе — частое слово, уровень ${entry.level}" else "само по себе почти не встречается — учите в выражении",
+                            if (entry != null) stringResource(R.string.reader_word_frequent, entry.level) else stringResource(R.string.reader_word_only_in_expr),
                             style = MaterialTheme.typography.bodySmall,
                             color = onCard,
                         )
                         val also = if (entry == null || ExpressionIndex.fold(tk.t) in FUNCTION_WORDS) emptyList() else expressions.containing(tk, m.expr, limit = 3)
                         if (also.isNotEmpty()) Text(
-                            "ещё: " + also.joinToString(", ") { "${it.es} — ${it.ru}" },
+                            stringResource(R.string.reader_also, also.joinToString(", ") { "${it.es} — ${it.ru}" }),
                             style = MaterialTheme.typography.bodySmall,
                             color = onCard,
                         )
                     }
                     when {
-                        st == WordStatus.KNOWN -> Text("знаю ✓", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        st == WordStatus.LEARNING -> Text("учу ✓", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        entry != null -> TextButton(onClick = { onLearnWord(i) }) { Text("Учить") }
+                        st == WordStatus.KNOWN -> Text(stringResource(R.string.reader_known_small), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        st == WordStatus.LEARNING -> Text(stringResource(R.string.reader_learning_small), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        entry != null -> TextButton(onClick = { onLearnWord(i) }) { Text(stringResource(R.string.reader_learn)) }
                     }
                 }
             }

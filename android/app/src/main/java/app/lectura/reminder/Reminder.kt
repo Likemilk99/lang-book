@@ -19,6 +19,7 @@ import app.lectura.LecturaApp
 import app.lectura.MainActivity
 import app.lectura.R
 import app.lectura.data.DailyStats
+import app.lectura.data.PlanText
 import app.lectura.data.isActive
 import app.lectura.data.today
 import app.lectura.ui.streak
@@ -37,7 +38,7 @@ object Reminder {
 
     fun createChannel(ctx: Context) {
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Напоминание о занятиях", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, ctx.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
@@ -72,14 +73,14 @@ object Reminder {
 
     fun label(minutes: Int): String = "%d:%02d".format(minutes / 60, minutes % 60)
 
-    /** Текст уведомления; null — сегодня уже занимались, напоминать не нужно. */
-    fun message(today: DailyStats?, due: Int, streak: Int): Pair<String, String>? {
+    /**
+     * Текст уведомления (title to text) as resource ids, resolved by the worker; null — сегодня уже занимались,
+     * напоминать не нужно.
+     */
+    fun message(today: DailyStats?, due: Int, streak: Int): Pair<PlanText, PlanText>? {
         if (today?.isActive() == true) return null
-        val title = if (streak > 0) "Серия 🔥 $streak — не прерывайте её" else "¡Hola! Пора позаниматься"
-        val text = buildString {
-            append("План на сегодня — около 20 минут")
-            if (due > 0) append(" · к повторению: $due")
-        }
+        val title = if (streak > 0) PlanText(R.string.reminder_title_streak, streak) else PlanText(R.string.reminder_title)
+        val text = if (due > 0) PlanText(R.string.reminder_text_due, due) else PlanText(R.string.reminder_text)
         return title to text
     }
 
@@ -117,7 +118,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val stats = db.stats().allOnce()
         val due = db.words().dueCountNow(System.currentTimeMillis())
         Reminder.message(stats.firstOrNull { it.day == today() }, due, streak(stats))?.let { (title, text) ->
-            Reminder.show(applicationContext, title, text)
+            Reminder.show(applicationContext, title.resolve(applicationContext), text.resolve(applicationContext))
         }
         return Result.success()
     }

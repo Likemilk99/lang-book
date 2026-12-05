@@ -1,5 +1,7 @@
 package app.lectura.data
 
+import app.lectura.str
+import app.lectura.R
 import android.content.Context
 import android.util.Log
 import app.lectura.model.Book
@@ -164,11 +166,11 @@ class BookAudio(context: Context) {
                     File(tmp, name).outputStream().use { zip.copyTo(it) }
                 }
             }
-            val m = readManifest(tmp) ?: throw IOException("в архиве нет manifest.json")
-            if (m.bookId != bookId) throw IOException("архив от другой книги: ${m.bookId}")
+            val m = readManifest(tmp) ?: throw IOException(str(R.string.book_audio_no_manifest))
+            if (m.bookId != bookId) throw IOException(str(R.string.book_audio_wrong_book, m.bookId))
             val dir = dirOf(bookId)
             dir.deleteRecursively()
-            if (!tmp.renameTo(dir)) throw IOException("не удалось сохранить озвучку")
+            if (!tmp.renameTo(dir)) throw IOException(str(R.string.book_audio_save_failed))
             synchronized(this@BookAudio) { manifests.remove(bookId) }
             _installed.update { it + (bookId to m.version) }
         } finally {

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Speak tab: scenarios, phrasebooks, listening trainer, shadowing and role-play. -->
+
+    <!-- Shared within the group -->
+    <string name="speak_again">Ещё раз</string>
+    <string name="speak_done">Готово</string>
+    <string name="speak_done_title">Готово! 🎉</string>
+    <string name="speak_next">Дальше</string>
+    <string name="speak_next_arrow">Дальше →</string>
+    <string name="speak_next_skip">Дальше ⏭</string>
+    <string name="speak_skip">Пропустить ⏭</string>
+    <string name="speak_listen">Послушать</string>
+    <string name="speak_pronounce">Произнести</string>
+    <string name="speak_hint">💡 Подсказка</string>
+    <string name="speak_pause">⏸ Пауза</string>
+    <string name="speak_continue">▶ Продолжить</string>
+    <string name="speak_slower">🐢 Медленнее</string>
+    <string name="speak_slow">🐢 Медленно</string>
+    <string name="speak_restart">Ещё раз с начала</string>
+    <string name="speak_your_line">Ваша реплика</string>
+    <string name="speak_x_of_y">%1$d из %2$d</string>
+
+    <!-- Scenarios -->
+    <string name="scenario_step_phrases">Ключевые фразы</string>
+    <string name="scenario_step_listen">Послушать разговор</string>
+    <string name="scenario_step_role_me">Ваша роль</string>
+    <string name="scenario_step_role_them">Роль собеседника</string>
+    <string name="scenario_step_twist">Неожиданный поворот</string>
+    <string name="scenario_step_understand">Понять ответ</string>
+    <string name="scenario_step_answer">Ответить своими словами</string>
+    <string name="scenario_can_do_badge">✓ Могу</string>
+    <string name="scenario_partner">Собеседник: %1$s</string>
+    <string name="scenario_goal">Цель: %1$s</string>
+    <string name="scenario_continue_step">Продолжить: %1$s</string>
+    <string name="scenario_start_step">Начать: %1$s</string>
+    <string name="scenario_hint_phrases">%1$d фраз: послушать и повторить</string>
+    <string name="scenario_hint_listen">Сначала без текста — что поймёте на слух</string>
+    <string name="scenario_hint_role_me">Вы говорите свои реплики, %1$s отвечает</string>
+    <string name="scenario_hint_role_them">Теперь вы — %1$s: так легче понять, что вам скажут</string>
+    <string name="scenario_hint_twist">Всё идёт не по плану</string>
+    <string name="scenario_hint_understand">%1$d фраз на слух: что вам говорят?</string>
+    <string name="scenario_hint_answer">%1$d вопросов — отвечайте своими словами</string>
+    <string name="scenario_phrases_title">%1$s: фразы</string>
+    <string name="scenario_text">Текст</string>
+    <string name="scenario_tap_line">Нажмите на реплику — увидите перевод</string>
+    <string name="scenario_you">Вы</string>
+    <string name="scenario_you_are">Вы — %1$s</string>
+    <string name="scenario_listened">Разговор прослушан ✓</string>
+    <string name="scenario_said">Сказано: %1$d из %2$d</string>
+    <string name="scenario_says">%1$s говорит:</string>
+    <string name="scenario_asks">%1$s спрашивает:</string>
+    <string name="scenario_understood">Понято: %1$d из %2$d</string>
+    <string name="scenario_answers_counted">Ответов засчитано: %1$d из %2$d</string>
+    <string name="scenario_show_text">Показать текст и перевод</string>
+    <string name="scenario_could_answer">Можно ответить, например:</string>
+    <string name="scenario_count_mine">Мой ответ тоже правильный — засчитать</string>
+    <string name="scenario_step_threshold">Шаг засчитывается от %1$d%%.</string>
+    <string name="scenario_back_to">К сценарию</string>
+
+    <!-- Speak tab -->
+    <string name="talk_scenarios">Сценарии</string>
+    <string name="talk_scenarios_hint">Ситуация целиком: фразы → разговор → роль за обе стороны → неожиданный поворот → понять ответ → ответить своими словами.</string>
+    <string name="talk_level_can">%1$s · могу %2$d из %3$d</string>
+    <string name="talk_phrasebooks">Разговорники</string>
+    <string name="talk_book_dialogues">Диалоги из книг</string>
+    <string name="talk_empty">Здесь появятся диалоги из глав, которые вы читаете.</string>
+    <string name="talk_open_library">Открыть библиотеку</string>
+    <string name="talk_howto_role">🎭 Ролевая игра — вы видите свою реплику по-русски и говорите её по-испански, остальные отвечают голосами диктора.</string>
+    <string name="talk_howto_shadow">🗣 Повтор за диктором — слушаете фразу и повторяете вслух, приложение проверяет, узнаются ли ваши слова.</string>
+    <string name="talk_howto_tip">Лучше всего: сначала повтор, потом роль. Упражнение засчитывается от %1$d%%.</string>
+    <string name="talk_chapter">Гл. %1$d · %2$s</string>
+    <string name="talk_role">🎭 Роль%1$s</string>
+    <string name="talk_shadow">🗣 Повтор%1$s</string>
+
+    <!-- Phrasebooks -->
+    <string name="phrase_card_title">💬 Разговорник %1$s · %2$s</string>
+    <string name="phrase_card_stats">%1$d фраз · %2$d тем · в повторении %3$d</string>
+    <string name="phrase_book">Разговорник</string>
+    <string name="phrase_book_level">Разговорник %1$s</string>
+    <string name="phrase_how_to">Как учить: откройте тему → «Тренировка» (слушаете и повторяете) → «Учить все» — фразы попадут в повторение, где вы будете говорить их сами.</string>
+    <string name="phrase_theme_count">%1$d фраз</string>
+    <string name="phrase_theme_count_review">%1$d фраз · в повторении %2$d</string>
+    <string name="phrase_all_in_review">Все в повторении</string>
+    <string name="phrase_added">В повторение: +%1$d</string>
+    <string name="phrase_already">Уже в повторении</string>
+    <string name="phrase_train">🗣 Тренировка</string>
+    <string name="phrase_learn_all">Учить все (%1$d)</string>
+    <string name="phrase_in_review">В повторении</string>
+    <string name="phrase_add_review">В повторение</string>
+    <string name="phrase_variants">· варианты ▼</string>
+    <string name="phrase_listen_repeat">Послушайте и повторите · %1$d из %2$d</string>
+    <string name="phrase_got_first">Получилось сразу: %1$d из %2$d</string>
+    <string name="phrase_add_hint">Добавьте фразы в повторение — там вы будете вспоминать и говорить их сами, по шаблону и без подсказки.</string>
+    <string name="phrase_hide_translation">Скрыть перевод</string>
+    <string name="phrase_show_translation">Показать перевод</string>
+
+    <!-- Listening trainer -->
+    <string name="listen_title">Тренажёр слуха</string>
+    <string name="listen_card_title">👂 Тренажёр слуха</string>
+    <string name="listen_card_text">Понять, что вам говорят: диктант и реплики продавцов, врачей, чиновников — на обычной скорости и быстрее, один раз.</string>
+    <string name="listen_mode_dictation">Диктант</string>
+    <string name="listen_mode_understand">Понять на слух</string>
+    <string name="listen_progress">%1$s · %2$d из %3$d</string>
+    <string name="listen_what">Что тренируем</string>
+    <string name="listen_dictation_hint">Звучит фраза — напишите, что услышали. Видно, какие слова вы пропустили.</string>
+    <string name="listen_understand_hint">Звучит то, что вам скажет продавец, врач, чиновник, — выберите, что это значит. Текст — только после ответа.</string>
+    <string name="listen_speed">Скорость</string>
+    <string name="listen_speed_slow">0.8 медленнее</string>
+    <string name="listen_speed_normal">1.0 обычная</string>
+    <string name="listen_speed_fast">1.2 быстрая речь</string>
+    <string name="listen_once">Один раз, без повтора — как в жизни</string>
+    <string name="listen_start">Начать (%1$d)</string>
+    <string name="listen_only_once">Только один раз</string>
+    <string name="listen_play_again">Послушать ещё раз</string>
+    <string name="listen_what_heard">Что вы услышали?</string>
+    <string name="listen_check">Проверить</string>
+    <string name="listen_right">Верно!</string>
+    <string name="listen_almost_accents">Почти: проверьте ударения</string>
+    <string name="listen_almost_missed">Почти: пропущено немного</string>
+    <string name="listen_heard_pct">Расслышано %1$d%% слов</string>
+    <string name="listen_with_text">Послушать с текстом</string>
+    <string name="listen_what_said">Что вам сказали?</string>
+    <string name="listen_correct">Верно: %1$d из %2$d</string>
+    <string name="listen_tip_great">Отлично — попробуйте скорость быстрее или «один раз».</string>
+    <string name="listen_tip_hard">Трудно — попробуйте помедленнее, а потом снова обычную скорость.</string>
+    <string name="listen_tip_daily">Повторяйте каждый день — понимание на слух растёт быстрее всего от регулярности.</string>
+
+    <!-- Shadowing and role-play from book chapters -->
+    <string name="shadow_role_play">Ролевая игра</string>
+    <string name="shadow_role_play_progress">Ролевая игра · %1$d/%2$d</string>
+    <string name="shadow_progress">Повторение за диктором · %1$d/%2$d</string>
+    <string name="shadow_no_voice">Не установлен испанский голос (Испания).</string>
+    <string name="shadow_install">Установить</string>
+    <string name="shadow_error">Ошибка: %1$s</string>
+    <string name="shadow_no_chapter">Глава не найдена</string>
+    <string name="shadow_no_phrases">В этой главе нет фраз для повторения.</string>
+    <string name="shadow_chapter_done">Глава пройдена! 🎉</string>
+    <plurals name="shadow_passed_of">
+        <item quantity="one">Зачтено %1$d из %2$d фразы</item>
+        <item quantity="few">Зачтено %1$d из %2$d фраз</item>
+        <item quantity="many">Зачтено %1$d из %2$d фраз</item>
+        <item quantity="other">Зачтено %1$d из %2$d фраз</item>
+    </plurals>
+    <string name="shadow_to_last">← К последней фразе</string>
+    <string name="shadow_hide_text">Скрыть текст</string>
+    <string name="shadow_auto_advance">Автопереход</string>
+    <string name="shadow_text_hidden">🎧 Текст скрыт — слушайте и повторяйте</string>
+    <string name="shadow_show_text">Показать текст</string>
+    <string name="shadow_no_translation">(перевода нет)</string>
+    <string name="shadow_tap_translation">Нажмите — перевод</string>
+    <string name="shadow_listen_again">Послушать ещё</string>
+    <string name="shadow_prev">← Назад</string>
+    <string name="shadow_finish">Завершить</string>
+    <string name="shadow_passed">Зачтено: %1$d из %2$d</string>
+    <string name="shadow_no_dialogues">В этой главе нет диалогов. Выберите другую главу — или потренируйтесь в режиме «Повторение за диктором».</string>
+    <string name="shadow_no_dialogue_markup">В этой книге пока нет разметки диалогов (кто какую реплику говорит), поэтому ролевая игра недоступна.\n\nКнигу нужно обновить: подготовьте её заново на Mac (prepare_book.py) и загрузите на телефон. А пока можно потренироваться в режиме «Повторение за диктором».</string>
+    <string name="shadow_pick_role">Выберите роль</string>
+    <string name="shadow_pick_role_hint">Вы будете говорить реплики этого персонажа (подсказка — по-русски), остальных озвучит телефон.</string>
+    <plurals name="shadow_lines">
+        <item quantity="one">%1$d реплика</item>
+        <item quantity="few">%1$d реплики</item>
+        <item quantity="many">%1$d реплик</item>
+        <item quantity="other">%1$d реплик</item>
+    </plurals>
+    <string name="shadow_only_dialogues">Только диалоги</string>
+    <string name="shadow_role_edit">Роль: %1$s ✎</string>
+    <string name="shadow_scene_over">Сцена окончена! 🎭</string>
+    <string name="shadow_lines_passed">Зачтено реплик: %1$d из %2$d</string>
+    <string name="shadow_other_role">Другая роль</string>
+    <string name="shadow_again_icon">🔁 Ещё раз</string>
+    <string name="shadow_your_line_of">Ваша реплика · %1$s</string>
+    <string name="shadow_you_suffix">%1$s (вы)</string>
+    <string name="shadow_skipped">пропущено</string>
+</resources>

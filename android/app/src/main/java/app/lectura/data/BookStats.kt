@@ -1,5 +1,7 @@
 package app.lectura.data
 
+import app.lectura.R
+import androidx.annotation.StringRes
 import app.lectura.model.Book
 import app.lectura.model.Chapter
 
@@ -146,11 +148,11 @@ object BookStats {
 }
 
 /** Метка сложности текста по доле знакомых слов (исследования чтения: 98% — свободно, 95% — с усилием). */
-enum class Difficulty(val label: String, val emoji: String) {
-    EASY("Легко", "🟢"),
-    ASSISTED("С подсказками", "🟡"),
-    HARD("Трудно", "🟠"),
-    TOO_EARLY("Рано", "🔴"),
+enum class Difficulty(@StringRes val label: Int, val emoji: String) {
+    EASY(R.string.book_difficulty_easy, "🟢"),
+    ASSISTED(R.string.book_difficulty_assisted, "🟡"),
+    HARD(R.string.book_difficulty_hard, "🟠"),
+    TOO_EARLY(R.string.book_difficulty_too_early, "🔴"),
     ;
 
     companion object {

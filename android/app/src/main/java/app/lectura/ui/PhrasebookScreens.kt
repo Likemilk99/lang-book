@@ -52,10 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.model.Phrase
 import app.lectura.model.PhraseTheme
 import app.lectura.model.Phrasebook
@@ -86,10 +88,10 @@ fun PhrasebookCard(book: Phrasebook, saved: Set<String>, onOpen: () -> Unit) {
     val inReview = all.count { it.id in saved }
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("💬 Разговорник ${book.level} · ${book.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.phrase_card_title, book.level, book.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(book.intro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "${all.size} фраз · ${book.themes.size} тем · в повторении $inReview",
+                stringResource(R.string.phrase_card_stats, all.size, book.themes.size, inReview),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -118,8 +120,8 @@ fun PhrasebookScreen(level: String, onBack: () -> Unit, onTheme: (String) -> Uni
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(book?.let { "Разговорник ${it.level}" } ?: "Разговорник") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(book?.let { stringResource(R.string.phrase_book_level, it.level) } ?: stringResource(R.string.phrase_book)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -134,8 +136,7 @@ fun PhrasebookScreen(level: String, onBack: () -> Unit, onTheme: (String) -> Uni
                     Text(b.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                     Text(b.intro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        "Как учить: откройте тему → «Тренировка» (слушаете и повторяете) → «Учить все» — " +
-                            "фразы попадут в повторение, где вы будете говорить их сами.",
+                        stringResource(R.string.phrase_how_to),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
@@ -151,12 +152,12 @@ fun PhrasebookScreen(level: String, onBack: () -> Unit, onTheme: (String) -> Uni
                         Column(Modifier.weight(1f)) {
                             Text(t.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${t.phrases.size} фраз" + if (n > 0) " · в повторении $n" else "",
+                                if (n > 0) stringResource(R.string.phrase_theme_count_review, t.phrases.size, n) else stringResource(R.string.phrase_theme_count, t.phrases.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (n == t.phrases.size) Icon(Icons.Filled.Check, "Все в повторении", tint = MaterialTheme.colorScheme.primary)
+                        if (n == t.phrases.size) Icon(Icons.Filled.Check, stringResource(R.string.phrase_all_in_review), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -183,7 +184,7 @@ fun PhraseThemeScreen(level: String, themeId: String, onBack: () -> Unit, onTrai
 
     fun add(phrases: List<Phrase>) = scope.launch {
         val n = app.userData.addPhrases(phrases)
-        Toast.makeText(ctx, if (n > 0) "В повторение: +$n" else "Уже в повторении", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, if (n > 0) ctx.getString(R.string.phrase_added, n) else ctx.getString(R.string.phrase_already), Toast.LENGTH_SHORT).show()
     }
 
     Scaffold(
@@ -191,7 +192,7 @@ fun PhraseThemeScreen(level: String, themeId: String, onBack: () -> Unit, onTrai
         topBar = {
             TopAppBar(
                 title = { Text(theme?.let { "${it.emoji} ${it.title}" } ?: "") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -204,12 +205,12 @@ fun PhraseThemeScreen(level: String, themeId: String, onBack: () -> Unit, onTrai
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onTrain, modifier = Modifier.weight(1f)) { Text("🗣 Тренировка") }
+                    Button(onClick = onTrain, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.phrase_train)) }
                     FilledTonalButton(
                         onClick = { add(missing) },
                         enabled = missing.isNotEmpty(),
                         modifier = Modifier.weight(1f),
-                    ) { Text(if (missing.isEmpty()) "Все в повторении" else "Учить все (${missing.size})") }
+                    ) { Text(if (missing.isEmpty()) stringResource(R.string.phrase_all_in_review) else stringResource(R.string.phrase_learn_all, missing.size)) }
                 }
             }
             items(t.phrases, key = { it.id }) { p -> PhraseCard(p, inReview = p.id in saved, onAdd = { add(listOf(p)) }) }
@@ -227,11 +228,11 @@ internal fun PhraseCard(p: Phrase, inReview: Boolean, onAdd: () -> Unit) {
                     Text(p.es, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(p.ru, style = MaterialTheme.typography.bodyMedium)
                 }
-                IconButton(onClick = { speakEs(p.es, p.id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+                IconButton(onClick = { speakEs(p.es, p.id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.speak_pronounce)) }
                 if (inReview) {
-                    Icon(Icons.Filled.Check, "В повторении", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
+                    Icon(Icons.Filled.Check, stringResource(R.string.phrase_in_review), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
                 } else {
-                    IconButton(onClick = onAdd) { Icon(Icons.Filled.Add, "В повторение") }
+                    IconButton(onClick = onAdd) { Icon(Icons.Filled.Add, stringResource(R.string.phrase_add_review)) }
                 }
             }
             if (p.note.isNotBlank()) {
@@ -245,7 +246,7 @@ internal fun PhraseCard(p: Phrase, inReview: Boolean, onAdd: () -> Unit) {
             if (p.hasPattern) {
                 TextButton(onClick = { showVariants = !showVariants }, contentPadding = PaddingValues(0.dp)) {
                     Text(patternText(p.pattern))
-                    Text(if (showVariants) "  ▲" else "  · варианты ▼", style = MaterialTheme.typography.labelMedium)
+                    Text(if (showVariants) "  ▲" else "  " + stringResource(R.string.phrase_variants), style = MaterialTheme.typography.labelMedium)
                 }
                 if (showVariants) {
                     p.slots.forEach { s ->
@@ -254,7 +255,7 @@ internal fun PhraseCard(p: Phrase, inReview: Boolean, onAdd: () -> Unit) {
                                 Text(s.es, style = MaterialTheme.typography.bodyLarge)
                                 Text(s.ru, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { speakEs(s.es, p.id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести") }
+                            IconButton(onClick = { speakEs(s.es, p.id) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.speak_pronounce)) }
                         }
                     }
                 }
@@ -304,12 +305,12 @@ fun PhraseTrainer(title: String, phrases: List<Phrase>, onBack: () -> Unit, onFi
                     Column {
                         Text(title)
                         Text(
-                            "Послушайте и повторите · ${minOf(index + 1, phrases.size)} из ${phrases.size}",
+                            stringResource(R.string.phrase_listen_repeat, minOf(index + 1, phrases.size), phrases.size),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -320,27 +321,27 @@ fun PhraseTrainer(title: String, phrases: List<Phrase>, onBack: () -> Unit, onFi
             LinearProgressIndicator(progress = { index.toFloat() / phrases.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
             if (index >= phrases.size) {
                 val passed = results.values.count { it.passed }
-                Text("Готово! 🎉", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("Получилось сразу: $passed из ${phrases.size}")
+                Text(stringResource(R.string.speak_done_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.phrase_got_first, passed, phrases.size))
                 val missing = phrases.filter { it.id !in saved }
                 if (missing.isNotEmpty()) {
                     Text(
-                        "Добавьте фразы в повторение — там вы будете вспоминать и говорить их сами, по шаблону и без подсказки.",
+                        stringResource(R.string.phrase_add_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Button(onClick = {
                         scope.launch {
                             val n = app.userData.addPhrases(missing)
-                            Toast.makeText(ctx, "В повторение: +$n", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, ctx.getString(R.string.phrase_added, n), Toast.LENGTH_SHORT).show()
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Учить все (${missing.size})") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.phrase_learn_all, missing.size)) }
                 }
                 OutlinedButton(onClick = {
                     results.clear()
                     index = 0
-                }, modifier = Modifier.fillMaxWidth()) { Text("Ещё раз с начала") }
-                TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Готово") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.speak_restart)) }
+                TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.speak_done)) }
                 return@Column
             }
             val p = phrases[index]
@@ -365,9 +366,9 @@ fun PhraseTrainer(title: String, phrases: List<Phrase>, onBack: () -> Unit, onFi
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { speakEs(p.es, p.id) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-                    Text("  Ещё раз")
+                    Text("  " + stringResource(R.string.speak_again))
                 }
-                OutlinedButton(onClick = { speakEs(p.es, p.id, slow = true) }, modifier = Modifier.weight(1f)) { Text("🐢 Медленно") }
+                OutlinedButton(onClick = { speakEs(p.es, p.id, slow = true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.speak_slow)) }
             }
             if (p.note.isNotBlank()) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -382,8 +383,8 @@ fun PhraseTrainer(title: String, phrases: List<Phrase>, onBack: () -> Unit, onFi
             }
             androidx.compose.runtime.key(index) { VoiceCompare(p.es, app.phrasebook.clip(p.id)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { showRu = !showRu }) { Text(if (showRu) "Скрыть перевод" else "Показать перевод") }
-                TextButton(onClick = { index++ }) { Text(if (r == null) "Пропустить ⏭" else "Дальше →") }
+                TextButton(onClick = { showRu = !showRu }) { Text(stringResource(if (showRu) R.string.phrase_hide_translation else R.string.phrase_show_translation)) }
+                TextButton(onClick = { index++ }) { Text(stringResource(if (r == null) R.string.speak_skip else R.string.speak_next_arrow)) }
             }
         }
     }

@@ -14,9 +14,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.DailyStats
 import app.lectura.data.isActive
 import app.lectura.data.today
@@ -38,13 +41,16 @@ fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Сегодня", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Упражнений: ${t.reviews}" + if (t.reviews > 0) " · верно ${t.correct * 100 / t.reviews}%" else "")
-                Text("Новых слов: ${t.newWords} · прослушано предложений: ${t.sentencesRead}")
-                if (t.speaking > 0) Text("Сказано вслух: ${t.speaking}")
+                Text(stringResource(R.string.stats_today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (t.reviews > 0) stringResource(R.string.stats_exercises_correct, t.reviews, t.correct * 100 / t.reviews)
+                    else stringResource(R.string.stats_exercises, t.reviews),
+                )
+                Text(stringResource(R.string.stats_new_words_listened, t.newWords, t.sentencesRead))
+                if (t.speaking > 0) Text(stringResource(R.string.stats_spoken, t.speaking))
                 level?.let {
                     Text(
-                        "Уровень ${it.level}: ${it.percent}% · мой прогресс ›",
+                        stringResource(R.string.stats_level, it.level, it.percent),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 4.dp),
@@ -53,7 +59,7 @@ fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("🔥 $streak", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(daysWord(streak), style = MaterialTheme.typography.labelMedium)
+                Text(pluralStringResource(R.plurals.stats_days_in_a_row, streak), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -70,14 +76,4 @@ fun streak(stats: List<DailyStats>): Int {
         day = day.minusDays(1)
     }
     return n
-}
-
-private fun daysWord(n: Int): String {
-    val m10 = n % 10
-    val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> "день подряд"
-        m10 in 2..4 && m100 !in 12..14 -> "дня подряд"
-        else -> "дней подряд"
-    }
 }

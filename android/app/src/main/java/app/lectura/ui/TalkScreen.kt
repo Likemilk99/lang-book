@@ -27,10 +27,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.ChapterStat
 import app.lectura.data.ChapterActivity
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +95,7 @@ fun TalkScreen(onRoute: (String) -> Unit) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopAppBar(title = { Text("Говорить") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_talk)) }) },
     ) { pad ->
         val l = list ?: return@Scaffold
         LazyColumn(
@@ -108,9 +110,9 @@ fun TalkScreen(onRoute: (String) -> Unit) {
             if (scenarios.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(top = 8.dp)) {
-                        Text("Сценарии", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.talk_scenarios), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Ситуация целиком: фразы → разговор → роль за обе стороны → неожиданный поворот → понять ответ → ответить своими словами.",
+                            stringResource(R.string.talk_scenarios_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -119,14 +121,14 @@ fun TalkScreen(onRoute: (String) -> Unit) {
                 scenarios.groupBy { it.level }.forEach { (level, list) ->
                     item(key = "sl-$level") {
                         val can = list.count { scenarioStates[it.id]?.canDo == true }
-                        Text("$level · могу $can из ${list.size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                        Text(stringResource(R.string.talk_level_can, level, can, list.size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                     }
                     items(list, key = { "sc-" + it.id }) { sc ->
                         ScenarioCard(sc, scenarioStates[sc.id]) { onRoute("scenario/${sc.id}") }
                     }
                 }
                 item {
-                    Text("Разговорники", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+                    Text(stringResource(R.string.talk_phrasebooks), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
                 }
             }
             items(phrasebooks, key = { "pb-" + it.level }) { pb ->
@@ -134,7 +136,7 @@ fun TalkScreen(onRoute: (String) -> Unit) {
             }
             item {
                 Text(
-                    "Диалоги из книг",
+                    stringResource(R.string.talk_book_dialogues),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 12.dp),
@@ -144,8 +146,8 @@ fun TalkScreen(onRoute: (String) -> Unit) {
             if (l.isEmpty()) {
                 item {
                     Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Здесь появятся диалоги из глав, которые вы читаете.")
-                        Button(onClick = { onRoute("library") }) { Text("Открыть библиотеку") }
+                        Text(stringResource(R.string.talk_empty))
+                        Button(onClick = { onRoute("library") }) { Text(stringResource(R.string.talk_open_library)) }
                     }
                 }
             }
@@ -170,10 +172,10 @@ fun TalkScreen(onRoute: (String) -> Unit) {
 private fun HowToCard() {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("🎭 Ролевая игра — вы видите свою реплику по-русски и говорите её по-испански, остальные отвечают голосами диктора.")
-            Text("🗣 Повтор за диктором — слушаете фразу и повторяете вслух, приложение проверяет, узнаются ли ваши слова.")
+            Text(stringResource(R.string.talk_howto_role))
+            Text(stringResource(R.string.talk_howto_shadow))
             Text(
-                "Лучше всего: сначала повтор, потом роль. Упражнение засчитывается от ${ChapterStat.DONE_PCT}%.",
+                stringResource(R.string.talk_howto_tip, ChapterStat.DONE_PCT),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
             )
@@ -186,12 +188,12 @@ private fun HowToCard() {
 private fun ChapterCard(c: TalkChapter, onStart: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Гл. ${c.chapter + 1} · ${c.title}", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.talk_chapter, c.chapter + 1, c.title), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (c.dialogueLines > 0) {
-                    FilledTonalButton(onClick = { onStart("role") }) { Text("🎭 Роль" + score(c.role)) }
+                    FilledTonalButton(onClick = { onStart("role") }) { Text(stringResource(R.string.talk_role, score(c.role))) }
                 }
-                OutlinedButton(onClick = { onStart("shadow") }) { Text("🗣 Повтор" + score(c.shadow)) }
+                OutlinedButton(onClick = { onStart("shadow") }) { Text(stringResource(R.string.talk_shadow, score(c.shadow))) }
             }
         }
     }

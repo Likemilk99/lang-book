@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Live chat»: the card on the Speak tab -->
+    <string name="chat_card_title">🗨️ Живой разговор</string>
+    <string name="chat_card_ongoing">Идёт разговор: %1$s %2$s · %3$s. Нажмите, чтобы продолжить.</string>
+    <string name="chat_card_desc">Свободный разговор с персонажем на вашем уровне: голосом или текстом, с подсказками. Нужен Mac.</string>
+    <string name="chat_screen_title">Живой разговор</string>
+
+    <!-- Stories -->
+    <string name="chat_story_finished">История пройдена 🎉 Эпизоды можно сыграть ещё раз — каждый раз ситуация будет другой.</string>
+    <string name="chat_story_episode">Эпизод %1$d: %2$s %3$s</string>
+    <string name="chat_new_words">Новые слова: %1$s</string>
+    <string name="chat_play">▶ Играть</string>
+
+    <!-- How a topic went -->
+    <plurals name="chat_stat_times">
+        <item quantity="one">✓ %1$d раз</item>
+        <item quantity="few">✓ %1$d раза</item>
+        <item quantity="many">✓ %1$d раз</item>
+        <item quantity="other">✓ %1$d раз</item>
+    </plurals>
+    <string name="chat_stat_today">сегодня</string>
+    <string name="chat_stat_yesterday">вчера</string>
+    <string name="chat_stat_days_ago">%1$d дн. назад</string>
+    <string name="chat_stat_goals">цели %1$d/%2$d</string>
+
+    <!-- Topic choice -->
+    <string name="chat_setup_intro">Собеседник играет роль в сцене и говорит на вашем уровне. Отвечайте голосом или текстом — можно вставить русское слово, если не знаете испанского. «Подсказка» внизу покажет слова и пример ответа.</string>
+    <string name="chat_server_old">Сервер на Mac старой версии — перезапустите его (Lectura Server.command).</string>
+    <string name="chat_level">Уровень</string>
+    <string name="chat_stories">🎮 Истории</string>
+    <string name="chat_new_story">Новая история</string>
+    <string name="chat_story_busy">Mac придумывает историю под ваш словарь… (~40 с)</string>
+    <string name="chat_stories_empty">Сюжет из 5–7 сцен с одними и теми же героями: каждая следующая открывается, когда пройдена предыдущая, и немного сложнее. Герои помнят, что было раньше.</string>
+    <string name="chat_for_you">✨ Для вас</string>
+    <string name="chat_suggest">Предложить темы</string>
+    <string name="chat_suggest_more">Предложить ещё</string>
+    <string name="chat_suggest_busy">Mac подбирает темы по вашему словарю и ошибкам… (~20 с)</string>
+    <string name="chat_suggest_empty">Темы под ваш словарь, ошибки и жизнь в Испании: каждая учит новые частые слова.</string>
+    <string name="chat_topics">Темы</string>
+    <string name="chat_custom_topic">✍️ Своя тема</string>
+    <string name="chat_custom_hint">Например: звоню в школу записать ребёнка</string>
+    <string name="chat_start">Начать</string>
+    <string name="chat_needs_mac">Разговор ведёт Mac: запустите на нём Lectura Server.command (дома, в той же сети Wi-Fi).</string>
+    <string name="chat_delete_story_title">Удалить историю?</string>
+    <string name="chat_delete_story_text">«%1$s» и её прогресс пропадут. Пройденные разговоры останутся в журнале на Mac.</string>
+    <string name="chat_delete">Удалить</string>
+    <string name="chat_cancel">Отмена</string>
+
+    <!-- Voice settings -->
+    <string name="chat_voice_title">Голос собеседника</string>
+    <string name="chat_voice_none">Без звука</string>
+    <string name="chat_voice_phone">Голос телефона</string>
+    <string name="chat_voice_mac">Голос Mac</string>
+    <string name="chat_voice_none_desc">Только текст — быстрее всего.</string>
+    <string name="chat_voice_phone_desc">Системный голос телефона: начинает говорить сразу, как появилась фраза.</string>
+    <string name="chat_voice_mac_desc">Голос Mac (Qwen3-TTS): живее, но первая фраза звучит примерно через 5 с.</string>
+    <string name="chat_mac_no_voice">Mac запущен без голоса — реплики прочитает телефон.</string>
+    <string name="chat_whisper">Проверять озвучку Whisper (медленнее: до 3 попыток на фразу)</string>
+    <string name="chat_auto_send">Голосовой ответ отправлять сразу, без правки</string>
+
+    <!-- The conversation -->
+    <string name="chat_done">Готово</string>
+    <string name="chat_sound">Звук</string>
+    <string name="chat_summary">Итог</string>
+    <string name="chat_retry">Повторить</string>
+    <string name="chat_scene_over">Сцена закончилась 🎉</string>
+    <string name="chat_summary_title">Итог разговора</string>
+    <string name="chat_answer_hint">Ответ по-испански</string>
+    <string name="chat_send">Отправить</string>
+    <string name="chat_listen">Послушать</string>
+    <string name="chat_tap_translation">нажмите — перевод</string>
+    <string name="chat_timing_text">текст %1$s с</string>
+    <string name="chat_timing_voice">голос Mac %1$s с</string>
+    <string name="chat_not_delivered">не дошло до Mac</string>
+    <string name="chat_mic_permission">Разрешите микрофон в настройках</string>
+    <string name="chat_speech_unavailable">Распознавание речи недоступно</string>
+    <string name="chat_mic_stop">Закончить</string>
+    <string name="chat_mic_speak">Сказать</string>
+
+    <!-- Before the conversation (brief) -->
+    <string name="chat_brief_goals">Что нужно сделать:</string>
+    <string name="chat_brief_words">Полезные слова (нажмите — послушать):</string>
+    <string name="chat_brief_phrases">Обороты:</string>
+    <string name="chat_brief_busy">Mac подбирает слова и обороты для этой сцены…</string>
+    <string name="chat_brief_old">Подборку слов присылает сервер на Mac — обновите его, чтобы она появилась.</string>
+    <string name="chat_back_to_chat">Вернуться к разговору</string>
+    <string name="chat_start_chat">Начать разговор</string>
+    <string name="chat_tag_review">повторить</string>
+    <string name="chat_tag_new">новое</string>
+
+    <!-- Saving to review -->
+    <string name="chat_learn">＋ учить</string>
+    <string name="chat_save_failed">Не сохранилось: %1$s</string>
+    <string name="chat_saved_to_review">В повторение: %1$s</string>
+    <string name="chat_already_example">Уже в словаре — добавлен пример</string>
+    <string name="chat_already">Уже в словаре</string>
+    <string name="chat_phrase_saved">Фраза в повторении</string>
+    <string name="chat_tap_word">Нажмите на слово, чтобы разобрать его:</string>
+    <string name="chat_word_asking">«%1$s»: спрашиваю Mac…</string>
+    <string name="chat_word_failed">«%1$s»: не удалось разобрать (Mac не на связи?)</string>
+    <string name="chat_whole_phrase">Вся фраза</string>
+
+    <!-- ❓ How do I say… -->
+    <string name="chat_ask_title">❓ Как сказать…</string>
+    <string name="chat_ask_desc">Спросите по-русски, как сказать или спросить что-то в этом разговоре. Mac знает весь диалог.</string>
+    <string name="chat_ask_hint">например: как спросить про скидку</string>
+    <string name="chat_ask">Спросить</string>
+    <string name="chat_example">Например:</string>
+    <string name="chat_mac_thinking">Mac думает…</string>
+
+    <!-- Hints -->
+    <string name="chat_hint_words">Слова для ответа (нажмите — вставить, долгое нажатие — учить):</string>
+    <string name="chat_hint_wait">Подсказка появится вместе с ответом собеседника.</string>
+    <string name="chat_hint_chunks">Части фраз:</string>
+    <string name="chat_hint_sample">Пример ответа:</string>
+    <string name="chat_hint_vocab">Слова темы (%1$s):</string>
+
+    <!-- Summary -->
+    <string name="chat_summary_lines">Ваших реплик: %1$d</string>
+    <string name="chat_summary_goals">Цели: %1$d из %2$d</string>
+    <string name="chat_summary_better">Как сказать лучше:</string>
+    <string name="chat_review_added">В повторение: +%1$d</string>
+    <string name="chat_added">Добавлено ✓</string>
+    <string name="chat_fixes_to_review">Фразы в повторение (%1$d)</string>
+    <string name="chat_continue">Продолжить</string>
+    <string name="chat_end">Закончить</string>
+
+    <!-- Errors from the Mac -->
+    <string name="chat_err_offline">Mac не на связи</string>
+    <string name="chat_err_story">Mac не смог придумать историю (%1$d)</string>
+    <string name="chat_err_suggest">Mac не смог подобрать темы (%1$d)</string>
+    <string name="chat_err_no_model">Mac не получил ответ модели</string>
+    <string name="chat_err_code">Mac ответил ошибкой %1$d</string>
+    <string name="chat_err_no_answer">Mac не ответил (%1$d)</string>
+
+    <!-- Built-in topics: display only (the Russian title and goals in model/LiveChat.kt go to the Mac) -->
+    <string name="chat_topic_cafe">Бар: завтрак</string>
+    <string name="chat_goal_cafe_drink">заказать напиток</string>
+    <string name="chat_goal_cafe_food">заказать что-то поесть</string>
+    <string name="chat_goal_cafe_pay">спросить, сколько стоит, и заплатить</string>
+    <string name="chat_topic_neighbour">Новая соседка</string>
+    <string name="chat_goal_neighbour_name">представиться</string>
+    <string name="chat_goal_neighbour_from">сказать, откуда ты и сколько живёшь в Испании</string>
+    <string name="chat_goal_neighbour_job">рассказать, чем занимаешься</string>
+    <string name="chat_goal_neighbour_bye">вежливо попрощаться</string>
+    <string name="chat_topic_market">Рынок: фрукты и овощи</string>
+    <string name="chat_goal_market_ask">попросить 2–3 продукта с количеством (кило, штуки)</string>
+    <string name="chat_goal_market_price">спросить цену</string>
+    <string name="chat_goal_market_pay">заплатить и попрощаться</string>
+    <string name="chat_topic_pharmacy">Аптека</string>
+    <string name="chat_goal_pharmacy_symptom">объяснить, что болит и с какого дня</string>
+    <string name="chat_goal_pharmacy_how">спросить, как принимать лекарство</string>
+    <string name="chat_goal_pharmacy_pay">заплатить</string>
+    <string name="chat_topic_doctor">У врача</string>
+    <string name="chat_goal_doctor_symptom">описать симптомы</string>
+    <string name="chat_goal_doctor_since">сказать, сколько дней это длится</string>
+    <string name="chat_goal_doctor_allergy">ответить про аллергии и лекарства</string>
+    <string name="chat_goal_doctor_advice">понять рекомендацию и переспросить, если непонятно</string>
+    <string name="chat_topic_flat">Звонок по объявлению о квартире</string>
+    <string name="chat_goal_flat_free">спросить, свободна ли квартира</string>
+    <string name="chat_goal_flat_price">узнать цену и что входит (agua, luz, comunidad)</string>
+    <string name="chat_goal_flat_visit">договориться о просмотре: день и время</string>
+    <string name="chat_topic_repair">Сантехник: течёт кран</string>
+    <string name="chat_goal_repair_problem">объяснить проблему</string>
+    <string name="chat_goal_repair_address">дать адрес</string>
+    <string name="chat_goal_repair_when">договориться о времени</string>
+    <string name="chat_goal_repair_price">спросить примерную цену</string>
+    <string name="chat_topic_directions">Спросить дорогу</string>
+    <string name="chat_goal_directions_ask">вежливо спросить дорогу</string>
+    <string name="chat_goal_directions_check">переспросить или уточнить (далеко? налево?)</string>
+    <string name="chat_goal_directions_thanks">поблагодарить</string>
+    <string name="chat_topic_train">Вокзал: билет на поезд</string>
+    <string name="chat_goal_train_ticket">купить билет: куда, когда, туда-обратно</string>
+    <string name="chat_goal_train_time">узнать время отправления и платформу</string>
+    <string name="chat_goal_train_pay">заплатить</string>
+    <string name="chat_topic_restaurant">Ресторан: menú del día</string>
+    <string name="chat_goal_restaurant_first">выбрать первое и второе</string>
+    <string name="chat_goal_restaurant_drink">выбрать напиток</string>
+    <string name="chat_goal_restaurant_bill">попросить счёт</string>
+    <string name="chat_topic_colleague">Коллега: выходные</string>
+    <string name="chat_goal_colleague_weekend">рассказать, что делал(а) в выходные</string>
+    <string name="chat_goal_colleague_ask">спросить о её выходных</string>
+    <string name="chat_goal_colleague_plan">предложить что-то сделать вместе</string>
+    <string name="chat_topic_meetup">Договориться о встрече</string>
+    <string name="chat_goal_meetup_propose">предложить встретиться и что делать</string>
+    <string name="chat_goal_meetup_when">договориться о дне и времени</string>
+    <string name="chat_goal_meetup_where">договориться о месте</string>
+    <string name="chat_topic_padron">Ayuntamiento: empadronamiento</string>
+    <string name="chat_goal_padron_what">объяснить, что нужно</string>
+    <string name="chat_goal_padron_docs">ответить про документы (pasaporte, contrato de alquiler)</string>
+    <string name="chat_goal_padron_data">назвать имя, адрес и телефон</string>
+
+    <!-- Mac link status (MacStatus.kt) -->
+    <string name="mac_translations_arrived">Пришли переводы с Mac: +%1$d фраз в повторение</string>
+    <string name="mac_searching">Ищу Mac…</string>
+    <string name="mac_offline">Mac не найден</string>
+    <string name="mac_waiting_translation">ждут перевода: %1$d</string>
+    <string name="mac_wrong_code">Mac не принял код</string>
+    <string name="mac_need_code">Mac найден — нужен код</string>
+    <string name="mac_online">Mac на связи</string>
+    <string name="mac_waiting">ждут: %1$d</string>
+    <string name="mac_preparing">Mac готовится</string>
+    <string name="mac_voicing">Mac озвучивает</string>
+    <string name="mac_waiting_chat">Mac ждёт конца разговора</string>
+    <string name="mac_translating">Mac переводит</string>
+    <string name="mac_in_work">в работе: %1$d</string>
+    <string name="mac_dialog_title">Mac для «Моих фраз»</string>
+    <string name="mac_d_searching">Ищу Mac в сети Wi-Fi…</string>
+    <string name="mac_d_offline">Mac не найден. Дома, в той же сети Wi-Fi, запустите на Mac в папке проекта:</string>
+    <string name="mac_d_wrong_code">Mac не принял код — введите тот, что показан в окне сервера.</string>
+    <string name="mac_d_need_code">Mac найден. Введите код из окна сервера на Mac.</string>
+    <string name="mac_d_online">Mac на связи (%1$s). Новые записи сразу уходят на перевод.</string>
+    <string name="mac_d_busy">Mac работает: %1$s</string>
+    <string name="mac_d_queue">В очереди ещё %1$d</string>
+    <string name="mac_phase_voice">готовлю голос</string>
+    <string name="mac_phase_model">загружаю модель</string>
+    <string name="mac_phase_waiting">жду конца разговора</string>
+    <string name="mac_phase_translating">перевожу</string>
+    <string name="mac_phase_voicing">озвучиваю</string>
+    <string name="mac_d_later">Записи подождут: переводы придут, когда Mac будет на связи. Без Wi-Fi можно по кабелю: python3 pipeline/personal.py</string>
+    <string name="mac_d_error">Последняя ошибка на Mac: %1$s</string>
+    <string name="mac_code">Код с Mac</string>
+    <string name="mac_address">Адрес Mac (обычно не нужен)</string>
+    <string name="mac_address_auto">Пусто — найти автоматически</string>
+    <string name="mac_address_example">Например: 192.168.1.5:8765</string>
+    <string name="mac_save">Сохранить</string>
+    <string name="mac_close">Закрыть</string>
+</resources>

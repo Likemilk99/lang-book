@@ -39,12 +39,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.GrammarProgress
 import app.lectura.data.MAX_STAGE
 import app.lectura.model.GrammarTopic
@@ -75,8 +78,8 @@ internal fun GrammarTopicContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(topic?.title ?: "Тема", maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(topic?.title ?: stringResource(R.string.grammar_topic), maxLines = 1) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
         bottomBar = {
@@ -92,7 +95,7 @@ internal fun GrammarTopicContent(
                     ) {
                         val n = minOf(GrammarLogic.SESSION_SIZE, bankSize)
                         Text(
-                            if (bankSize == 0) "Упражнений пока нет" else "Практиковать ($n ${plural(n, "упражнение", "упражнения", "упражнений")})",
+                            if (bankSize == 0) stringResource(R.string.grammar_practice_none) else pluralStringResource(R.plurals.grammar_practice_n, n, n),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
@@ -108,7 +111,7 @@ internal fun GrammarTopicContent(
         val t = d.first
         if (t == null) {
             Box(Modifier.fillMaxSize().padding(pad).padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("Тема не найдена", textAlign = TextAlign.Center)
+                Text(stringResource(R.string.grammar_topic_not_found), textAlign = TextAlign.Center)
             }
             return@Scaffold
         }
@@ -156,7 +159,7 @@ private fun TopicBody(
             }
         }
         if (t.examples.isNotEmpty()) {
-            item { SectionTitle("Примеры") }
+            item { SectionTitle(stringResource(R.string.grammar_examples)) }
             items(t.examples) { ex ->
                 Surface(
                     onClick = { player.speakOnce(ex.es) },
@@ -179,14 +182,14 @@ private fun TopicBody(
                             }
                         }
                         IconButton(onClick = { player.speakOnce(ex.es) }) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести", tint = primary)
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.review_pronounce), tint = primary)
                         }
                     }
                 }
             }
         }
         if (t.mistakes.isNotEmpty()) {
-            item { SectionTitle("Типичные ошибки") }
+            item { SectionTitle(stringResource(R.string.grammar_common_mistakes)) }
             items(t.mistakes) { m ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -206,7 +209,7 @@ private fun TopicBody(
         }
         val related = t.related.mapNotNull { all[it] }
         if (related.isNotEmpty()) {
-            item { SectionTitle("Связанные темы") }
+            item { SectionTitle(stringResource(R.string.grammar_related)) }
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     related.forEach { r ->
@@ -232,36 +235,36 @@ private fun StatsBlock(p: GrammarProgress?) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ваш прогресс", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.grammar_your_progress), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 StatusChip(p, now)
             }
             if (p == null || p.sessions == 0) {
                 Text(
-                    "Вы ещё не практиковали эту тему. Прочитайте объяснение и нажмите «Практиковать».",
+                    stringResource(R.string.grammar_not_practiced),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 return@Column
             }
-            Text("Сессий: ${p.sessions} · точность ${p.accuracy() ?: 0}% (${p.correct} из ${p.attempts})")
+            Text(stringResource(R.string.grammar_stats_sessions, p.sessions, p.accuracy() ?: 0, p.correct, p.attempts))
             Row {
-                Text("Последний результат: ")
+                Text(stringResource(R.string.grammar_stats_last) + " ")
                 Text("${p.lastPct}%", color = pctColor(p.lastPct), fontWeight = FontWeight.SemiBold)
-                Text(" · лучший: ")
+                Text(" · " + stringResource(R.string.grammar_stats_best) + " ")
                 Text("${p.bestPct}%", color = pctColor(p.bestPct), fontWeight = FontWeight.SemiBold)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ступень ${p.stage} из $MAX_STAGE  ")
+                Text(stringResource(R.string.grammar_stage_of, p.stage, MAX_STAGE) + "  ")
                 StageDots(p.stage)
             }
             Text(
-                if (p.mastered) "Тема освоена — повторяйте по расписанию"
-                else "До освоения: ступень ${GrammarProgress.MASTERED_STAGE} (сессии от 80%)",
+                if (p.mastered) stringResource(R.string.grammar_mastered_hint)
+                else stringResource(R.string.grammar_to_master, GrammarProgress.MASTERED_STAGE),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Следующее повторение: ${reviewDateText(p.due, now)}",
+                stringResource(R.string.grammar_next_review, reviewDateText(p.due, now)),
                 fontWeight = if (p.isDue(now)) FontWeight.SemiBold else null,
                 color = if (p.isDue(now)) app.lectura.review.Warn else MaterialTheme.colorScheme.onSurface,
             )

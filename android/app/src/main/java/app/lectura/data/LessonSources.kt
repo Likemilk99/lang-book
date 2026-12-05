@@ -1,5 +1,7 @@
 package app.lectura.data
 
+import app.lectura.str
+import app.lectura.R
 import app.lectura.LecturaApp
 import app.lectura.model.Phrase
 import app.lectura.model.ScenarioLine
@@ -23,12 +25,12 @@ object LessonSources {
         // На сегодня: фразы и слова, которые пора повторять (сначала фразы — их учим говорить).
         pb.all()
         val due = app.db.words().due(now).sortedBy { if (it.isPhrase) 0 else 1 }.take(MAX_TODAY)
-        out += LessonSource(TODAY, "Сегодня", "Повторение на сегодня", due.filter { it.ru.isNotBlank() }.map {
+        out += LessonSource(TODAY, str(R.string.lesson_group_today), str(R.string.lesson_source_due), due.filter { it.ru.isNotBlank() }.map {
             LessonItem(it.word, it.ru, if (it.ref.isBlank()) null else pb.clipFor(it.ref, it.word))
         })
 
         val mine = app.personal.results.value.flatMap { it.phrases }
-        out += LessonSource("mine", "Сегодня", "Мои фразы", mine.map { item(it) })
+        out += LessonSource("mine", str(R.string.lesson_group_today), str(R.string.lesson_source_mine), mine.map { item(it) })
 
         for (s in app.scenarios.all()) {
             val lines = s.dialogs.firstOrNull()?.let { d ->
@@ -40,12 +42,12 @@ object LessonSources {
             val phrases = s.phrases.map { item(it) }
             val seen = HashSet<String>()
             out += LessonSource(
-                "sc-${s.id}", "Сценарии ${s.level}", "${s.emoji} ${s.title}",
+                "sc-${s.id}", str(R.string.lesson_group_scenarios, s.level), "${s.emoji} ${s.title}",
                 (phrases + lines).filter { seen.add(it.es.lowercase()) },
             )
         }
         for (b in pb.all()) for (t in b.themes) {
-            out += LessonSource("pb-${t.id}", "Разговорник ${b.level}", "${t.emoji} ${t.title}", t.phrases.map { item(it) })
+            out += LessonSource("pb-${t.id}", str(R.string.lesson_group_phrasebook, b.level), "${t.emoji} ${t.title}", t.phrases.map { item(it) })
         }
         return out.filter { it.items.isNotEmpty() }
     }

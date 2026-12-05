@@ -1,5 +1,7 @@
 package app.lectura.model
 
+import androidx.annotation.StringRes
+import app.lectura.R
 import kotlinx.serialization.Serializable
 
 /**
@@ -85,11 +87,11 @@ data class NewStoryChain(val chain: StoryChain? = null)
 @Serializable
 data class SuggestedTopics(val topics: List<ChatTopic> = emptyList())
 
-/** Как звучат реплики собеседника. */
-enum class ChatVoice(val key: String, val title: String) {
-    NONE("none", "Без звука"),
-    PHONE("phone", "Голос телефона"),
-    MAC("mac", "Голос Mac");
+/** Как звучат реплики собеседника. [key] is stored in Prefs; [title] is the display label. */
+enum class ChatVoice(val key: String, @StringRes val title: Int) {
+    NONE("none", R.string.chat_voice_none),
+    PHONE("phone", R.string.chat_voice_phone),
+    MAC("mac", R.string.chat_voice_mac);
 
     companion object {
         fun of(key: String): ChatVoice = entries.firstOrNull { it.key == key } ?: PHONE
@@ -179,6 +181,10 @@ fun customChatTopic(text: String) = ChatTopic(
     gender = "f",
 )
 
+/*
+ * The Russian titles and goals below are wire values: the whole topic goes to the Mac and must match
+ * web/src/lib/topics.json. The interface shows them through string resources (ui/LiveChatScreens.kt, topicTitle/goalText).
+ */
 val CHAT_TOPICS = listOf(
     ChatTopic(
         id = "cafe", emoji = "☕", title = "Бар: завтрак",

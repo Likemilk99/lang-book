@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="app_playback_channel">Чтение вслух</string>
+
+    <!-- Home -->
+    <string name="home_library">Библиотека</string>
+    <string name="home_library_book">%1$s, гл. %2$d</string>
+    <string name="home_library_books">Книг: %1$d</string>
+    <string name="home_grammar">Грамматика</string>
+    <string name="home_grammar_level">%1$s: освоено %2$d из %3$d тем</string>
+    <string name="home_topic_of_day">💬 Тема дня</string>
+    <string name="home_topic_new_words">Новые слова: %1$s</string>
+    <string name="home_can_do">Могу по-испански</string>
+    <string name="home_n_of_m">%1$d из %2$d</string>
+
+    <!-- Today plan -->
+    <string name="plan_today">План на сегодня</string>
+    <string name="plan_all_done">Всё сделано 🎉</string>
+    <string name="plan_step_done">Сделано</string>
+    <string name="plan_step_not_done">Не сделано</string>
+    <string name="plan_review">Повторение</string>
+    <string name="plan_review_batch_done">Подход сделан · ещё к повторению: %1$d</string>
+    <string name="plan_review_due">К повторению: %1$d</string>
+    <string name="plan_review_all_done">Всё повторено</string>
+    <string name="plan_review_nothing">Сейчас нечего повторять — сохраняйте слова и фразы из книг</string>
+    <string name="plan_listen">Читать и слушать</string>
+    <string name="plan_listen_detail">%1$s · гл. %2$d</string>
+    <string name="plan_listen_no_book">Выберите книгу в библиотеке</string>
+    <string name="plan_speak">Говорить</string>
+    <string name="plan_speak_scenario">Говорить: «%1$s»</string>
+    <string name="plan_speak_scenario_step">Шаг: %1$s</string>
+    <string name="plan_speak_role">Говорить: ролевая игра</string>
+    <string name="plan_speak_shadow">Говорить: повтор за диктором</string>
+    <string name="plan_speak_chapter">Гл. %1$d · %2$s</string>
+    <string name="plan_speak_phrasebook">Разговорник: послушайте и повторите фразы</string>
+    <string name="plan_grammar">Грамматика</string>
+    <string name="plan_grammar_all_done">Все темы пройдены</string>
+    <string name="plan_grammar_review">%1$s · пора повторить</string>
+    <string name="plan_grammar_new">%1$s · новая тема %2$s</string>
+
+    <!-- Reminder -->
+    <string name="reminder_channel">Напоминание о занятиях</string>
+    <string name="reminder_title_streak">Серия 🔥 %1$d — не прерывайте её</string>
+    <string name="reminder_title">¡Hola! Пора позаниматься</string>
+    <string name="reminder_text">План на сегодня — около 20 минут</string>
+    <string name="reminder_text_due">План на сегодня — около 20 минут · к повторению: %1$d</string>
+    <string name="reminder_title_dialog">Напоминание</string>
+    <string name="reminder_switch">Напомнить, если сегодня ещё не занимались</string>
+    <string name="reminder_notifications_off">Уведомления для Lectura выключены — напоминание не появится.</string>
+    <string name="reminder_open_settings">Открыть настройки уведомлений</string>
+    <string name="reminder_save">Сохранить</string>
+    <string name="reminder_cancel">Отмена</string>
+
+    <!-- Progress -->
+    <string name="progress_title">Мой прогресс</string>
+    <string name="progress_explain">Уровень считается как доля освоенного: словарь уровня (знаю = 1, учу = ½) и грамматические темы (освоена после %1$d успешных сессий ≥ 80%%). Списки слов и тем построены по структуре Plan Curricular del Instituto Cervantes. С %2$d%% уровень считается покрытым.</string>
+    <string name="progress_covered_level">Покрыт уровень %1$s</string>
+    <string name="progress_going_to_level">Идёте к уровню %1$s</string>
+    <string name="progress_vocab_grammar_pct">Словарь %1$d%% · грамматика %2$d%%</string>
+    <string name="progress_final_test">Можно сдавать итоговый тест уровня (в формате DELE) — появится в следующих версиях.</string>
+    <string name="progress_bar_vocab">Словарь: знаю %1$d, учу %2$d из %3$d</string>
+    <string name="progress_bar_grammar">Грамматика: освоено %1$d, начато %2$d из %3$d</string>
+    <string name="progress_vocab_by_theme">Словарь по темам</string>
+    <string name="progress_all_time">За всё время</string>
+    <string name="progress_words">Слов в словаре</string>
+    <string name="progress_words_value">%1$d (знаю %2$d)</string>
+    <string name="progress_phrases">Фраз</string>
+    <string name="progress_memory">Память словаря</string>
+    <string name="progress_memory_value">%1$d%% · через месяц ~%2$d%%</string>
+    <string name="progress_grammar">Грамматика</string>
+    <string name="progress_grammar_value">освоено %1$d из %2$d, начато %3$d</string>
+    <string name="progress_books_chapters">Книг начато / глав прочитано</string>
+    <string name="progress_exercises">Упражнений</string>
+    <string name="progress_exercises_value">%1$d · верно %2$d%%</string>
+    <string name="progress_practice">Из них доп. практика</string>
+    <string name="progress_speaking">Сказано вслух</string>
+    <string name="progress_listened">Прослушано предложений</string>
+    <string name="progress_days_streak">Дней занятий / серия</string>
+
+    <!-- Today stats card, review intervals -->
+    <string name="stats_today">Сегодня</string>
+    <string name="stats_exercises">Упражнений: %1$d</string>
+    <string name="stats_exercises_correct">Упражнений: %1$d · верно %2$d%%</string>
+    <string name="stats_new_words_listened">Новых слов: %1$d · прослушано предложений: %2$d</string>
+    <string name="stats_spoken">Сказано вслух: %1$d</string>
+    <string name="stats_level">Уровень %1$s: %2$d%% · мой прогресс ›</string>
+    <plurals name="stats_days_in_a_row">
+        <item quantity="one">день подряд</item>
+        <item quantity="few">дня подряд</item>
+        <item quantity="many">дней подряд</item>
+        <item quantity="other">дней подряд</item>
+    </plurals>
+    <string name="stats_interval_minute">&lt;1 мин</string>
+    <string name="stats_interval_days">%1$d дн</string>
+    <string name="stats_interval_months">%1$d мес</string>
+    <string name="stats_interval_years">%1$s г</string>
+
+    <!-- Vocabulary memory -->
+    <string name="memory_title">Память словаря</string>
+    <string name="memory_recall_now">слов вспомните сейчас</string>
+    <string name="memory_in_month">Через месяц без повторений: ~%1$d%%</string>
+    <plurals name="memory_by_day">
+        <item quantity="one">Память по дням (%1$d дн.)</item>
+        <item quantity="few">Память по дням (%1$d дн.)</item>
+        <item quantity="many">Память по дням (%1$d дн.)</item>
+        <item quantity="other">Память по дням (%1$d дн.)</item>
+    </plurals>
+    <string name="memory_level_new">Новые</string>
+    <string name="memory_level_learning">Учу</string>
+    <string name="memory_level_known">Знаю</string>
+    <string name="memory_level_strong">Крепко</string>
+
+    <!-- Words tab -->
+    <string name="vocab_title">Словарь · %1$d</string>
+    <string name="vocab_empty">Нажмите на слово в книге и сохраните его — оно появится здесь и в повторении.</string>
+    <string name="vocab_review_now">Повторить сейчас: %1$d</string>
+    <string name="vocab_practice">По плану всё повторено · потренироваться</string>
+    <string name="vocab_filter_all">Все</string>
+    <string name="vocab_filter_words">Слова</string>
+    <string name="vocab_filter_phrases">Фразы</string>
+    <string name="vocab_memory_pct">память %1$d%%</string>
+    <string name="vocab_speak">Произнести</string>
+    <string name="vocab_delete">Удалить</string>
+    <string name="vocab_collapse">свернуть</string>
+    <string name="vocab_more_examples">ещё примеров: %1$d</string>
+    <string name="vocab_phrase_badge">фраза</string>
+
+    <!-- Data and backup -->
+    <string name="data_button">Данные и резервная копия</string>
+    <string name="data_title">Данные</string>
+    <string name="data_exported">Сохранено слов: %1$d</string>
+    <string name="data_imported">Из копии %1$s: слов +%2$d, книг %3$d</string>
+    <string name="data_error">Ошибка: %1$s</string>
+    <string name="data_app_version">Версия приложения: %1$s</string>
+    <string name="data_first_install">Первая установка: %1$s</string>
+    <string name="data_last_save">Последнее сохранение: %1$s</string>
+    <string name="data_words_books">Слов в словаре: %1$d · книг с прогрессом: %2$d</string>
+    <string name="data_db_schema">Схема БД: v%1$d</string>
+    <string name="data_book_audio">Озвучка книг</string>
+    <string name="data_audio_downloaded">Скачано: %1$d из %2$d</string>
+    <string name="data_audio_downloading">Скачиваю… осталось книг: %1$d</string>
+    <string name="data_audio_download">Скачать озвучку (%1$s)</string>
+    <string name="data_backup_hint">Прогресс сохраняется при обновлении приложения автоматически. Резервная копия нужна, если приложение придётся удалить.</string>
+    <string name="data_backup_save">Сохранить резервную копию</string>
+    <string name="data_backup_restore">Восстановить из копии</string>
+    <string name="data_backup_newer">Копия сделана более новой версией приложения (%1$s). Сначала обновите приложение.</string>
+    <string name="data_last_crash">Последний сбой</string>
+    <string name="data_crash_clip_label">Lectura: сбой</string>
+    <string name="data_copied">Скопировано</string>
+    <string name="data_copy_report">Скопировать отчёт</string>
+    <string name="data_close">Закрыть</string>
+    <string name="data_check_changed">Перевод уже изменился — проверьте ещё раз</string>
+
+    <!-- Word pictures -->
+    <string name="image_another">Другая картинка</string>
+    <string name="image_remove">Убрать картинку</string>
+    <string name="image_offline">Нет сети — картинка загрузится позже</string>
+    <string name="image_failed">Картинка не загрузилась</string>
+    <string name="image_no_key">Не задан PIXABAY_API_KEY в local.properties</string>
+    <string name="image_bad_key">Pixabay: неверный ключ %1$s</string>
+
+    <!-- Book tags (ids never change) -->
+    <string name="tag_group_situations">Ситуации</string>
+    <string name="tag_group_social">Общение</string>
+    <string name="tag_group_genre">Жанр</string>
+    <string name="tag_cafe">Кафе и ресторан</string>
+    <string name="tag_shopping">Магазин и рынок</string>
+    <string name="tag_transport">Транспорт и город</string>
+    <string name="tag_travel">Путешествия и отель</string>
+    <string name="tag_airport">Аэропорт и вокзал</string>
+    <string name="tag_health">Врач и здоровье</string>
+    <string name="tag_work">Работа</string>
+    <string name="tag_study">Учёба</string>
+    <string name="tag_home">Дом и жильё</string>
+    <string name="tag_money">Банк и деньги</string>
+    <string name="tag_officials">Полиция и документы</string>
+    <string name="tag_phone">Телефон и онлайн</string>
+    <string name="tag_meeting">Знакомство</string>
+    <string name="tag_plans">Приглашения и планы</string>
+    <string name="tag_requests">Просьбы и вопросы</string>
+    <string name="tag_opinions">Мнения и чувства</string>
+    <string name="tag_family">Семья и друзья</string>
+    <string name="tag_smalltalk">Болтовня и погода</string>
+    <string name="tag_problems">Проблемы и жалобы</string>
+    <string name="tag_everyday">Повседневность</string>
+    <string name="tag_adventure">Приключения</string>
+    <string name="tag_mystery">Детектив и тайна</string>
+    <string name="tag_romance">Романтика</string>
+    <string name="tag_humor">Юмор</string>
+    <string name="tag_classic">Классика</string>
+    <string name="tag_nonfiction">Нон-фикшн</string>
+</resources>

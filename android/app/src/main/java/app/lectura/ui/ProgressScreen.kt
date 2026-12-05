@@ -31,8 +31,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.lectura.R
 import app.lectura.data.LevelProgress
 import app.lectura.data.ProgressService
 import app.lectura.data.UserProgress
@@ -45,8 +47,8 @@ fun ProgressScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Мой прогресс") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.progress_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -61,10 +63,11 @@ fun ProgressScreen(onBack: () -> Unit) {
             item { TotalsCard(up) }
             item {
                 Text(
-                    "Уровень считается как доля освоенного: словарь уровня (знаю = 1, учу = ½) и грамматические темы " +
-                        "(освоена после ${app.lectura.data.GrammarProgress.MASTERED_STAGE} успешных сессий ≥ 80%). " +
-                        "Списки слов и тем построены по структуре Plan Curricular del Instituto Cervantes. " +
-                        "С ${LevelProgress.COVERED_PCT}% уровень считается покрытым.",
+                    stringResource(
+                        R.string.progress_explain,
+                        app.lectura.data.GrammarProgress.MASTERED_STAGE,
+                        LevelProgress.COVERED_PCT,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -79,7 +82,8 @@ private fun CurrentLevelCard(up: UserProgress) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                if (up.coveredLevel != null) "Покрыт уровень ${up.coveredLevel}" else "Идёте к уровню ${up.currentLevel}",
+                if (up.coveredLevel != null) stringResource(R.string.progress_covered_level, up.coveredLevel)
+                else stringResource(R.string.progress_going_to_level, up.currentLevel),
                 style = MaterialTheme.typography.titleMedium,
             )
             if (cur != null) {
@@ -89,12 +93,12 @@ private fun CurrentLevelCard(up: UserProgress) {
                     modifier = Modifier.fillMaxWidth().height(8.dp).padding(top = 4.dp),
                 )
                 Text(
-                    "Словарь ${cur.vocabPct}% · грамматика ${cur.grammarPct}%",
+                    stringResource(R.string.progress_vocab_grammar_pct, cur.vocabPct, cur.grammarPct),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 if (cur.percent >= LevelProgress.COVERED_PCT) Text(
-                    "Можно сдавать итоговый тест уровня (в формате DELE) — появится в следующих версиях.",
+                    stringResource(R.string.progress_final_test),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -111,11 +115,11 @@ private fun LevelCard(l: LevelProgress, current: Boolean) {
                 Text(l.level, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("${l.percent}%", style = MaterialTheme.typography.titleLarge)
             }
-            Bar("Словарь: знаю ${l.vocabKnown}, учу ${l.vocabLearning} из ${l.vocabTotal}", l.vocabPct)
-            Bar("Грамматика: освоено ${l.grammarMastered}, начато ${l.grammarStarted} из ${l.grammarTotal}", l.grammarPct)
+            Bar(stringResource(R.string.progress_bar_vocab, l.vocabKnown, l.vocabLearning, l.vocabTotal), l.vocabPct)
+            Bar(stringResource(R.string.progress_bar_grammar, l.grammarMastered, l.grammarStarted, l.grammarTotal), l.grammarPct)
             if (open && l.themes.isNotEmpty()) {
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                Text("Словарь по темам", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.progress_vocab_by_theme), style = MaterialTheme.typography.titleSmall)
                 l.themes.sortedByDescending { if (it.total == 0) 0.0 else (it.known + 0.5 * it.learning) / it.total }.forEach { t ->
                     val pct = if (t.total == 0) 0 else ((t.known + 0.5 * t.learning) * 100 / t.total).toInt()
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -138,17 +142,20 @@ private fun Bar(label: String, pct: Int) {
 private fun TotalsCard(up: UserProgress) {
     Card {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("За всё время", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Line("Слов в словаре", "${up.words} (знаю ${up.knownWords})")
-            Line("Фраз", "${up.phrases}")
-            Line("Память словаря", "${up.memoryNowPct}% · через месяц ~${up.memoryIn30Pct}%")
-            Line("Грамматика", "освоено ${up.grammarMastered} из ${up.grammarTotal}, начато ${up.grammarStarted}")
-            Line("Книг начато / глав прочитано", "${up.booksStarted} / ${up.chaptersRead}")
-            Line("Упражнений", "${up.exercises} · верно ${up.correctPct}%")
-            Line("Из них доп. практика", "${up.practice}")
-            Line("Сказано вслух", "${up.speaking}")
-            Line("Прослушано предложений", "${up.sentencesListened}")
-            Line("Дней занятий / серия", "${up.activeDays} / ${up.streak} 🔥")
+            Text(stringResource(R.string.progress_all_time), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Line(stringResource(R.string.progress_words), stringResource(R.string.progress_words_value, up.words, up.knownWords))
+            Line(stringResource(R.string.progress_phrases), "${up.phrases}")
+            Line(stringResource(R.string.progress_memory), stringResource(R.string.progress_memory_value, up.memoryNowPct, up.memoryIn30Pct))
+            Line(
+                stringResource(R.string.progress_grammar),
+                stringResource(R.string.progress_grammar_value, up.grammarMastered, up.grammarTotal, up.grammarStarted),
+            )
+            Line(stringResource(R.string.progress_books_chapters), "${up.booksStarted} / ${up.chaptersRead}")
+            Line(stringResource(R.string.progress_exercises), stringResource(R.string.progress_exercises_value, up.exercises, up.correctPct))
+            Line(stringResource(R.string.progress_practice), "${up.practice}")
+            Line(stringResource(R.string.progress_speaking), "${up.speaking}")
+            Line(stringResource(R.string.progress_listened), "${up.sentencesListened}")
+            Line(stringResource(R.string.progress_days_streak), "${up.activeDays} / ${up.streak} 🔥")
         }
     }
 }

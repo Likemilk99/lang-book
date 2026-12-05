@@ -6,6 +6,7 @@
 - **Tiles:** Library and Grammar, opened as sections with «Назад».
 - **CanDoCard:** «Могу по-испански N из 12» — scenarios with all steps done.
 - **ReminderDialog:** on/off switch and a TimePicker dial.
+- **Top bar:** reminder (bell), data and backup, Settings (gear → `settings`: interface language and version, [interface-language.md](interface-language.md)).
 
 ## «План на сегодня» (`data/DailyPlan.kt`)
 - **Steps** (`StepKind`):

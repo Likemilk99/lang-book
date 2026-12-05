@@ -5,7 +5,7 @@ import app.lectura.data.MacLink
 import app.lectura.data.PersonalRepository
 import app.lectura.model.Phrase
 import app.lectura.model.PersonalResult
-import app.lectura.ui.macStatusText
+import app.lectura.ui.macStatusParts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -59,10 +59,16 @@ class MacLinkTest {
 
     @Test
     fun statusText() {
-        assertEquals("Mac на связи", macStatusText(MacLink.State(MacLink.Status.IDLE)))
-        assertEquals("Mac не найден · ждут перевода: 2", macStatusText(MacLink.State(MacLink.Status.OFFLINE), 2))
-        assertEquals("Mac озвучивает · в работе: 3", macStatusText(MacLink.State(MacLink.Status.BUSY, queue = 3, phase = "озвучиваю")))
-        assertEquals("Mac не принял код", macStatusText(MacLink.State(MacLink.Status.NEED_CODE, wrongCode = true)))
+        assertEquals(listOf(R.string.mac_online to null), macStatusParts(MacLink.State(MacLink.Status.IDLE)))
+        assertEquals(
+            listOf(R.string.mac_offline to null, R.string.mac_waiting_translation to 2),
+            macStatusParts(MacLink.State(MacLink.Status.OFFLINE), 2),
+        )
+        assertEquals(
+            listOf(R.string.mac_voicing to null, R.string.mac_in_work to 3),
+            macStatusParts(MacLink.State(MacLink.Status.BUSY, queue = 3, phase = "озвучиваю")),
+        )
+        assertEquals(listOf(R.string.mac_wrong_code to null), macStatusParts(MacLink.State(MacLink.Status.NEED_CODE, wrongCode = true)))
     }
 
     /** Порт и тип сервиса в приложении и в pipeline/server.py совпадают. */

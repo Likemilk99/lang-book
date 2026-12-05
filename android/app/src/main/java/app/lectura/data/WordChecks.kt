@@ -124,7 +124,7 @@ class WordChecks(
                         .post(body.toRequestBody("application/json".toMediaType())).build(),
                 ).execute().use { r ->
                     if (r.code == 404) {
-                        items.forEach { userData.failCheck(it.key, it.ru, "Обновите сервер на Mac: он ещё не умеет проверять переводы") }
+                        items.forEach { userData.failCheck(it.key, it.ru, OLD_SERVER_ERROR) }
                         return@runCatching false
                     }
                     if (!r.isSuccessful) error("words/check: HTTP ${r.code}")
@@ -188,6 +188,14 @@ class WordChecks(
 
     companion object {
         private const val TAG = "WordChecks"
+
+        /**
+         * The error stored on a check when the Mac server is too old for /words/check. It is a stored value
+         * (DB, backup, sync), so it stays as it is; the card shows it through a string resource instead.
+         */
+        const val OLD_SERVER_ERROR = "Обновите сервер на Mac: он ещё не умеет проверять переводы"
+        /** Stored when the card's translation changed while its check was waiting; shown like [OLD_SERVER_ERROR]. */
+        const val CHANGED_ERROR = "Перевод уже изменился — проверьте ещё раз"
         private val CONNECTED = setOf(MacLink.Status.IDLE, MacLink.Status.BUSY)
     }
 }

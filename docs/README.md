@@ -23,4 +23,5 @@ Project-wide rules (user data, signing key, privacy, language) live in [`../CLAU
 | [home-and-progress.md](home-and-progress.md) | Home screen, «План на сегодня», «Могу», reminder, progress and stats |
 | [grammar-curriculum.md](grammar-curriculum.md) | Syllabus (`curriculum.py`), grammar topics and practice |
 | [user-data.md](user-data.md) | Room, `UserData`, backup, migrations, upgrade testing |
+| [interface-language.md](interface-language.md) | Interface language (English / Russian), the Settings screen, string resources |
 | [build-and-release.md](build-and-release.md) | Build, tests, release, emulator, keys |

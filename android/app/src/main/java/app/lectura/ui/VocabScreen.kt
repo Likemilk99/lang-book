@@ -37,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import app.lectura.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,7 @@ fun VocabScreen(onReview: () -> Unit) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopAppBar(title = { Text("Словарь · ${words.size}") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.vocab_title, words.size)) }) },
     ) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(pad),
@@ -79,15 +82,15 @@ fun VocabScreen(onReview: () -> Unit) {
         ) {
             item {
                 if (words.isEmpty()) {
-                    Text("Нажмите на слово в книге и сохраните его — оно появится здесь и в повторении.")
+                    Text(stringResource(R.string.vocab_empty))
                 } else {
                     MemoryCard(words, Modifier.padding(bottom = 8.dp))
                     FilledTonalButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (due > 0) "Повторить сейчас: $due" else "По плану всё повторено · потренироваться")
+                        Text(if (due > 0) stringResource(R.string.vocab_review_now, due) else stringResource(R.string.vocab_practice))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         VocabFilter.entries.forEach { f ->
-                            FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
+                            FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(stringResource(f.label)) })
                         }
                     }
                 }
@@ -117,7 +120,7 @@ fun VocabScreen(onReview: () -> Unit) {
                                 Spacer(Modifier.width(8.dp))
                                 val r = (Memory.recall(w, now) * 100).toInt()
                                 Text(
-                                    "память $r%",
+                                    stringResource(R.string.vocab_memory_pct, r),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (r < 70) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -127,10 +130,10 @@ fun VocabScreen(onReview: () -> Unit) {
                             }
                         }
                         IconButton(onClick = { app.player.speakOnce(w.word) }) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести")
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.vocab_speak))
                         }
                         IconButton(onClick = { scope.launch { app.db.words().delete(w) } }) {
-                            Icon(Icons.Filled.Delete, "Удалить")
+                            Icon(Icons.Filled.Delete, stringResource(R.string.vocab_delete))
                         }
                     }
                 }
@@ -172,20 +175,22 @@ private fun Examples(w: SavedWord, expanded: Boolean, onToggle: () -> Unit) {
         )
     }
     if (all.size > 1) Text(
-        if (expanded) "свернуть" else "ещё примеров: ${all.size - 1}",
+        if (expanded) stringResource(R.string.vocab_collapse) else stringResource(R.string.vocab_more_examples, all.size - 1),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 4.dp),
     )
 }
 
-private enum class VocabFilter(val label: String) { ALL("Все"), WORDS("Слова"), PHRASES("Фразы") }
+private enum class VocabFilter(@StringRes val label: Int) {
+    ALL(R.string.vocab_filter_all), WORDS(R.string.vocab_filter_words), PHRASES(R.string.vocab_filter_phrases)
+}
 
 @Composable
 private fun PhraseBadge() {
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(6.dp)) {
         Text(
-            "фраза",
+            stringResource(R.string.vocab_phrase_badge),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

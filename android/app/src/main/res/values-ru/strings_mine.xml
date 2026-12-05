@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Пары на время» (pairs/) -->
+    <string name="pairs_title">Пары на время</string>
+    <string name="pairs_mode_text">Слово — перевод</string>
+    <string name="pairs_mode_audio">На слух</string>
+    <string name="pairs_setup_intro">Слева испанские слова, справа переводы. %1$d раунда по %2$s пар, в каждом свои слова: раунд кончается, когда собраны все его пары.</string>
+    <string name="pairs_setup_rules">Ошибка — минус %1$d с, %2$d пар подряд без ошибок — плюс %3$d с. Очки: %4$d за пару и по одному за каждую секунду, оставшуюся после раунда. Расписание повторений не меняется; слова с ошибками в конце можно отправить в повторение.</string>
+    <string name="pairs_mode">Режим</string>
+    <string name="pairs_hint_text">Узнать слово глазами — быстро.</string>
+    <string name="pairs_hint_audio">Слева кнопки с динамиком: нажмите — услышите слово, найдите его перевод. Понимать речь на слух.</string>
+    <string name="pairs_round_times">Время на раунды: %1$s.</string>
+    <string name="pairs_speak_matched">Произносить слово собранной пары</string>
+    <string name="pairs_best">Рекорд: %1$d очков</string>
+    <string name="pairs_need_words">Нужно хотя бы %1$d сохранённых слов, сейчас %2$d.</string>
+    <string name="pairs_start">Начать</string>
+    <string name="pairs_round_of">Раунд %1$d из %2$d</string>
+    <string name="pairs_pairs_count">Пары: %1$d / %2$d</string>
+    <string name="pairs_mistakes">Ошибок: %1$d</string>
+    <string name="pairs_listen">Послушать</string>
+    <string name="pairs_round_done">Раунд %1$d пройден ✓</string>
+    <plurals name="pairs_round_bonus">
+        <item quantity="one">Осталось времени: %1$d с → +%1$d очко · всего %2$d</item>
+        <item quantity="few">Осталось времени: %1$d с → +%1$d очка · всего %2$d</item>
+        <item quantity="many">Осталось времени: %1$d с → +%1$d очков · всего %2$d</item>
+        <item quantity="other">Осталось времени: %1$d с → +%1$d очков · всего %2$d</item>
+    </plurals>
+    <string name="pairs_next_round">%1$d новых пар · %2$s</string>
+    <string name="pairs_start_round">Начать раунд %1$d</string>
+    <string name="pairs_result_record">Новый рекорд! 🎉</string>
+    <string name="pairs_result_all_rounds">Все раунды пройдены! 🎉</string>
+    <string name="pairs_result_time_up">Время вышло ⏱</string>
+    <string name="pairs_result_over">Игра окончена</string>
+    <string name="pairs_points">Очки: %1$d</string>
+    <string name="pairs_rounds_done">Раундов пройдено: %1$d из %2$d · пар: %3$d</string>
+    <string name="pairs_best_mode">Рекорд (%1$s): %2$d</string>
+    <string name="pairs_missed">С ошибками</string>
+    <string name="pairs_sent">Отправлены в повторение</string>
+    <string name="pairs_send_missed">В повторение (%1$d)</string>
+    <string name="pairs_again">Ещё раз</string>
+    <string name="pairs_mode_settings">Режим и настройки</string>
+
+    <!-- Распознавание речи (speech/Speech.kt) -->
+    <string name="speech_unavailable">Распознавание речи на телефоне недоступно</string>
+    <string name="speech_no_mic_access">Нет доступа к микрофону</string>
+    <string name="speech_start_failed">Не удалось запустить распознавание</string>
+    <string name="speech_mic_failed">Не удалось включить микрофон</string>
+    <string name="speech_mic_busy">Микрофон не включился. Закройте приложения, которые могут его занимать, и попробуйте снова</string>
+    <string name="speech_mic_no_response">Микрофон не отвечает — попробуйте ещё раз</string>
+    <string name="speech_mic_not_ready">Микрофон ещё не включился. Нажмите, дождитесь вибрации и говорите</string>
+    <string name="speech_no_voice">Микрофон не слышит голоса. Говорите громче или ближе к телефону</string>
+    <string name="speech_err_network_timeout">Сеть не отвечает. Попробуйте ещё раз</string>
+    <string name="speech_err_network">Нужен интернет (испанская модель офлайн не установлена)</string>
+    <string name="speech_err_audio">Ошибка микрофона</string>
+    <string name="speech_err_server">Ошибка сервиса распознавания</string>
+    <string name="speech_err_client">Распознавание прервано</string>
+    <string name="speech_err_speech_timeout">Ничего не слышно — попробуйте ещё раз</string>
+    <string name="speech_err_no_match">Не расслышал — скажите ещё раз, чётче</string>
+    <string name="speech_err_busy">Распознаватель занят — повторите</string>
+    <string name="speech_err_too_many">Слишком много запросов — подождите немного</string>
+    <string name="speech_err_disconnected">Сервис распознавания отключился — повторите</string>
+    <string name="speech_err_language_not_supported">Испанский (Испания) не поддерживается распознавателем</string>
+    <string name="speech_err_language_unavailable">Испанская модель пока недоступна (возможно, скачивается)</string>
+    <string name="speech_err_other">Ошибка распознавания (%1$d)</string>
+    <string name="speech_tap_and_say">Нажмите и скажите вслух</string>
+    <string name="speech_turning_on">Включаю микрофон… говорите после вибрации</string>
+    <string name="speech_speak_pauses">Говорите, можно с паузами. Нажмите ■, когда закончите</string>
+    <string name="speech_speak_tap_to_end">Говорите… (нажмите, чтобы закончить)</string>
+    <string name="speech_cancel">Отмена</string>
+    <string name="speech_score_great">%1$d%% — отлично! ✓</string>
+    <string name="speech_score_try_again">%1$d%% — попробуйте ещё раз</string>
+    <string name="speech_tap_to_repeat">Нажмите микрофон, чтобы повторить</string>
+    <string name="speech_tap_to_retry">Нажмите микрофон, чтобы попробовать снова</string>
+    <string name="speech_no_permission">Без доступа к микрофону приложение не услышит ваш ответ. Разрешите микрофон в настройках.</string>
+    <string name="speech_open_settings">Открыть настройки</string>
+    <string name="speech_stop_manual">Конец записи: по кнопке ■ (сменить)</string>
+    <string name="speech_stop_pause">Конец записи: на паузе (сменить)</string>
+    <string name="speech_engine_offline">Распознавание: на телефоне, офлайн (сменить)</string>
+    <string name="speech_engine_google">Распознавание: Google, онлайн (сменить)</string>
+    <string name="speech_you_said">Вы сказали: «%1$s»</string>
+    <string name="speech_finish">Закончить</string>
+    <string name="speech_say">Сказать</string>
+
+    <!-- Записать себя (ui/VoiceCompare.kt) -->
+    <string name="voice_stop">■ Стоп</string>
+    <string name="voice_record">🎙 Записать себя</string>
+    <string name="voice_compare">▶ Диктор → вы</string>
+
+    <!-- «Мои фразы» (ui/MyPhrasesScreens.kt, model/Personal.kt) -->
+    <plurals name="mine_arrived">
+        <item quantity="one">Пришли переводы: +%1$d фраза в повторение</item>
+        <item quantity="few">Пришли переводы: +%1$d фразы в повторение</item>
+        <item quantity="many">Пришли переводы: +%1$d фраз в повторение</item>
+        <item quantity="other">Пришли переводы: +%1$d фраз в повторение</item>
+    </plurals>
+    <string name="mine_card_title">🙋 Мои фразы</string>
+    <string name="mine_card_text">Расскажите о себе и запишите, что хотите уметь сказать, — по-русски. Переводы придут в повторение.</string>
+    <string name="mine_card_counts">Обо мне: %1$d из %2$d · «как сказать»: %3$d</string>
+    <string name="mine_title">Мои фразы</string>
+    <string name="mine_how_title">Как это работает</string>
+    <string name="mine_how_1">1. Пишите по-русски: ответы о себе или что хотите уметь сказать.</string>
+    <string name="mine_how_2">2. Дома включите на Mac сервер (телефон найдёт его сам по Wi-Fi):</string>
+    <string name="mine_how_3">3. Переводы с озвучкой сами придут в повторение. Кружок ниже — связь с Mac; нажмите, чтобы ввести код.</string>
+    <string name="mine_tab_about">Обо мне</string>
+    <string name="mine_tab_ask">Как сказать…</string>
+    <string name="mine_train_button">🗣 Тренировка: расскажите о себе (%1$d)</string>
+    <string name="mine_pronounce">Произнести</string>
+    <string name="mine_save">Сохранить</string>
+    <string name="mine_cancel">Отмена</string>
+    <string name="mine_answer_in_russian">Ответить по-русски</string>
+    <string name="mine_waiting">⏳ Ждёт перевода на Mac</string>
+    <string name="mine_edit_answer">Изменить ответ</string>
+    <string name="mine_ask_title">Что хотите уметь сказать?</string>
+    <string name="mine_ask_hint">Например, то, что не получилось сказать сегодня: «у меня течёт кран», «можно перенести встречу на пятницу?»</string>
+    <string name="mine_ask_placeholder">По-русски…</string>
+    <string name="mine_add">Добавить</string>
+    <string name="mine_delete">Удалить</string>
+    <string name="mine_train_title">Расскажите о себе</string>
+    <string name="mine_train_progress">%1$d из %2$d</string>
+    <string name="mine_train_done_title">Готово! 🎉</string>
+    <string name="mine_train_counted">Ответов засчитано: %1$d из %2$d</string>
+    <string name="mine_train_again">Ещё раз</string>
+    <string name="mine_train_done">Готово</string>
+    <string name="mine_train_replay">Ещё раз</string>
+    <string name="mine_train_great">Отлично! ✓</string>
+    <string name="mine_train_your_answer">Ваш ответ:</string>
+    <string name="mine_train_count_anyway">Я ответил правильно — засчитать</string>
+    <string name="mine_train_next">Дальше</string>
+    <string name="mine_train_skip">Пропустить ⏭</string>
+
+    <!-- Вопросы «Обо мне» в интерфейсе (русский текст для Mac остаётся в model/Personal.kt) -->
+    <string name="mine_q_name">Как вас зовут?</string>
+    <string name="mine_q_from">Откуда вы?</string>
+    <string name="mine_q_live">Где вы живёте?</string>
+    <string name="mine_q_time_spain">Сколько вы уже в Испании?</string>
+    <string name="mine_q_why_spain">Почему вы в Испании?</string>
+    <string name="mine_q_job">Чем вы занимаетесь?</string>
+    <string name="mine_q_work_where">Где вы работаете или учитесь?</string>
+    <string name="mine_q_family">Расскажите о своей семье</string>
+    <string name="mine_q_live_with">С кем вы живёте?</string>
+    <string name="mine_q_age">Сколько вам лет?</string>
+    <string name="mine_q_languages">Какие языки вы знаете?</string>
+    <string name="mine_q_why_spanish">Зачем вы учите испанский?</string>
+    <string name="mine_q_hobbies">Что вы любите делать в свободное время?</string>
+    <string name="mine_q_weekend">Что вы обычно делаете в выходные?</string>
+    <string name="mine_q_food">Что вы любите есть?</string>
+    <string name="mine_q_spain_like">Что вам нравится в Испании?</string>
+    <string name="mine_q_spain_hard">Что для вас самое трудное здесь?</string>
+    <string name="mine_q_health">Есть ли у вас аллергия или болезни, о которых важно знать?</string>
+    <string name="mine_q_plans">Какие у вас планы на будущее?</string>
+</resources>

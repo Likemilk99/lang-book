@@ -32,18 +32,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.lectura.R
 
 @Composable
 fun SayEsView(ex: Exercise.SayEs, answered: Boolean, onShowAnswer: () -> Unit, onAnswer: (Answer) -> Unit) {
     val w = ex.word
-    Instruction(if (w.isPhrase) "Скажите эту фразу по-испански" else "Скажите по-испански")
+    Instruction(stringResource(if (w.isPhrase) R.string.review_say_phrase_es else R.string.review_say_es))
     Text(w.ru, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    if (!w.isPhrase) Hint(w.grammar)
+    if (!w.isPhrase) Hint(savedLabel(w.grammar))
     Spacer(Modifier.height(24.dp))
     if (answered) return
     SpeakCheck(w.word, w.ref, onShowAnswer, onAnswer)
@@ -54,6 +57,7 @@ fun ClozeInputView(ex: Exercise.ClozeInput, answered: Boolean, onAnswer: (Answer
     var text by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val ctx = LocalContext.current
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     fun check() {
@@ -63,14 +67,14 @@ fun ClozeInputView(ex: Exercise.ClozeInput, answered: Boolean, onAnswer: (Answer
         val result = when {
             right.any { TextMatch.same(text, it) } -> Answer(Outcome.CORRECT)
             right.any { TextMatch.sameLoose(text, it) } ->
-                Answer(Outcome.HARD, "Почти! Обратите внимание на ударения и ñ: «${ex.cloze.answer}»")
-            else -> Answer(Outcome.WRONG, "Вы написали: «${text.trim()}»")
+                Answer(Outcome.HARD, ctx.getString(R.string.review_almost_accents, ex.cloze.answer))
+            else -> Answer(Outcome.WRONG, ctx.getString(R.string.review_you_wrote, text.trim()))
         }
         wrong = result.outcome == Outcome.WRONG
         onAnswer(result)
     }
 
-    Instruction(if (ex.word.isPhrase) "Впишите пропущенную фразу" else "Впишите пропущенное слово")
+    Instruction(stringResource(if (ex.word.isPhrase) R.string.review_type_missing_phrase else R.string.review_type_missing_word))
     ClozeText(ex.cloze, revealed = answered)
     Text(
         "(${ex.word.ru})",
@@ -86,7 +90,7 @@ fun ClozeInputView(ex: Exercise.ClozeInput, answered: Boolean, onAnswer: (Answer
         enabled = !answered,
         isError = wrong,
         singleLine = true,
-        label = { Text("Ответ по-испански") },
+        label = { Text(stringResource(R.string.review_answer_es)) },
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
@@ -100,7 +104,7 @@ fun ClozeInputView(ex: Exercise.ClozeInput, answered: Boolean, onAnswer: (Answer
             onClick = { check() },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp),
-        ) { Text("Проверить") }
+        ) { Text(stringResource(R.string.review_check)) }
         DontKnow { onAnswer(Answer(Outcome.WRONG)) }
     }
 }
@@ -110,18 +114,19 @@ fun ClozeInputView(ex: Exercise.ClozeInput, answered: Boolean, onAnswer: (Answer
 fun BuildSentenceView(ex: Exercise.BuildSentence, answered: Boolean, onAnswer: (Answer) -> Unit) {
     val placed = remember { mutableStateListOf<Int>() }
     var triedOnce by remember { mutableStateOf(false) }
+    val secondTry = stringResource(R.string.review_second_try)
 
     fun check() {
         val built = placed.map { TextMatch.norm(ex.tiles[it]) }
         val ok = built == ex.target.map { TextMatch.norm(it) }
         when {
-            ok -> onAnswer(if (triedOnce) Answer(Outcome.HARD, "Со второй попытки") else Answer(Outcome.CORRECT))
+            ok -> onAnswer(if (triedOnce) Answer(Outcome.HARD, secondTry) else Answer(Outcome.CORRECT))
             !triedOnce -> triedOnce = true
             else -> onAnswer(Answer(Outcome.WRONG))
         }
     }
 
-    Instruction("Соберите фразу по-испански")
+    Instruction(stringResource(R.string.review_build_phrase))
     Text(
         ex.word.sentenceRu,
         style = MaterialTheme.typography.headlineSmall,
@@ -158,7 +163,7 @@ fun BuildSentenceView(ex: Exercise.BuildSentence, answered: Boolean, onAnswer: (
     }
     if (triedOnce && !answered) {
         Text(
-            "Пока не так — попробуйте ещё раз",
+            stringResource(R.string.review_not_yet),
             color = Warn,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 12.dp),
@@ -166,12 +171,12 @@ fun BuildSentenceView(ex: Exercise.BuildSentence, answered: Boolean, onAnswer: (
     }
     if (!answered) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { placed.clear() }, enabled = placed.isNotEmpty()) { Text("Сбросить") }
+            TextButton(onClick = { placed.clear() }, enabled = placed.isNotEmpty()) { Text(stringResource(R.string.review_reset)) }
             Button(
                 onClick = { check() },
                 enabled = placed.size == ex.tiles.size,
                 modifier = Modifier.weight(1f).height(52.dp),
-            ) { Text("Проверить") }
+            ) { Text(stringResource(R.string.review_check)) }
         }
         DontKnow { onAnswer(Answer(Outcome.WRONG)) }
     }

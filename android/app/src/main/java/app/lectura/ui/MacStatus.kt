@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.MacLink
 import app.lectura.data.MacLink.Status
 import app.lectura.data.PersonalRepository
@@ -56,7 +58,7 @@ fun MacLinkWhileVisible() {
         onPauseOrDispose { mac.release() }
     }
     LaunchedEffect(Unit) {
-        mac.arrived.collect { n -> Toast.makeText(ctx, "Пришли переводы с Mac: +$n фраз в повторение", Toast.LENGTH_LONG).show() }
+        mac.arrived.collect { n -> Toast.makeText(ctx, ctx.getString(R.string.mac_translations_arrived, n), Toast.LENGTH_LONG).show() }
     }
 }
 
@@ -83,17 +85,39 @@ fun MacStatusDot(status: Status, size: Dp = 10.dp) {
 }
 
 /** Короткая подпись к кружку. */
-fun macStatusText(s: MacLink.State, pending: Int = 0): String = when (s.status) {
-    Status.SEARCHING -> "Ищу Mac…"
-    Status.OFFLINE -> "Mac не найден" + if (pending > 0) " · ждут перевода: $pending" else ""
-    Status.NEED_CODE -> if (s.wrongCode) "Mac не принял код" else "Mac найден — нужен код"
-    Status.IDLE -> "Mac на связи" + if (pending > 0) " · ждут: $pending" else ""
-    Status.BUSY -> when (s.phase) {
-        "готовлю голос" -> "Mac готовится"
-        "озвучиваю" -> "Mac озвучивает"
-        "жду конца разговора" -> "Mac ждёт конца разговора"
-        else -> "Mac переводит"
-    } + if (s.queue > 0) " · в работе: ${s.queue}" else ""
+@Composable
+fun macStatusText(s: MacLink.State, pending: Int = 0): String =
+    macStatusParts(s, pending).map { (id, arg) -> if (arg == null) stringResource(id) else stringResource(id, arg) }
+        .joinToString(" · ")
+
+/** The status line as (string id, count argument) parts joined with " · "; pure, so unit tests can check it. */
+internal fun macStatusParts(s: MacLink.State, pending: Int = 0): List<Pair<Int, Int?>> = when (s.status) {
+    Status.SEARCHING -> listOf(R.string.mac_searching to null)
+    Status.OFFLINE -> listOf(R.string.mac_offline to null) +
+        if (pending > 0) listOf(R.string.mac_waiting_translation to pending) else emptyList()
+    Status.NEED_CODE -> listOf((if (s.wrongCode) R.string.mac_wrong_code else R.string.mac_need_code) to null)
+    Status.IDLE -> listOf(R.string.mac_online to null) +
+        if (pending > 0) listOf(R.string.mac_waiting to pending) else emptyList()
+    // The phase is a wire value from pipeline/server.py (Russian); it is only matched here.
+    Status.BUSY -> listOf(
+        when (s.phase) {
+            "готовлю голос" -> R.string.mac_preparing
+            "озвучиваю" -> R.string.mac_voicing
+            "жду конца разговора" -> R.string.mac_waiting_chat
+            else -> R.string.mac_translating
+        } to null,
+    ) + if (s.queue > 0) listOf(R.string.mac_in_work to s.queue) else emptyList()
+}
+
+/** The server's phase (a Russian wire value, see pipeline/server.py set_phase) in the interface language. */
+@Composable
+private fun macPhaseText(phase: String): String = when (phase) {
+    "", "перевожу" -> stringResource(R.string.mac_phase_translating)
+    "готовлю голос" -> stringResource(R.string.mac_phase_voice)
+    "загружаю модель" -> stringResource(R.string.mac_phase_model)
+    "жду конца разговора" -> stringResource(R.string.mac_phase_waiting)
+    "озвучиваю" -> stringResource(R.string.mac_phase_voicing)
+    else -> phase
 }
 
 /** Кружок с подписью; по нажатию — подробности и код. */
@@ -123,37 +147,37 @@ private fun MacDialog(s: MacLink.State, onClose: () -> Unit) {
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MacStatusDot(s.status, 14.dp)
-                Text("Mac для «Моих фраз»")
+                Text(stringResource(R.string.mac_dialog_title))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     when (s.status) {
-                        Status.SEARCHING -> "Ищу Mac в сети Wi-Fi…"
-                        Status.OFFLINE -> "Mac не найден. Дома, в той же сети Wi-Fi, запустите на Mac в папке проекта:"
-                        Status.NEED_CODE -> if (s.wrongCode) "Mac не принял код — введите тот, что показан в окне сервера." else "Mac найден. Введите код из окна сервера на Mac."
-                        Status.IDLE -> "Mac на связи (${s.host}). Новые записи сразу уходят на перевод."
-                        Status.BUSY -> "Mac работает: ${s.phase.ifBlank { "перевожу" }}" +
+                        Status.SEARCHING -> stringResource(R.string.mac_d_searching)
+                        Status.OFFLINE -> stringResource(R.string.mac_d_offline)
+                        Status.NEED_CODE -> stringResource(if (s.wrongCode) R.string.mac_d_wrong_code else R.string.mac_d_need_code)
+                        Status.IDLE -> stringResource(R.string.mac_d_online, s.host)
+                        Status.BUSY -> stringResource(R.string.mac_d_busy, macPhaseText(s.phase)) +
                             (if (s.current.isNotBlank()) " — «${s.current}»" else "") +
-                            (if (s.queue > 1) ". В очереди ещё ${s.queue - 1}." else ".")
+                            (if (s.queue > 1) ". " + stringResource(R.string.mac_d_queue, s.queue - 1) + "." else ".")
                     },
                 )
                 if (s.status == Status.OFFLINE || s.status == Status.SEARCHING) {
                     Text(PersonalRepository.MAC_COMMAND, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Записи подождут: переводы придут, когда Mac будет на связи. Без Wi-Fi можно по кабелю: python3 pipeline/personal.py",
+                        stringResource(R.string.mac_d_later),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (s.error.isNotBlank()) {
-                    Text("Последняя ошибка на Mac: ${s.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.mac_d_error, s.error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(
                     value = code,
                     onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) },
-                    label = { Text("Код с Mac") },
+                    label = { Text(stringResource(R.string.mac_code)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
@@ -161,9 +185,9 @@ private fun MacDialog(s: MacLink.State, onClose: () -> Unit) {
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it.trim() },
-                    label = { Text("Адрес Mac (обычно не нужен)") },
+                    label = { Text(stringResource(R.string.mac_address)) },
                     placeholder = { Text("192.168.1.5:8765") },
-                    supportingText = { Text(if (addressOk) "Пусто — найти автоматически" else "Например: 192.168.1.5:8765") },
+                    supportingText = { Text(stringResource(if (addressOk) R.string.mac_address_auto else R.string.mac_address_example)) },
                     isError = !addressOk,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -177,8 +201,8 @@ private fun MacDialog(s: MacLink.State, onClose: () -> Unit) {
                 app.prefs.macAddress = address
                 app.mac.reconnect()
                 onClose()
-            }, enabled = addressOk) { Text("Сохранить") }
+            }, enabled = addressOk) { Text(stringResource(R.string.mac_save)) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Закрыть") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.mac_close)) } },
     )
 }

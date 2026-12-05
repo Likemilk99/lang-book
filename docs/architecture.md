@@ -34,9 +34,10 @@
 - `MainActivity` has four tabs: **Главная · Говорить · Повторение · Словарь**. The start destination is `home`. The review tab shows a badge with the number of due items.
 - Library and Grammar are sections opened from Home and have «Назад».
 - Helpers: `NavHostController.openTab(route)` switches tabs; `openRoute(route)` switches to a tab or pushes a screen.
-- Routes: `library`, `grammar`, `grammar/{id}`, `grammar/{id}/practice`, `progress`, `bookstats/{id}`, `reader/{id}`, `questions/{id}/{ch}`, `speak/{id}/{ch}/{mode}`, `phrasebook/{level}[/{theme}[/train]]`, `scenario/{id}[/{step}]`, `chat`, `mine`, `mine/train`, `lessons`, `listen`, `pairs`.
+- Routes: `library`, `grammar`, `grammar/{id}`, `grammar/{id}/practice`, `progress`, `settings`, `bookstats/{id}`, `reader/{id}`, `questions/{id}/{ch}`, `speak/{id}/{ch}/{mode}`, `phrasebook/{level}[/{theme}[/train]]`, `scenario/{id}[/{step}]`, `chat`, `mine`, `mine/train`, `lessons`, `listen`, `pairs`.
 
 ## Language
 - Spanish is Peninsular only (vosotros, Spain vocabulary).
-- The interface and translations are in Russian.
+- The interface is in English or Russian (system language or Settings): [interface-language.md](interface-language.md).
+- The translations in the content are in Russian.
 - Content focuses on conversational Spanish and dialogues.

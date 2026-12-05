@@ -1,5 +1,7 @@
 package app.lectura.data
 
+import androidx.annotation.StringRes
+import app.lectura.R
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.random.Random
@@ -12,11 +14,11 @@ import kotlin.random.Random
 object Memory {
     private const val DAY = 24.0 * 60 * 60 * 1000
 
-    enum class Level(val label: String) {
-        NEW("Новые"),
-        LEARNING("Учу"),
-        KNOWN("Знаю"),
-        STRONG("Крепко"),
+    enum class Level(@StringRes val label: Int) {
+        NEW(R.string.memory_level_new),
+        LEARNING(R.string.memory_level_learning),
+        KNOWN(R.string.memory_level_known),
+        STRONG(R.string.memory_level_strong),
     }
 
     fun level(w: SavedWord): Level = when {

@@ -78,12 +78,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.ChatAsk
 import app.lectura.data.ChatMsg
 import app.lectura.data.ChatState
@@ -93,6 +96,7 @@ import app.lectura.data.today
 import app.lectura.model.BriefWord
 import app.lectura.model.CHAT_LEVELS
 import app.lectura.model.CHAT_TOPICS
+import app.lectura.model.ChatGoal
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatTopic
 import app.lectura.model.ChatVoice
@@ -105,6 +109,7 @@ import app.lectura.model.customChatTopic
 import app.lectura.model.dropNumberGloss
 import app.lectura.speech.SpeechInput
 import app.lectura.speech.SpeechTts
+import app.lectura.str
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -118,11 +123,11 @@ fun LiveChatCard(onOpen: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("🗨️ Живой разговор", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.chat_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             val s = st
             Text(
-                if (s != null) "Идёт разговор: ${s.topic.emoji} ${s.topic.title} · ${s.level}. Нажмите, чтобы продолжить."
-                else "Свободный разговор с персонажем на вашем уровне: голосом или текстом, с подсказками. Нужен Mac.",
+                if (s != null) stringResource(R.string.chat_card_ongoing, s.topic.emoji, topicTitle(s.topic), s.level)
+                else stringResource(R.string.chat_card_desc),
                 style = MaterialTheme.typography.bodySmall,
             )
             MacStatusRow(0, clickable = false)
@@ -174,19 +179,19 @@ private fun StoryCard(c: StoryChain, enabled: Boolean, onPlay: (StoryEpisode) ->
             }
             val e = c.episodes.getOrNull(c.current)
             if (e == null) {
-                Text("История пройдена 🎉 Эпизоды можно сыграть ещё раз — каждый раз ситуация будет другой.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.chat_story_finished), style = MaterialTheme.typography.bodySmall)
             } else {
-                Text("Эпизод ${c.current + 1}: ${e.emoji} ${e.title}", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.chat_story_episode, c.current + 1, e.emoji, e.title), style = MaterialTheme.typography.titleSmall)
                 if (e.teaser.isNotBlank()) Text(e.teaser, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, modifier = Modifier.padding(end = 12.dp))
                 if (e.targets.isNotEmpty()) {
                     Text(
-                        "Новые слова: " + e.targets.joinToString(", ") { it.es },
+                        stringResource(R.string.chat_new_words, e.targets.joinToString(", ") { it.es }),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(end = 12.dp),
                     )
                 }
-                Button(onClick = { onPlay(e) }, enabled = enabled) { Text("▶ Играть") }
+                Button(onClick = { onPlay(e) }, enabled = enabled) { Text(stringResource(R.string.chat_play)) }
             }
         }
     }
@@ -207,7 +212,7 @@ private fun SuggestedCard(t: ChatTopic, stat: TopicStat?, enabled: Boolean, onSt
                 if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
                 if (t.targets.isNotEmpty()) {
                     Text(
-                        "Новые слова: " + t.targets.joinToString(", ") { it.es },
+                        stringResource(R.string.chat_new_words, t.targets.joinToString(", ") { it.es }),
                         style = MaterialTheme.typography.bodySmall,
                         fontStyle = FontStyle.Italic,
                     )
@@ -219,23 +224,103 @@ private fun SuggestedCard(t: ChatTopic, stat: TopicStat?, enabled: Boolean, onSt
     }
 }
 
+/** What [topicStatText] shows: times practised, whole days since the last time (null — never), best goals reached. */
+internal data class TopicStatParts(val count: Int, val days: Int?, val best: Int, val goals: Int)
+
+internal fun topicStatParts(s: TopicStat, now: Long = System.currentTimeMillis()) = TopicStatParts(
+    count = s.count,
+    days = if (s.last <= 0) null else ((now - s.last) / 86_400_000L).toInt(),
+    best = s.best,
+    goals = s.goals,
+)
+
 /** «✓ 3 раза · вчера · цели 3/3»: a repeated topic is a new situation and one step harder (the Mac remembers). */
-internal fun topicStatText(s: TopicStat, now: Long = System.currentTimeMillis()): String {
-    val times = when {
-        s.count % 10 == 1 && s.count % 100 != 11 -> "раз"
-        s.count % 10 in 2..4 && s.count % 100 !in 12..14 -> "раза"
-        else -> "раз"
-    }
-    val days = ((now - s.last) / 86_400_000L).toInt()
+@Composable
+private fun topicStatText(s: TopicStat): String {
+    val p = topicStatParts(s)
+    val d = p.days
     val ago = when {
-        s.last <= 0 -> ""
-        days < 1 -> "сегодня"
-        days < 2 -> "вчера"
-        else -> "$days дн. назад"
+        d == null -> null
+        d < 1 -> stringResource(R.string.chat_stat_today)
+        d < 2 -> stringResource(R.string.chat_stat_yesterday)
+        else -> stringResource(R.string.chat_stat_days_ago, d)
     }
-    return listOfNotNull("✓ ${s.count} $times", ago.ifBlank { null }, if (s.goals > 0) "цели ${s.best}/${s.goals}" else null)
-        .joinToString(" · ")
+    val goals = if (p.goals > 0) stringResource(R.string.chat_stat_goals, p.best, p.goals) else null
+    return listOfNotNull(pluralStringResource(R.plurals.chat_stat_times, p.count, p.count), ago, goals).joinToString(" · ")
 }
+
+/*
+ * Built-in topics (CHAT_TOPICS) keep their Russian title and goals as wire values (they go to the Mac and match
+ * web/src/lib/topics.json); the interface shows them from resources. Topics from the Mac and custom ones are content.
+ */
+private val TOPIC_TITLES = mapOf(
+    "cafe" to R.string.chat_topic_cafe,
+    "neighbour" to R.string.chat_topic_neighbour,
+    "market" to R.string.chat_topic_market,
+    "pharmacy" to R.string.chat_topic_pharmacy,
+    "doctor" to R.string.chat_topic_doctor,
+    "flat" to R.string.chat_topic_flat,
+    "repair" to R.string.chat_topic_repair,
+    "directions" to R.string.chat_topic_directions,
+    "train" to R.string.chat_topic_train,
+    "restaurant" to R.string.chat_topic_restaurant,
+    "colleague" to R.string.chat_topic_colleague,
+    "meetup" to R.string.chat_topic_meetup,
+    "padron" to R.string.chat_topic_padron,
+)
+
+private val GOAL_TEXTS = mapOf(
+    "cafe/drink" to R.string.chat_goal_cafe_drink,
+    "cafe/food" to R.string.chat_goal_cafe_food,
+    "cafe/pay" to R.string.chat_goal_cafe_pay,
+    "neighbour/name" to R.string.chat_goal_neighbour_name,
+    "neighbour/from" to R.string.chat_goal_neighbour_from,
+    "neighbour/job" to R.string.chat_goal_neighbour_job,
+    "neighbour/bye" to R.string.chat_goal_neighbour_bye,
+    "market/ask" to R.string.chat_goal_market_ask,
+    "market/price" to R.string.chat_goal_market_price,
+    "market/pay" to R.string.chat_goal_market_pay,
+    "pharmacy/symptom" to R.string.chat_goal_pharmacy_symptom,
+    "pharmacy/how" to R.string.chat_goal_pharmacy_how,
+    "pharmacy/pay" to R.string.chat_goal_pharmacy_pay,
+    "doctor/symptom" to R.string.chat_goal_doctor_symptom,
+    "doctor/since" to R.string.chat_goal_doctor_since,
+    "doctor/allergy" to R.string.chat_goal_doctor_allergy,
+    "doctor/advice" to R.string.chat_goal_doctor_advice,
+    "flat/free" to R.string.chat_goal_flat_free,
+    "flat/price" to R.string.chat_goal_flat_price,
+    "flat/visit" to R.string.chat_goal_flat_visit,
+    "repair/problem" to R.string.chat_goal_repair_problem,
+    "repair/address" to R.string.chat_goal_repair_address,
+    "repair/when" to R.string.chat_goal_repair_when,
+    "repair/price" to R.string.chat_goal_repair_price,
+    "directions/ask" to R.string.chat_goal_directions_ask,
+    "directions/check" to R.string.chat_goal_directions_check,
+    "directions/thanks" to R.string.chat_goal_directions_thanks,
+    "train/ticket" to R.string.chat_goal_train_ticket,
+    "train/time" to R.string.chat_goal_train_time,
+    "train/pay" to R.string.chat_goal_train_pay,
+    "restaurant/first" to R.string.chat_goal_restaurant_first,
+    "restaurant/drink" to R.string.chat_goal_restaurant_drink,
+    "restaurant/bill" to R.string.chat_goal_restaurant_bill,
+    "colleague/weekend" to R.string.chat_goal_colleague_weekend,
+    "colleague/ask" to R.string.chat_goal_colleague_ask,
+    "colleague/plan" to R.string.chat_goal_colleague_plan,
+    "meetup/propose" to R.string.chat_goal_meetup_propose,
+    "meetup/when" to R.string.chat_goal_meetup_when,
+    "meetup/where" to R.string.chat_goal_meetup_where,
+    "padron/what" to R.string.chat_goal_padron_what,
+    "padron/docs" to R.string.chat_goal_padron_docs,
+    "padron/data" to R.string.chat_goal_padron_data,
+)
+
+/** A topic's title in the interface language (built-in topics only; others as they came). */
+@Composable
+private fun topicTitle(t: ChatTopic): String = TOPIC_TITLES[t.id]?.let { stringResource(it) } ?: t.title
+
+/** A goal of [t] in the interface language (built-in topics only; others as they came). */
+@Composable
+private fun goalText(t: ChatTopic, g: ChatGoal): String = GOAL_TEXTS["${t.id}/${g.id}"]?.let { stringResource(it) } ?: g.ru
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -279,8 +364,8 @@ private fun ChatSetup(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Живой разговор") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.chat_screen_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -291,8 +376,7 @@ private fun ChatSetup(onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Собеседник играет роль в сцене и говорит на вашем уровне. Отвечайте голосом или текстом — " +
-                        "можно вставить русское слово, если не знаете испанского. «Подсказка» внизу покажет слова и пример ответа.",
+                    stringResource(R.string.chat_setup_intro),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -300,14 +384,14 @@ private fun ChatSetup(onBack: () -> Unit) {
                 MacStatusRow(0)
                 if (online && !mac.chat) {
                     Text(
-                        "Сервер на Mac старой версии — перезапустите его (Lectura Server.command).",
+                        stringResource(R.string.chat_server_old),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
             item {
-                Text("Уровень", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.chat_level), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CHAT_LEVELS.forEach { l ->
                         FilterChip(selected = level == l, onClick = { level = l }, label = { Text(l) })
@@ -317,21 +401,20 @@ private fun ChatSetup(onBack: () -> Unit) {
             item { VoiceSettings(mac) }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                    Text("🎮 Истории", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.chat_stories), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = { scope.launch { app.chat.newChain(level) } },
                         enabled = ready && !chainBusy,
-                    ) { Text("Новая история") }
+                    ) { Text(stringResource(R.string.chat_new_story)) }
                 }
                 when {
                     chainBusy -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Text("  Mac придумывает историю под ваш словарь… (~40 с)", style = MaterialTheme.typography.bodySmall)
+                        Text("  " + stringResource(R.string.chat_story_busy), style = MaterialTheme.typography.bodySmall)
                     }
                     chainError.isNotBlank() -> Text(chainError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     chains.isEmpty() -> Text(
-                        "Сюжет из 5–7 сцен с одними и теми же героями: каждая следующая открывается, когда пройдена " +
-                            "предыдущая, и немного сложнее. Герои помнят, что было раньше.",
+                        stringResource(R.string.chat_stories_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -342,23 +425,23 @@ private fun ChatSetup(onBack: () -> Unit) {
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                    Text("✨ Для вас", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.chat_for_you), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = { scope.launch { app.chat.suggest(level) } },
                         enabled = ready && !suggesting,
-                    ) { Text(if (suggested.isEmpty()) "Предложить темы" else "Предложить ещё") }
+                    ) { Text(stringResource(if (suggested.isEmpty()) R.string.chat_suggest else R.string.chat_suggest_more)) }
                 }
                 when {
                     suggesting -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         Text(
-                            "  Mac подбирает темы по вашему словарю и ошибкам… (~20 с)",
+                            "  " + stringResource(R.string.chat_suggest_busy),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     suggestError.isNotBlank() -> Text(suggestError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     suggested.isEmpty() -> Text(
-                        "Темы под ваш словарь, ошибки и жизнь в Испании: каждая учит новые частые слова.",
+                        stringResource(R.string.chat_suggest_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -368,14 +451,14 @@ private fun ChatSetup(onBack: () -> Unit) {
                 SuggestedCard(t, stats[t.id], enabled = ready, onStart = { start(t) }, onDismiss = { app.chat.dismiss(t.id) })
             }
             item {
-                Text("Темы", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.chat_topics), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
             }
             items(CHAT_TOPICS, key = { it.id }) { t ->
                 Card(onClick = { if (ready) start(t) }, modifier = Modifier.fillMaxWidth(), enabled = ready) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("${t.emoji} ${t.title}", style = MaterialTheme.typography.titleSmall)
+                        Text("${t.emoji} ${topicTitle(t)}", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            t.goals.joinToString(" · ") { it.ru },
+                            t.goals.map { goalText(t, it) }.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -392,11 +475,11 @@ private fun ChatSetup(onBack: () -> Unit) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("✍️ Своя тема", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.chat_custom_topic), style = MaterialTheme.typography.titleSmall)
                         OutlinedTextField(
                             value = custom,
                             onValueChange = { custom = it.take(300) },
-                            placeholder = { Text("Например: звоню в школу записать ребёнка") },
+                            placeholder = { Text(stringResource(R.string.chat_custom_hint)) },
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 3,
                         )
@@ -406,14 +489,14 @@ private fun ChatSetup(onBack: () -> Unit) {
                                 start(customChatTopic(custom))
                             },
                             enabled = ready && custom.isNotBlank(),
-                        ) { Text("Начать") }
+                        ) { Text(stringResource(R.string.chat_start)) }
                     }
                 }
             }
             if (!ready) {
                 item {
                     Text(
-                        "Разговор ведёт Mac: запустите на нём Lectura Server.command (дома, в той же сети Wi-Fi).",
+                        stringResource(R.string.chat_needs_mac),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -424,15 +507,15 @@ private fun ChatSetup(onBack: () -> Unit) {
     deleting?.let { c ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Удалить историю?") },
-            text = { Text("«${c.title}» и её прогресс пропадут. Пройденные разговоры останутся в журнале на Mac.") },
+            title = { Text(stringResource(R.string.chat_delete_story_title)) },
+            text = { Text(stringResource(R.string.chat_delete_story_text, c.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
                     scope.launch { app.chat.deleteChain(c.id) }
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.chat_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.chat_cancel)) } },
         )
     }
 }
@@ -447,7 +530,7 @@ private fun VoiceSettings(mac: MacLink.State, compact: Boolean = false) {
     var whisper by remember { mutableStateOf(chat.whisper) }
     var autoSend by remember { mutableStateOf(prefs.chatAutoSend) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (!compact) Text("Голос собеседника", style = MaterialTheme.typography.titleSmall)
+        if (!compact) Text(stringResource(R.string.chat_voice_title), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChatVoice.entries.forEach { v ->
                 FilterChip(
@@ -456,17 +539,19 @@ private fun VoiceSettings(mac: MacLink.State, compact: Boolean = false) {
                         voice = v
                         chat.voice = v
                     },
-                    label = { Text(v.title) },
+                    label = { Text(stringResource(v.title)) },
                 )
             }
         }
         if (!compact) {
             Text(
-                when (voice) {
-                    ChatVoice.NONE -> "Только текст — быстрее всего."
-                    ChatVoice.PHONE -> "Системный голос телефона: начинает говорить сразу, как появилась фраза."
-                    ChatVoice.MAC -> "Голос Mac (Qwen3-TTS): живее, но первая фраза звучит примерно через 5 с."
-                },
+                stringResource(
+                    when (voice) {
+                        ChatVoice.NONE -> R.string.chat_voice_none_desc
+                        ChatVoice.PHONE -> R.string.chat_voice_phone_desc
+                        ChatVoice.MAC -> R.string.chat_voice_mac_desc
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -474,21 +559,21 @@ private fun VoiceSettings(mac: MacLink.State, compact: Boolean = false) {
         if (voice == ChatVoice.MAC) {
             if (mac.status in setOf(MacLink.Status.IDLE, MacLink.Status.BUSY) && !mac.macAudio) {
                 Text(
-                    "Mac запущен без голоса — реплики прочитает телефон.",
+                    stringResource(R.string.chat_mac_no_voice),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
             CheckRow(
                 checked = whisper,
-                text = "Проверять озвучку Whisper (медленнее: до 3 попыток на фразу)",
+                text = stringResource(R.string.chat_whisper),
             ) {
                 whisper = it
                 chat.whisper = it
             }
         }
         if (!compact) {
-            CheckRow(checked = autoSend, text = "Голосовой ответ отправлять сразу, без правки") {
+            CheckRow(checked = autoSend, text = stringResource(R.string.chat_auto_send)) {
                 autoSend = it
                 prefs.chatAutoSend = it
             }
@@ -546,7 +631,7 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     Column(Modifier.clickable { app.chat.showBrief(true) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${st.topic.emoji} ${st.topic.title}",
+                                "${st.topic.emoji} ${topicTitle(st.topic)}",
                                 maxLines = 1,
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -554,16 +639,16 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                             Text(" 📋", style = MaterialTheme.typography.titleMedium)
                         }
                         Text(
-                            "${st.level} · ${app.chat.voice.title}",
+                            "${st.level} · ${stringResource(app.chat.voice.title)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
-                    TextButton(onClick = { showSettings = !showSettings }) { Text(if (showSettings) "Готово" else "Звук") }
-                    TextButton(onClick = { summary = true }) { Text("Итог") }
+                    TextButton(onClick = { showSettings = !showSettings }) { Text(stringResource(if (showSettings) R.string.chat_done else R.string.chat_sound)) }
+                    TextButton(onClick = { summary = true }) { Text(stringResource(R.string.chat_summary)) }
                 },
             )
         },
@@ -581,7 +666,7 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     st.topic.goals.forEach { g ->
                         val done = g.id in st.goalsDone
                         Text(
-                            (if (done) "✓ " else "○ ") + g.ru,
+                            (if (done) "✓ " else "○ ") + goalText(st.topic, g),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -601,11 +686,11 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (st.error.isNotBlank()) {
                             Text(st.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { app.chat.retry() }, enabled = !st.busy) { Text("Повторить") }
+                            TextButton(onClick = { app.chat.retry() }, enabled = !st.busy) { Text(stringResource(R.string.chat_retry)) }
                         }
                         if (st.ended) {
-                            Text("Сцена закончилась 🎉", style = MaterialTheme.typography.titleSmall)
-                            TextButton(onClick = { summary = true }) { Text("Итог разговора") }
+                            Text(stringResource(R.string.chat_scene_over), style = MaterialTheme.typography.titleSmall)
+                            TextButton(onClick = { summary = true }) { Text(stringResource(R.string.chat_summary_title)) }
                         }
                     }
                 }
@@ -636,7 +721,7 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     value = input,
                     onValueChange = { input = it.take(1000) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Ответ по-испански") },
+                    placeholder = { Text(stringResource(R.string.chat_answer_hint)) },
                     maxLines = 4,
                 )
                 ChatMic(
@@ -650,7 +735,7 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     },
                 )
                 FilledIconButton(onClick = { send(spoken = false) }, enabled = input.isNotBlank() && !st.busy) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "Отправить")
+                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
                 }
             }
         }
@@ -674,24 +759,24 @@ private fun BriefSheet(st: ChatState, onClose: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("${st.topic.emoji} ${st.topic.title}", style = MaterialTheme.typography.titleLarge)
+            Text("${st.topic.emoji} ${topicTitle(st.topic)}", style = MaterialTheme.typography.titleLarge)
             if (st.topic.goals.isNotEmpty()) {
-                Text("Что нужно сделать:", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.chat_brief_goals), style = MaterialTheme.typography.labelLarge)
                 st.topic.goals.forEach { g ->
-                    Text((if (g.id in st.goalsDone) "✓ " else "○ ") + g.ru, style = MaterialTheme.typography.bodyMedium)
+                    Text((if (g.id in st.goalsDone) "✓ " else "○ ") + goalText(st.topic, g), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             val brief = st.brief
             when {
                 brief != null -> {
                     if (brief.words.isNotEmpty()) {
-                        Text("Полезные слова (нажмите — послушать):", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.chat_brief_words), style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             brief.words.forEach { w -> BriefChip(w, savedKey(w.es) in st.saved) { app.chat.speak(w.es) } }
                         }
                     }
                     if (brief.phrases.isNotEmpty()) {
-                        Text("Обороты:", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.chat_brief_phrases), style = MaterialTheme.typography.labelLarge)
                         brief.phrases.forEach { p ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -699,24 +784,24 @@ private fun BriefSheet(st: ChatState, onClose: () -> Unit) {
                                     if (p.ru.isNotBlank()) Text(p.ru, style = MaterialTheme.typography.bodySmall)
                                 }
                                 IconButton(onClick = { app.chat.speak(p.es.replace("…", "")) }) {
-                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать")
+                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.chat_listen))
                                 }
                             }
                         }
                     }
                 }
                 st.busy -> {
-                    Text("Mac подбирает слова и обороты для этой сцены…", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.chat_brief_busy), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
                 st.error.isNotBlank() -> Text(st.error, color = MaterialTheme.colorScheme.error)
                 else -> Text(
-                    "Подборку слов присылает сервер на Mac — обновите его, чтобы она появилась.",
+                    stringResource(R.string.chat_brief_old),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(if (started) "Вернуться к разговору" else "Начать разговор")
+                Text(stringResource(if (started) R.string.chat_back_to_chat else R.string.chat_start_chat))
             }
         }
     }
@@ -725,8 +810,8 @@ private fun BriefSheet(st: ChatState, onClose: () -> Unit) {
 @Composable
 private fun BriefChip(w: BriefWord, saved: Boolean, onClick: () -> Unit) {
     val (label, color) = when (w.tag) {
-        "review" -> "повторить" to MaterialTheme.colorScheme.tertiaryContainer
-        "new" -> "новое" to MaterialTheme.colorScheme.primaryContainer
+        "review" -> stringResource(R.string.chat_tag_review) to MaterialTheme.colorScheme.tertiaryContainer
+        "new" -> stringResource(R.string.chat_tag_new) to MaterialTheme.colorScheme.primaryContainer
         else -> "" to MaterialTheme.colorScheme.surfaceVariant
     }
     Surface(onClick = onClick, shape = RoundedCornerShape(8.dp), color = color) {
@@ -776,10 +861,10 @@ private fun PartnerBubble(m: ChatMsg, saved: Set<String>) {
                 if (!m.pending) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { chat.replay(m) }, modifier = Modifier.padding(0.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать")
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.chat_listen))
                         }
                         Text(
-                            timing(m) + if (!open && m.ru.isNotBlank()) " · нажмите — перевод" else "",
+                            timing(m) + if (!open && m.ru.isNotBlank()) " · " + stringResource(R.string.chat_tap_translation) else "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -800,7 +885,7 @@ private fun SaveButton(saved: Boolean, onSave: suspend () -> String) {
         onClick = {
             busy = true
             scope.launch {
-                val msg = runCatching { onSave() }.getOrElse { "Не сохранилось: ${it.message}" }
+                val msg = runCatching { onSave() }.getOrElse { context.getString(R.string.chat_save_failed, it.message.orEmpty()) }
                 busy = false
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
@@ -808,16 +893,23 @@ private fun SaveButton(saved: Boolean, onSave: suspend () -> String) {
         enabled = !saved && !busy,
         contentPadding = PaddingValues(horizontal = 6.dp),
         modifier = Modifier.heightIn(min = 32.dp),
-    ) { Text(if (saved) "✓" else "＋ учить", style = MaterialTheme.typography.labelMedium) }
+    ) { Text(if (saved) "✓" else stringResource(R.string.chat_learn), style = MaterialTheme.typography.labelMedium) }
 }
 
 /** Key of a word or phrase in review, as [ChatState.saved] holds it (numbers without the «(25)» gloss). */
 private fun savedKey(es: String) = dropNumberGloss(es).trim().lowercase()
 
 private fun savedText(r: SaveResult, what: String) = when (r) {
-    SaveResult.ADDED -> "В повторение: $what"
-    SaveResult.EXAMPLE_ADDED -> "Уже в словаре — добавлен пример"
-    SaveResult.ALREADY -> "Уже в словаре"
+    SaveResult.ADDED -> str(R.string.chat_saved_to_review, what)
+    SaveResult.EXAMPLE_ADDED -> str(R.string.chat_already_example)
+    SaveResult.ALREADY -> str(R.string.chat_already)
+}
+
+/** Toast text after saving a phrase: [added] false means it was already in review. */
+private fun phraseSavedText(added: Boolean, what: String? = null) = when {
+    !added -> str(R.string.chat_already)
+    what == null -> str(R.string.chat_phrase_saved)
+    else -> str(R.string.chat_saved_to_review, what)
 }
 
 /**
@@ -835,7 +927,7 @@ private fun LineTools(m: ChatMsg, saved: Set<String>) {
     val tokens = remember(m.text) {
         m.text.split(Regex("\\s+")).map { it.trim { c -> !c.isLetterOrDigit() } }.filter { it.isNotEmpty() }.distinct()
     }
-    Text("Нажмите на слово, чтобы разобрать его:", style = MaterialTheme.typography.labelSmall)
+    Text(stringResource(R.string.chat_tap_word), style = MaterialTheme.typography.labelSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         tokens.forEach { t ->
             Surface(
@@ -858,9 +950,9 @@ private fun LineTools(m: ChatMsg, saved: Set<String>) {
         when {
             looking -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("  «$t»: спрашиваю Mac…", style = MaterialTheme.typography.bodySmall)
+                Text("  " + stringResource(R.string.chat_word_asking, t), style = MaterialTheme.typography.bodySmall)
             }
-            i == null -> Text("«$t»: не удалось разобрать (Mac не на связи?)", style = MaterialTheme.typography.bodySmall)
+            i == null -> Text(stringResource(R.string.chat_word_failed, t), style = MaterialTheme.typography.bodySmall)
             else -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, fill = false)) {
                     Text("${i.es} — ${i.ru}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -873,9 +965,9 @@ private fun LineTools(m: ChatMsg, saved: Set<String>) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Вся фраза", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.chat_whole_phrase), style = MaterialTheme.typography.labelMedium)
         SaveButton(savedKey(m.text) in saved) {
-            if (chat.savePhrase(m.text, m.ru)) "Фраза в повторении" else "Уже в словаре"
+            phraseSavedText(chat.savePhrase(m.text, m.ru))
         }
     }
 }
@@ -901,9 +993,9 @@ private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> U
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("❓ Как сказать…", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.chat_ask_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Спросите по-русски, как сказать или спросить что-то в этом разговоре. Mac знает весь диалог.",
+                stringResource(R.string.chat_ask_desc),
                 style = MaterialTheme.typography.bodySmall,
             )
             // The answers shrink and scroll; the question field below always keeps its own height.
@@ -921,7 +1013,7 @@ private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> U
                     value = q,
                     onValueChange = { q = it.take(500) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("например: как спросить про скидку") },
+                    placeholder = { Text(stringResource(R.string.chat_ask_hint)) },
                     maxLines = 3,
                 )
                 TextButton(
@@ -930,7 +1022,7 @@ private fun AskSheet(st: ChatState, onInsert: (String) -> Unit, onClose: () -> U
                         q = ""
                     },
                     enabled = q.isNotBlank(),
-                ) { Text("Спросить") }
+                ) { Text(stringResource(R.string.chat_ask)) }
             }
         }
     }
@@ -955,14 +1047,14 @@ private fun AskItem(a: ChatAsk, saved: Set<String>, onUse: (String) -> Unit) {
                 ans.options.forEach { o -> AskLine(o, savedKey(o.es) in saved, onUse) }
                 if (ans.note_ru.isNotBlank()) Text(ans.note_ru, style = MaterialTheme.typography.bodySmall)
                 ans.example?.let { e ->
-                    Text("Например:", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.chat_example), style = MaterialTheme.typography.labelMedium)
                     AskLine(e, savedKey(e.es) in saved, onUse)
                 }
             }
             a.error.isNotBlank() -> Text(a.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             else -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("  Mac думает…", style = MaterialTheme.typography.bodySmall)
+                Text("  " + stringResource(R.string.chat_mac_thinking), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -977,18 +1069,20 @@ private fun AskLine(p: ChatPair, saved: Boolean, onUse: (String) -> Unit) {
             Text(p.es, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             if (p.ru.isNotBlank()) Text(p.ru, style = MaterialTheme.typography.bodySmall)
         }
-        IconButton(onClick = { chat.speak(p.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать") }
-        SaveButton(saved) { if (chat.savePhrase(p.es, p.ru)) "В повторение: ${p.es}" else "Уже в словаре" }
+        IconButton(onClick = { chat.speak(p.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.chat_listen)) }
+        SaveButton(saved) { phraseSavedText(chat.savePhrase(p.es, p.ru), p.es) }
     }
 }
 
 /** Сколько ждали: текст (первый токен) и озвучка Mac по фразам — для сравнения режимов. */
+@Composable
 private fun timing(m: ChatMsg): String {
     fun sec(ms: Int) = String.format(Locale.US, "%.1f", ms / 1000f)
     val parts = mutableListOf<String>()
-    if (m.firstMs > 0) parts += "текст ${sec(m.firstMs)} с"
+    if (m.firstMs > 0) parts += stringResource(R.string.chat_timing_text, sec(m.firstMs))
     if (m.audioMs.isNotEmpty()) {
-        parts += "голос Mac " + m.audioMs.joinToString(" + ") { sec(it) } + " с" + if (m.whisper) " (Whisper)" else ""
+        parts += stringResource(R.string.chat_timing_voice, m.audioMs.joinToString(" + ") { sec(it) }) +
+            if (m.whisper) " (Whisper)" else ""
     }
     return parts.joinToString(" · ")
 }
@@ -1005,7 +1099,7 @@ private fun MyBubble(m: ChatMsg, saved: Set<String>) {
             Text(m.text, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
         }
         if (m.failed) {
-            Text("не дошло до Mac", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.chat_not_delivered), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         m.fix?.let { f ->
             Row(
@@ -1018,9 +1112,9 @@ private fun MyBubble(m: ChatMsg, saved: Set<String>) {
                         Text(f.ru, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать", Modifier.padding(start = 6.dp))
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.chat_listen), Modifier.padding(start = 6.dp))
                 SaveButton(savedKey(f.es) in saved) {
-                    if (chat.savePhrase(f.es, f.ru)) "В повторение: ${f.es}" else "Уже в словаре"
+                    phraseSavedText(chat.savePhrase(f.es, f.ru), f.es)
                 }
             }
         }
@@ -1061,7 +1155,7 @@ private fun HintChips(items: List<ChatPair>, onInsert: (String) -> Unit) {
                         onLongClick = {
                             scope.launch {
                                 val msg = if (h.es.trim().contains(' ')) {
-                                    if (chat.savePhrase(h.es, h.ru)) "В повторение: ${h.es}" else "Уже в словаре"
+                                    phraseSavedText(chat.savePhrase(h.es, h.ru), h.es)
                                 } else savedText(chat.saveWord(h.es, h.ru), h.es)
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }
@@ -1099,29 +1193,29 @@ private fun HintPanel(st: ChatState, level: Int, onInsert: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (st.hints.isNotEmpty()) {
-                Text("Слова для ответа (нажмите — вставить, долгое нажатие — учить):", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.chat_hint_words), style = MaterialTheme.typography.labelMedium)
                 HintChips(st.hints, onInsert)
             } else if (st.busy) {
-                Text("Подсказка появится вместе с ответом собеседника.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.chat_hint_wait), style = MaterialTheme.typography.bodySmall)
             }
             if (level >= 2 && st.chunks.isNotEmpty()) {
-                Text("Части фраз:", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.chat_hint_chunks), style = MaterialTheme.typography.labelMedium)
                 HintChips(st.chunks, onInsert)
             }
             if (level >= 3) {
                 st.sample?.let { s ->
-                    Text("Пример ответа:", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.chat_hint_sample), style = MaterialTheme.typography.labelMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).clickable { onInsert(s.es) }) {
                             Text(s.es, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             Text(s.ru, style = MaterialTheme.typography.bodySmall)
                         }
-                        IconButton(onClick = { app.chat.speak(s.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать") }
+                        IconButton(onClick = { app.chat.speak(s.es) }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.chat_listen)) }
                     }
                 }
             }
             if (level >= 4 && vocab.isNotEmpty()) {
-                Text("Слова темы (${st.level}):", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.chat_hint_vocab, st.level), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     vocab.forEach { w ->
                         Text(
@@ -1191,13 +1285,13 @@ private fun ChatMic(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) listen() else Toast.makeText(context, "Разрешите микрофон в настройках", Toast.LENGTH_LONG).show()
+        if (granted) listen() else Toast.makeText(context, context.getString(R.string.chat_mic_permission), Toast.LENGTH_LONG).show()
     }
     IconButton(
         onClick = {
             when {
                 listening -> input.stop()
-                !input.isAvailable() -> Toast.makeText(context, "Распознавание речи недоступно", Toast.LENGTH_SHORT).show()
+                !input.isAvailable() -> Toast.makeText(context, context.getString(R.string.chat_speech_unavailable), Toast.LENGTH_SHORT).show()
                 ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> listen()
                 else -> permission.launch(Manifest.permission.RECORD_AUDIO)
             }
@@ -1209,7 +1303,7 @@ private fun ChatMic(
             )
         } else IconButtonDefaults.iconButtonColors(),
     ) {
-        Icon(if (listening) Icons.Filled.Stop else Icons.Filled.Mic, if (listening) "Закончить" else "Сказать")
+        Icon(if (listening) Icons.Filled.Stop else Icons.Filled.Mic, stringResource(if (listening) R.string.chat_mic_stop else R.string.chat_mic_speak))
     }
 }
 
@@ -1223,16 +1317,16 @@ private fun SummaryDialog(st: ChatState, onClose: () -> Unit) {
     val said = st.messages.count { it.mine && !it.failed }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Итог разговора") },
+        title = { Text(stringResource(R.string.chat_summary_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Ваших реплик: $said")
+                Text(stringResource(R.string.chat_summary_lines, said))
                 if (st.topic.goals.isNotEmpty()) {
-                    Text("Цели: ${st.goalsDone.count { g -> st.topic.goals.any { it.id == g } }} из ${st.topic.goals.size}")
-                    st.topic.goals.forEach { g -> Text((if (g.id in st.goalsDone) "✓ " else "○ ") + g.ru) }
+                    Text(stringResource(R.string.chat_summary_goals, st.goalsDone.count { g -> st.topic.goals.any { it.id == g } }, st.topic.goals.size))
+                    st.topic.goals.forEach { g -> Text((if (g.id in st.goalsDone) "✓ " else "○ ") + goalText(st.topic, g)) }
                 }
                 if (fixes.isNotEmpty()) {
-                    Text("Как сказать лучше:", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.chat_summary_better), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     fixes.forEach { f -> FixLine(f) }
                 }
             }
@@ -1245,18 +1339,18 @@ private fun SummaryDialog(st: ChatState, onClose: () -> Unit) {
                             scope.launch {
                                 val n = app.chat.saveFixes()
                                 saved = true
-                                Toast.makeText(context, "В повторение: +$n", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.chat_review_added, n), Toast.LENGTH_SHORT).show()
                             }
                         },
                         enabled = !saved,
-                    ) { Text(if (saved) "Добавлено ✓" else "Фразы в повторение (${fixes.size})") }
+                    ) { Text(if (saved) stringResource(R.string.chat_added) else stringResource(R.string.chat_fixes_to_review, fixes.size)) }
                 }
                 Row {
-                    TextButton(onClick = onClose) { Text("Продолжить") }
+                    TextButton(onClick = onClose) { Text(stringResource(R.string.chat_continue)) }
                     OutlinedButton(onClick = {
                         onClose()
                         app.chat.end()
-                    }) { Text("Закончить") }
+                    }) { Text(stringResource(R.string.chat_end)) }
                 }
             }
         },

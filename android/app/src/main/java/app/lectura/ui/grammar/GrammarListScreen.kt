@@ -35,10 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.GrammarProgress
 import app.lectura.model.CURRICULUM_LEVELS
 import app.lectura.model.GrammarLevel
@@ -58,8 +60,8 @@ internal fun GrammarListContent(onTopic: (String) -> Unit, onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Грамматика") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.grammar_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
     ) { pad ->
@@ -72,7 +74,7 @@ internal fun GrammarListContent(onTopic: (String) -> Unit, onBack: () -> Unit) {
         val progress = pl.associateBy { it.topicId }
         if (lv.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(pad).padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("Грамматические темы пока не загружены", textAlign = TextAlign.Center)
+                Text(stringResource(R.string.grammar_not_loaded), textAlign = TextAlign.Center)
             }
             return@Scaffold
         }
@@ -107,7 +109,7 @@ internal fun GrammarListContent(onTopic: (String) -> Unit, onBack: () -> Unit) {
             if (topics.isEmpty()) {
                 item {
                     Text(
-                        "На уровне $level пока нет тем",
+                        stringResource(R.string.grammar_level_empty, level),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 16.dp),
                     )
@@ -146,7 +148,7 @@ internal fun GrammarListContent(onTopic: (String) -> Unit, onBack: () -> Unit) {
                                 StatusChip(p, now)
                                 if (p != null && p.sessions > 0) {
                                     Text(
-                                        "последний: ${p.lastPct}%",
+                                        stringResource(R.string.grammar_last_pct, p.lastPct),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = pctColor(p.lastPct),
                                     )
@@ -170,18 +172,21 @@ private fun LevelHeader(level: String, progress: List<GrammarProgress?>, now: Lo
     val started = progress.count { (it?.sessions ?: 0) > 0 }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Уровень $level", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.grammar_level, level), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             LinearProgressIndicator(
                 progress = { if (total == 0) 0f else mastered / total.toFloat() },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
-            Text("Освоено тем: $mastered из $total")
-            Text("Начато: $started")
-            Text(if (attempts > 0) "Средняя точность: ${correct * 100 / attempts}%" else "Средняя точность: —")
+            Text(stringResource(R.string.grammar_mastered_count, mastered, total))
+            Text(stringResource(R.string.grammar_started_count, started))
+            Text(
+                if (attempts > 0) stringResource(R.string.grammar_avg_accuracy, correct * 100 / attempts)
+                else stringResource(R.string.grammar_avg_accuracy_none),
+            )
             if (due > 0) {
-                Text("Пора повторить: $due", color = app.lectura.review.Warn, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.grammar_due_count, due), color = app.lectura.review.Warn, fontWeight = FontWeight.SemiBold)
             } else {
-                Text("Пора повторить: 0")
+                Text(stringResource(R.string.grammar_due_count, 0))
             }
         }
     }

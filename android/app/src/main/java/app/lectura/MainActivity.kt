@@ -3,6 +3,7 @@ package app.lectura
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -51,6 +53,7 @@ import app.lectura.ui.PhraseTrainScreen
 import app.lectura.ui.PhrasebookScreen
 import app.lectura.ui.ScenarioScreen
 import app.lectura.ui.ScenarioStepScreen
+import app.lectura.ui.SettingsScreen
 import app.lectura.ui.LibraryScreen
 import app.lectura.ui.ProgressScreen
 import app.lectura.ui.QuestionsScreen
@@ -64,14 +67,14 @@ import app.lectura.ui.grammar.GrammarPracticeScreen
 import app.lectura.ui.grammar.GrammarScreen
 import app.lectura.ui.grammar.GrammarTopicScreen
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector)
 
 // Библиотека и грамматика — разделы главной (с кнопкой «Назад»), а не вкладки.
 private val tabs = listOf(
-    Tab("home", "Главная", Icons.Filled.Home),
-    Tab("talk", "Говорить", Icons.Filled.RecordVoiceOver),
-    Tab("review", "Повторение", Icons.Filled.School),
-    Tab("vocab", "Словарь", Icons.Filled.Style),
+    Tab("home", R.string.tab_home, Icons.Filled.Home),
+    Tab("talk", R.string.tab_talk, Icons.Filled.RecordVoiceOver),
+    Tab("review", R.string.tab_review, Icons.Filled.School),
+    Tab("vocab", R.string.tab_vocab, Icons.Filled.Style),
 )
 
 /** Переход на вкладку: без накопления стека, с сохранением состояния вкладок. */
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        LecturaApp.createNotificationChannels(this) // channel names follow the interface language
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -133,7 +137,7 @@ private fun AppNav() {
                                     Icon(tab.icon, null)
                                 }
                             },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.label)) },
                         )
                     }
                 }
@@ -189,6 +193,7 @@ private fun AppNav() {
                 )
             }
             composable("progress") { ProgressScreen(onBack = { nav.popBackStack() }) }
+            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("bookstats/{id}") { e ->
                 val id = e.arguments?.getString("id").orEmpty()
                 val scope = rememberCoroutineScope()

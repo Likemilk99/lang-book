@@ -328,8 +328,9 @@ class WordImageRepository(
 
     companion object {
         private const val TAG = "WordImages"
-        const val OFFLINE = "Нет сети — картинка загрузится позже"
-        const val FAILED = "Картинка не загрузилась"
+        /** [WordImageState.Error] messages are technical; WordImageView shows them in the interface language. */
+        const val OFFLINE = "offline"
+        const val FAILED = "failed"
 
         /** Log.w with the stack trace; android.util.Log is absent in unit tests. */
         private fun warn(what: String, e: Throwable) {

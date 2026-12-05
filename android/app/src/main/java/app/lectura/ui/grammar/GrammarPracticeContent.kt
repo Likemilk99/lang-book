@@ -61,6 +61,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.model.GrammarExercise
 import app.lectura.review.TextMatch
 import app.lectura.data.GrammarProgress
@@ -110,17 +112,17 @@ internal fun GrammarPracticeContent(topicId: String, onBack: () -> Unit, vmKey: 
                 TopAppBar(
                     title = {
                         Column {
-                            Text(vm.topic?.title ?: "Практика", maxLines = 1, style = MaterialTheme.typography.titleMedium)
+                            Text(vm.topic?.title ?: stringResource(R.string.grammar_practice), maxLines = 1, style = MaterialTheme.typography.titleMedium)
                             if (!vm.loading && !vm.finished && vm.items.isNotEmpty()) {
                                 Text(
-                                    "Упражнение ${vm.pos + 1} из ${vm.items.size}",
+                                    stringResource(R.string.grammar_exercise_n, vm.pos + 1, vm.items.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
                     },
-                    navigationIcon = { IconButton(onClick = exit) { Icon(Icons.Filled.Close, "Закрыть") } },
+                    navigationIcon = { IconButton(onClick = exit) { Icon(Icons.Filled.Close, stringResource(R.string.review_close)) } },
                     actions = {
                         IconButton(onClick = {
                             autoSpeak = !autoSpeak
@@ -129,7 +131,7 @@ internal fun GrammarPracticeContent(topicId: String, onBack: () -> Unit, vmKey: 
                         }) {
                             Icon(
                                 if (autoSpeak) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                                if (autoSpeak) "Автоозвучка включена" else "Автоозвучка выключена",
+                                stringResource(if (autoSpeak) R.string.grammar_autospeak_on else R.string.grammar_autospeak_off),
                             )
                         }
                     },
@@ -168,11 +170,11 @@ private fun EmptyBank(noTopic: Boolean, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (noTopic) "Тема не найдена" else "Для этой темы пока нет упражнений",
+            stringResource(if (noTopic) R.string.grammar_topic_not_found else R.string.grammar_no_exercises),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
-        OutlinedButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("К теме") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.grammar_to_topic)) }
     }
 }
 
@@ -203,7 +205,7 @@ private fun ColumnScope.ExerciseView(vm: GrammarPracticeVm, item: PracticeItem, 
             onClick = { vm.next() },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp),
         ) {
-            Text(if (vm.pos + 1 < vm.items.size) "Дальше" else "Итог", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (vm.pos + 1 < vm.items.size) R.string.review_next else R.string.grammar_summary), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -246,7 +248,7 @@ private fun ListenPrompt(ex: GrammarExercise, answered: Boolean) {
     val player = LecturaApp.instance.player
     TextButton(onClick = { player.speakWithPauses(parts) }, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.AutoMirrored.Filled.VolumeUp, null, modifier = Modifier.padding(end = 6.dp))
-        Text("Прослушать")
+        Text(stringResource(R.string.review_listen))
     }
 }
 
@@ -277,7 +279,7 @@ private fun RuReveal(ru: String, answered: Boolean) {
         )
     } else {
         TextButton(onClick = { shown = true }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            Text("Показать перевод")
+            Text(stringResource(R.string.grammar_show_translation))
         }
     }
 }
@@ -288,7 +290,7 @@ private fun ChoiceView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdi
     val options = remember(item.id) { GrammarLogic.choiceOptions(ex) }
     val correctIdx = options.indexOfFirst { GrammarLogic.isCorrectOption(ex, it) }
     val chosen = result?.let { r -> options.indexOf(r.given).takeIf { it >= 0 } ?: -1 }
-    Instruction("Выберите правильный вариант")
+    Instruction(stringResource(R.string.grammar_choose_correct))
     GapSentence(ex.sentence, ex.answer, revealed = result != null, correct = result?.correct == true)
     PromptHint(ex.prompt)
     ListenPrompt(ex, result != null)
@@ -332,7 +334,7 @@ private fun TextAnswer(
             onClick = { check() },
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp),
-        ) { Text("Проверить") }
+        ) { Text(stringResource(R.string.review_check)) }
         DontKnow(onDontKnow)
     }
 }
@@ -340,14 +342,14 @@ private fun TextAnswer(
 @Composable
 private fun InputView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdict, String) -> Unit) {
     val ex = item.ex
-    Instruction("Впишите пропущенное")
+    Instruction(stringResource(R.string.grammar_fill_gap))
     GapSentence(ex.sentence, ex.answer, revealed = result != null, correct = result?.correct == true)
     PromptHint(ex.prompt)
     ListenPrompt(ex, result != null)
     RuReveal(ex.ru, result != null)
     Spacer(Modifier.height(16.dp))
     TextAnswer(
-        label = "Ответ по-испански",
+        label = stringResource(R.string.review_answer_es),
         answered = result != null,
         wrong = result?.verdict == Verdict.WRONG,
         onCheck = { onAnswer(GrammarLogic.check(it, GrammarLogic.inputAccepted(ex)), it) },
@@ -358,7 +360,7 @@ private fun InputView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdic
 @Composable
 private fun TransformView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdict, String) -> Unit) {
     val ex = item.ex
-    Instruction(ex.prompt.ifBlank { "Измените предложение" })
+    Instruction(ex.prompt.ifBlank { stringResource(R.string.grammar_transform) })
     if (ex.sentence.isNotBlank()) {
         Surface(
             shape = RoundedCornerShape(12.dp),
@@ -377,7 +379,7 @@ private fun TransformView(item: PracticeItem, result: ItemResult?, onAnswer: (Ve
     RuReveal(ex.ru, result != null)
     Spacer(Modifier.height(16.dp))
     TextAnswer(
-        label = "Новое предложение",
+        label = stringResource(R.string.grammar_new_sentence),
         answered = result != null,
         wrong = result?.verdict == Verdict.WRONG,
         onCheck = { onAnswer(GrammarLogic.check(it, GrammarLogic.transformAccepted(ex)), it) },
@@ -392,7 +394,7 @@ private fun OrderView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdic
     val tiles = remember(item.id) { GrammarLogic.shuffledTiles(GrammarLogic.orderTiles(ex.answer)) }
     val placed = remember(item.id) { mutableStateListOf<Int>() }
     val answered = result != null
-    Instruction(ex.prompt.ifBlank { "Соберите предложение" })
+    Instruction(ex.prompt.ifBlank { stringResource(R.string.grammar_build) })
     if (ex.ru.isNotBlank()) {
         Text(ex.ru, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
@@ -424,7 +426,7 @@ private fun OrderView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdic
     }
     if (!answered) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { placed.clear() }, enabled = placed.isNotEmpty()) { Text("Сбросить") }
+            TextButton(onClick = { placed.clear() }, enabled = placed.isNotEmpty()) { Text(stringResource(R.string.review_reset)) }
             Button(
                 onClick = {
                     val built = placed.map { tiles[it] }
@@ -432,7 +434,7 @@ private fun OrderView(item: PracticeItem, result: ItemResult?, onAnswer: (Verdic
                 },
                 enabled = placed.size == tiles.size,
                 modifier = Modifier.weight(1f).height(52.dp),
-            ) { Text("Проверить") }
+            ) { Text(stringResource(R.string.review_check)) }
         }
         DontKnow { onAnswer(Verdict.WRONG, "") }
     }
@@ -459,10 +461,12 @@ private fun FeedbackCard(r: ItemResult) {
     val ex = r.item.ex
     val full = GrammarLogic.fullSentence(ex)
     val (title, color) = when (r.verdict) {
-        Verdict.RIGHT -> "Верно!" to Good
-        Verdict.ACCENT -> "Верно, но проверьте ударения" to Warn
-        Verdict.WRONG -> "Неверно" to Bad
+        Verdict.RIGHT -> stringResource(R.string.review_correct) to Good
+        Verdict.ACCENT -> stringResource(R.string.grammar_right_accent) to Warn
+        Verdict.WRONG -> stringResource(R.string.grammar_wrong) to Bad
     }
+    val yourAnswer = stringResource(R.string.grammar_your_answer) + " "
+    val rightLabel = stringResource(if (r.verdict == Verdict.ACCENT) R.string.grammar_correct_spelling else R.string.grammar_correct_answer) + " "
     Surface(
         color = color.copy(alpha = 0.12f),
         shape = RoundedCornerShape(16.dp),
@@ -474,7 +478,7 @@ private fun FeedbackCard(r: ItemResult) {
             if (r.verdict != Verdict.RIGHT && r.given.isNotBlank() && ex.type != "choice") {
                 Text(
                     buildAnnotatedString {
-                        append("Ваш ответ: ")
+                        append(yourAnswer)
                         if (r.verdict == Verdict.WRONG) {
                             // Слова, которых нет в правильном ответе, — красным и зачёркнуты.
                             val accepted = if (ex.type == "input") GrammarLogic.inputAccepted(ex) else GrammarLogic.transformAccepted(ex)
@@ -493,7 +497,7 @@ private fun FeedbackCard(r: ItemResult) {
             if (r.verdict != Verdict.RIGHT && (ex.type == "choice" || ex.type == "input")) {
                 Text(
                     buildAnnotatedString {
-                        append(if (r.verdict == Verdict.ACCENT) "Правильное написание: " else "Правильный ответ: ")
+                        append(rightLabel)
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(ex.answer) }
                     },
                     style = MaterialTheme.typography.bodyLarge,
@@ -514,7 +518,7 @@ private fun FeedbackCard(r: ItemResult) {
                     )
                     Icon(
                         Icons.AutoMirrored.Filled.VolumeUp,
-                        "Произнести",
+                        stringResource(R.string.review_pronounce),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp),
                     )
@@ -550,13 +554,13 @@ private fun FinishedView(vm: GrammarPracticeVm, onAgain: () -> Unit, onTopic: ()
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$correct / $total", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = pctColor(pct))
-                    Text("$pct% правильно", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.grammar_pct_correct, pct), style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            pct == 100 -> "Безупречно!"
-                            pct >= 80 -> "Отлично — тема закрепляется"
-                            pct >= 60 -> "Неплохо, но стоит повторить"
-                            else -> "Тема пока даётся трудно — перечитайте объяснение"
+                            pct == 100 -> stringResource(R.string.grammar_result_perfect)
+                            pct >= 80 -> stringResource(R.string.grammar_result_great)
+                            pct >= 60 -> stringResource(R.string.grammar_result_ok)
+                            else -> stringResource(R.string.grammar_result_hard)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
@@ -566,11 +570,11 @@ private fun FinishedView(vm: GrammarPracticeVm, onAgain: () -> Unit, onTopic: ()
             }
             TopicOutcome(vm.before, vm.after, vm.saveError)
             if (mistakes.isNotEmpty()) {
-                Text("Ошибки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.grammar_mistakes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 mistakes.forEach { MistakeRow(it) }
             }
             if (accentSlips.isNotEmpty()) {
-                Text("Засчитано, но с ударениями", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.grammar_accent_slips), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 accentSlips.forEach { MistakeRow(it) }
             }
         }
@@ -578,9 +582,9 @@ private fun FinishedView(vm: GrammarPracticeVm, onAgain: () -> Unit, onTopic: ()
             Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(onClick = onTopic, modifier = Modifier.weight(1f).height(56.dp)) { Text("К теме") }
+            OutlinedButton(onClick = onTopic, modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.grammar_to_topic)) }
             Button(onClick = onAgain, enabled = vm.after != null || vm.saveError, modifier = Modifier.weight(1f).height(56.dp)) {
-                Text("Ещё 10")
+                Text(stringResource(R.string.grammar_ten_more))
             }
         }
     }
@@ -590,26 +594,26 @@ private fun FinishedView(vm: GrammarPracticeVm, onAgain: () -> Unit, onTopic: ()
 private fun TopicOutcome(before: GrammarProgress?, after: GrammarProgress?, error: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Тема", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.grammar_topic), style = MaterialTheme.typography.titleMedium)
             when {
-                error -> Text("Не удалось сохранить результат", color = Bad)
-                after == null -> Text("Сохраняем…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error -> Text(stringResource(R.string.grammar_save_failed), color = Bad)
+                after == null -> Text(stringResource(R.string.grammar_saving), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> {
                     val from = before?.stage ?: 0
                     val to = after.stage
                     val (msg, color) = when {
-                        to > from -> "Ступень повышена: $from → $to ↑" to Good
-                        to < from -> "Ступень понижена: $from → $to ↓" to Bad
-                        else -> "Ступень без изменений: $to" to MaterialTheme.colorScheme.onSurface
+                        to > from -> stringResource(R.string.grammar_stage_up, from, to) to Good
+                        to < from -> stringResource(R.string.grammar_stage_down, from, to) to Bad
+                        else -> stringResource(R.string.grammar_stage_same, to) to MaterialTheme.colorScheme.onSurface
                     }
                     Text(msg, color = color, fontWeight = FontWeight.SemiBold)
                     StageDots(to)
                     if (after.mastered && before?.mastered != true) {
-                        Text("Тема освоена! 🎉", color = Good, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.grammar_topic_mastered), color = Good, fontWeight = FontWeight.Bold)
                     } else if (!after.mastered && before?.mastered == true) {
-                        Text("Тема больше не считается освоенной — повторите её", color = Warn)
+                        Text(stringResource(R.string.grammar_topic_unmastered), color = Warn)
                     }
-                    Text("Следующее повторение: ${reviewDateText(after.due)}")
+                    Text(stringResource(R.string.grammar_next_review, reviewDateText(after.due)))
                 }
             }
         }
@@ -632,13 +636,13 @@ private fun MistakeRow(r: ItemResult) {
                 Text(ex.sentence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                if (r.given.isBlank()) "✗ (не знаю)" else "✗ ${r.given}",
+                if (r.given.isBlank()) stringResource(R.string.grammar_dont_know_mark) else "✗ ${r.given}",
                 color = if (r.verdict == Verdict.ACCENT) Warn else Bad,
                 textDecoration = if (r.verdict == Verdict.WRONG && r.given.isNotBlank()) TextDecoration.LineThrough else null,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("✓ $full", color = Good, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.review_pronounce), tint = MaterialTheme.colorScheme.primary)
             }
             if (ex.ru.isNotBlank()) Text(ex.ru, style = MaterialTheme.typography.bodySmall)
             if (ex.explain.isNotBlank()) {

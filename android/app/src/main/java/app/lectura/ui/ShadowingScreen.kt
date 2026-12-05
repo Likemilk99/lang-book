@@ -56,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +70,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.ChapterActivity
 import app.lectura.model.Book
 import app.lectura.model.Chapter
@@ -177,12 +180,6 @@ private fun isLine(s: Sentence, onlyDialogues: Boolean) = isSpeakable(s) && (!on
 private fun nextLine(sentences: List<Sentence>, from: Int, onlyDialogues: Boolean): Int =
     (from + 1 until sentences.size).firstOrNull { isLine(sentences[it], onlyDialogues) } ?: sentences.size
 
-private fun plural(n: Int, one: String, few: String, many: String): String = when {
-    n % 10 == 1 && n % 100 != 11 -> one
-    n % 10 in 2..4 && n % 100 !in 12..14 -> few
-    else -> many
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShadowingScreen(bookId: String, chapter: Int, mode: String, onBack: () -> Unit) {
@@ -234,9 +231,13 @@ fun ShadowingScreen(bookId: String, chapter: Int, mode: String, onBack: () -> Un
             val only = vm.onlyDialogues
             val total = ch.sentences.count { isLine(it, only) }
             val done = ch.sentences.withIndex().count { (i, s) -> i <= vm.pos && isLine(s, only) }
-            if (vm.character == null) "Ролевая игра" else "Ролевая игра · ${done.coerceAtMost(total)}/$total"
+            if (vm.character == null) {
+                stringResource(R.string.shadow_role_play)
+            } else {
+                stringResource(R.string.shadow_role_play_progress, done.coerceAtMost(total), total)
+            }
         }
-        else -> "Повторение за диктором · ${(vm.index + 1).coerceAtMost(phrases.size)}/${phrases.size}"
+        else -> stringResource(R.string.shadow_progress, (vm.index + 1).coerceAtMost(phrases.size), phrases.size)
     }
 
     Scaffold(
@@ -252,7 +253,7 @@ fun ShadowingScreen(bookId: String, chapter: Int, mode: String, onBack: () -> Un
                     IconButton(onClick = {
                         vm.silence()
                         onBack()
-                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
             )
         },
@@ -264,19 +265,19 @@ fun ShadowingScreen(bookId: String, chapter: Int, mode: String, onBack: () -> Un
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Не установлен испанский голос (Испания).", Modifier.weight(1f))
+                    Text(stringResource(R.string.shadow_no_voice), Modifier.weight(1f))
                     TextButton(onClick = {
                         ctx.startActivity(
                             Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
-                    }) { Text("Установить") }
+                    }) { Text(stringResource(R.string.shadow_install)) }
                 }
             }
             Box(Modifier.fillMaxSize()) {
                 when {
-                    vm.error != null -> Text("Ошибка: ${vm.error}", Modifier.padding(24.dp))
+                    vm.error != null -> Text(stringResource(R.string.shadow_error, vm.error.orEmpty()), Modifier.padding(24.dp))
                     book == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    ch == null -> Text("Глава не найдена", Modifier.padding(24.dp))
+                    ch == null -> Text(stringResource(R.string.shadow_no_chapter), Modifier.padding(24.dp))
                     role -> RoleMode(vm, book, ch, onBack)
                     else -> ShadowMode(vm, phrases, onBack)
                 }
@@ -291,7 +292,7 @@ fun ShadowingScreen(bookId: String, chapter: Int, mode: String, onBack: () -> Un
 @Composable
 private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: () -> Unit) {
     if (phrases.isEmpty()) {
-        CenteredMessage("В этой главе нет фраз для повторения.", onBack)
+        CenteredMessage(stringResource(R.string.shadow_no_phrases), onBack)
         return
     }
     val i = vm.index.coerceIn(0, phrases.size)
@@ -302,16 +303,16 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Глава пройдена! 🎉", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.shadow_chapter_done), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text("Зачтено $passedCount из ${phrases.size} ${plural(phrases.size, "фразы", "фраз", "фраз")}")
+            Text(pluralStringResource(R.plurals.shadow_passed_of, phrases.size, passedCount, phrases.size))
             Spacer(Modifier.height(24.dp))
             Button(onClick = {
                 vm.best.clear()
                 vm.index = 0
-            }) { Text("Ещё раз с начала") }
-            TextButton(onClick = { vm.index = phrases.size - 1 }) { Text("← К последней фразе") }
-            OutlinedButton(onClick = onBack) { Text("Готово") }
+            }) { Text(stringResource(R.string.speak_restart)) }
+            TextButton(onClick = { vm.index = phrases.size - 1 }) { Text(stringResource(R.string.shadow_to_last)) }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.speak_done)) }
         }
         return
     }
@@ -339,8 +340,8 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(selected = vm.hideText, onClick = { vm.hideText = !vm.hideText }, label = { Text("Скрыть текст") })
-            FilterChip(selected = vm.autoAdvance, onClick = { vm.autoAdvance = !vm.autoAdvance }, label = { Text("Автопереход") })
+            FilterChip(selected = vm.hideText, onClick = { vm.hideText = !vm.hideText }, label = { Text(stringResource(R.string.shadow_hide_text)) })
+            FilterChip(selected = vm.autoAdvance, onClick = { vm.autoAdvance = !vm.autoAdvance }, label = { Text(stringResource(R.string.shadow_auto_advance)) })
             RateChips(vm)
         }
 
@@ -354,14 +355,14 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
                     Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 if (vm.hideText && result == null && !reveal) {
-                    Text("🎧 Текст скрыт — слушайте и повторяйте", style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { reveal = true }, contentPadding = PaddingValues(0.dp)) { Text("Показать текст") }
+                    Text(stringResource(R.string.shadow_text_hidden), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = { reveal = true }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.shadow_show_text)) }
                 } else {
                     Text(s.text, style = MaterialTheme.typography.headlineSmall)
                 }
                 if (showRu) {
                     Text(
-                        s.ru.ifBlank { "(перевода нет)" },
+                        s.ru.ifBlank { stringResource(R.string.shadow_no_translation) },
                         modifier = Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodyLarge,
                         fontStyle = FontStyle.Italic,
@@ -369,7 +370,7 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
                     )
                 } else {
                     Text(
-                        "Нажмите — перевод",
+                        stringResource(R.string.shadow_tap_translation),
                         modifier = Modifier.padding(top = 6.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -382,10 +383,10 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
             FilledTonalButton(onClick = { vm.say(s.text, vm.rate, s.speaker()) }) {
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Послушать ещё")
+                Text(stringResource(R.string.shadow_listen_again))
             }
             OutlinedButton(onClick = { vm.say(s.text, minOf(0.6f, vm.rate * 0.75f), s.speaker()) }) {
-                Text("🐢 Медленно")
+                Text(stringResource(R.string.speak_slow))
             }
         }
 
@@ -397,12 +398,12 @@ private fun ShadowMode(vm: ShadowingViewModel, phrases: List<Sentence>, onBack: 
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { vm.index = i - 1 }, enabled = i > 0) { Text("← Назад") }
+            OutlinedButton(onClick = { vm.index = i - 1 }, enabled = i > 0) { Text(stringResource(R.string.shadow_prev)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = { vm.index = i + 1 }) { Text(if (i + 1 < phrases.size) "Дальше →" else "Завершить") }
+            Button(onClick = { vm.index = i + 1 }) { Text(stringResource(if (i + 1 < phrases.size) R.string.speak_next_arrow else R.string.shadow_finish)) }
         }
         Text(
-            "Зачтено: $passedCount из ${phrases.size}",
+            stringResource(R.string.shadow_passed, passedCount, phrases.size),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -426,13 +427,7 @@ private fun RoleMode(vm: ShadowingViewModel, book: Book, ch: Chapter, onBack: ()
     if (speakers.isEmpty()) {
         val bookHasDialogue = remember(book) { book.chapters.any { c -> c.sentences.any { it.speaker() != null } } }
         CenteredMessage(
-            if (bookHasDialogue) {
-                "В этой главе нет диалогов. Выберите другую главу — или потренируйтесь в режиме «Повторение за диктором»."
-            } else {
-                "В этой книге пока нет разметки диалогов (кто какую реплику говорит), поэтому ролевая игра недоступна.\n\n" +
-                    "Книгу нужно обновить: подготовьте её заново на Mac (prepare_book.py) и загрузите на телефон. " +
-                    "А пока можно потренироваться в режиме «Повторение за диктором»."
-            },
+            stringResource(if (bookHasDialogue) R.string.shadow_no_dialogues else R.string.shadow_no_dialogue_markup),
             onBack,
         )
         return
@@ -454,9 +449,9 @@ private fun CharacterPicker(book: Book, sentences: List<Sentence>, candidates: L
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Выберите роль", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.shadow_pick_role), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(
-            "Вы будете говорить реплики этого персонажа (подсказка — по-русски), остальных озвучит телефон.",
+            stringResource(R.string.shadow_pick_role_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -476,7 +471,7 @@ private fun CharacterPicker(book: Book, sentences: List<Sentence>, candidates: L
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(name + sign, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Text(
-                        "$count ${plural(count, "реплика", "реплики", "реплик")}",
+                        pluralStringResource(R.plurals.shadow_lines, count, count),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -534,13 +529,13 @@ private fun RoleRun(vm: ShadowingViewModel, sentences: List<Sentence>, me: Strin
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            FilterChip(selected = only, onClick = { vm.onlyDialogues = !only }, label = { Text("Только диалоги") })
+            FilterChip(selected = only, onClick = { vm.onlyDialogues = !only }, label = { Text(stringResource(R.string.shadow_only_dialogues)) })
             RateChips(vm)
             TextButton(onClick = {
                 vm.running = false
                 vm.silence()
                 vm.character = null
-            }) { Text("Роль: $me ✎") }
+            }) { Text(stringResource(R.string.shadow_role_edit, me)) }
         }
 
         LazyColumn(
@@ -565,13 +560,13 @@ private fun RoleRun(vm: ShadowingViewModel, sentences: List<Sentence>, me: Strin
                     pos >= n -> {
                         val mine = lines.count { sentences[it].speaker() == me }
                         val passed = vm.roleResults.values.count { it.passed }
-                        Text("Сцена окончена! 🎭", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Зачтено реплик: $passed из $mine")
+                        Text(stringResource(R.string.shadow_scene_over), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.shadow_lines_passed, passed, mine))
                         Spacer(Modifier.height(12.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startRole(me, sentences) }) { Text("Ещё раз") }
-                            OutlinedButton(onClick = { vm.character = null }) { Text("Другая роль") }
-                            TextButton(onClick = onBack) { Text("Готово") }
+                            Button(onClick = { vm.startRole(me, sentences) }) { Text(stringResource(R.string.speak_again)) }
+                            OutlinedButton(onClick = { vm.character = null }) { Text(stringResource(R.string.shadow_other_role)) }
+                            TextButton(onClick = onBack) { Text(stringResource(R.string.speak_done)) }
                         }
                     }
                     myTurn -> MyTurnPanel(vm, pos, cur, me, myResult) {
@@ -583,15 +578,15 @@ private fun RoleRun(vm: ShadowingViewModel, sentences: List<Sentence>, me: Strin
                             OutlinedButton(onClick = {
                                 vm.running = false
                                 vm.silence()
-                            }) { Text("⏸ Пауза") }
+                            }) { Text(stringResource(R.string.speak_pause)) }
                         } else {
-                            Button(onClick = { vm.running = true }) { Text("▶ Продолжить") }
+                            Button(onClick = { vm.running = true }) { Text(stringResource(R.string.speak_continue)) }
                             if (cur != null) OutlinedButton(onClick = { vm.say(cur.text, vm.rate, cur.speaker()) }) {
-                                Text("🔁 Ещё раз")
+                                Text(stringResource(R.string.shadow_again_icon))
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { vm.pos = nextLine(sentences, pos, only) }) { Text("Дальше ⏭") }
+                        TextButton(onClick = { vm.pos = nextLine(sentences, pos, only) }) { Text(stringResource(R.string.speak_next_skip)) }
                     }
                 }
             }
@@ -603,7 +598,7 @@ private fun RoleRun(vm: ShadowingViewModel, sentences: List<Sentence>, me: Strin
 private fun MyTurnPanel(vm: ShadowingViewModel, index: Int, s: Sentence, me: String, result: MatchResult?, onNext: () -> Unit) {
     var hint by remember(index) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Ваша реплика · $me", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.shadow_your_line_of, me), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         if (s.ru.isNotBlank()) Text(s.ru, style = MaterialTheme.typography.titleLarge)
         if (result == null) {
             if (hint || s.ru.isBlank()) {
@@ -616,11 +611,11 @@ private fun MyTurnPanel(vm: ShadowingViewModel, index: Int, s: Sentence, me: Str
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     IconButton(onClick = { vm.say(s.text, vm.rate, null) }) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать")
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.speak_listen))
                     }
                 }
             } else {
-                TextButton(onClick = { hint = true }, contentPadding = PaddingValues(0.dp)) { Text("💡 Подсказка") }
+                TextButton(onClick = { hint = true }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.speak_hint)) }
             }
         }
         // Результат (испанская фраза с подсветкой слов) показывает сам SpeakButton.
@@ -628,7 +623,7 @@ private fun MyTurnPanel(vm: ShadowingViewModel, index: Int, s: Sentence, me: Str
             SpeakButton(expected = s.text, modifier = Modifier.fillMaxWidth()) { r -> vm.roleResults[index] = r }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onNext) { Text(if (result == null) "Пропустить ⏭" else "Дальше →") }
+            TextButton(onClick = onNext) { Text(stringResource(if (result == null) R.string.speak_skip else R.string.speak_next_arrow)) }
         }
     }
 }
@@ -648,7 +643,7 @@ private fun LineBubble(s: Sentence, me: String, active: Boolean, result: MatchRe
         },
     ) {
         if (who != null) Text(
-            if (mine) "$who (вы)" else who,
+            if (mine) stringResource(R.string.shadow_you_suffix, who) else who,
             style = MaterialTheme.typography.labelMedium,
             color = if (mine) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -681,7 +676,7 @@ private fun LineBubble(s: Sentence, me: String, active: Boolean, result: MatchRe
                     val pct = result?.let { (it.score * 100).roundToInt() }
                     Text(
                         when {
-                            result == null -> "пропущено"
+                            result == null -> stringResource(R.string.shadow_skipped)
                             result.passed -> "✓ $pct%"
                             else -> "✗ $pct%"
                         },
@@ -703,6 +698,6 @@ private fun CenteredMessage(text: String, onBack: () -> Unit) {
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
-        OutlinedButton(onClick = onBack) { Text("Назад") }
+        OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 }

@@ -24,15 +24,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 
 @Composable
 fun ClozeChoiceView(ex: Exercise.ClozeChoice, answered: Boolean, onAnswer: (Answer) -> Unit) {
     var chosen by remember { mutableStateOf<Int?>(null) }
-    Instruction(if (ex.word.isPhrase) "Выберите пропущенную фразу" else "Выберите пропущенное слово")
+    Instruction(stringResource(if (ex.word.isPhrase) R.string.review_choose_missing_phrase else R.string.review_choose_missing_word))
     ClozeText(ex.cloze, revealed = answered)
     Hint(ex.word.sentenceRu)
     Spacer(Modifier.height(20.dp))
@@ -51,13 +53,13 @@ fun ClozeChoiceView(ex: Exercise.ClozeChoice, answered: Boolean, onAnswer: (Answ
 @Composable
 fun ListenChoiceView(ex: Exercise.ListenChoice, answered: Boolean, onAnswer: (Answer) -> Unit) {
     var chosen by remember { mutableStateOf<Int?>(null) }
-    Instruction("Послушайте и выберите перевод")
+    Instruction(stringResource(R.string.review_listen_choose))
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(
             onClick = { LecturaApp.instance.player.speakOnce(ex.word.word) },
             modifier = Modifier.size(96.dp),
         ) {
-            Icon(Icons.Filled.Hearing, "Послушать", Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.Hearing, stringResource(R.string.review_listen_cd), Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
         }
         if (answered) {
             Text(ex.word.word, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -81,7 +83,7 @@ fun DialogReplyView(ex: Exercise.DialogReply, onAnswer: (Answer) -> Unit) {
     val player = LecturaApp.instance.player
     var chosen by remember { mutableStateOf<Int?>(null) }
     var showRu by remember { mutableStateOf(false) }
-    Instruction("Вам говорят… Что уместно ответить?")
+    Instruction(stringResource(R.string.review_dialog_instr))
     Card(Modifier.fillMaxWidth().clickable { showRu = !showRu }) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -91,11 +93,11 @@ fun DialogReplyView(ex: Exercise.DialogReply, onAnswer: (Answer) -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { player.speakOnce(ex.reply.prompt) }) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести")
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.review_pronounce))
                 }
             }
             Text(
-                if (showRu) ex.reply.promptRu.ifBlank { "(перевода нет)" } else "Нажмите, чтобы увидеть перевод",
+                if (showRu) ex.reply.promptRu.ifBlank { stringResource(R.string.review_no_translation) } else stringResource(R.string.review_tap_translation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -112,6 +114,6 @@ fun DialogReplyView(ex: Exercise.DialogReply, onAnswer: (Answer) -> Unit) {
 @Composable
 fun DontKnow(onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text("Не знаю", textAlign = TextAlign.Center)
+        Text(stringResource(R.string.review_dont_know), textAlign = TextAlign.Center)
     }
 }

@@ -27,6 +27,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
 | Home, daily plan, reminder, progress | [docs/home-and-progress.md](docs/home-and-progress.md) |
 | Syllabus and grammar | [docs/grammar-curriculum.md](docs/grammar-curriculum.md) |
 | Room, `UserData`, backup, migrations | [docs/user-data.md](docs/user-data.md) |
+| Interface language (EN/RU), Settings screen, string resources | [docs/interface-language.md](docs/interface-language.md) |
 | Build, tests, release, emulator | [docs/build-and-release.md](docs/build-and-release.md) |
 
 ## Core architecture (details in docs/architecture.md)
@@ -51,7 +52,7 @@ Feature docs live in [`docs/`](docs/README.md), one file per feature. **Read the
   - commits, pushes and releases (the user approves each release).
 - **Never bump `android/version.properties` on your own.** Releases go only through the `/release` skill (`.claude/skills/release/`) when the user invokes it: every release build runs on GitHub Actions (triggered only by a change to `android/version.properties` on `main`), and the user is on the free plan with limits.
 - **Book format stays backward compatible:** `ignoreUnknownKeys`, new fields optional. Tag ids (`TAGS` = `model/Tags.kt`) are never changed.
-- **Spanish is Peninsular only** (vosotros, Spain vocabulary). The interface and translations are in Russian. Content focus is conversational Spanish and dialogues.
+- **Spanish is Peninsular only** (vosotros, Spain vocabulary). The interface is English or Russian (string resources, both always filled: [docs/interface-language.md](docs/interface-language.md)); content translations are in Russian. Content focus is conversational Spanish and dialogues.
 - **Answer comparison** ignores case, punctuation and accents. Digits equal words (`TextMatch`, `SpeechMatch`, `SpanishNumbers`). Spanish is read aloud wherever possible.
 
 ## Quick commands

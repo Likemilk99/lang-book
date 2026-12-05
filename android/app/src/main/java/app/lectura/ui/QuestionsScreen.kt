@@ -1,5 +1,7 @@
 package app.lectura.ui
 
+import app.lectura.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,12 +76,12 @@ fun QuestionsScreen(bookId: String, chapter: Int, onBack: () -> Unit) {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(ch?.let { "Вопросы · ${it.title}" } ?: "Вопросы", maxLines = 1) },
+                    title = { Text(ch?.let { stringResource(R.string.reader_questions_title_chapter, it.title) } ?: stringResource(R.string.reader_questions_title), maxLines = 1) },
                     navigationIcon = {
                         IconButton(onClick = {
                             player.stopSpeech()
                             onBack()
-                        }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                        }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                     },
                 )
                 if (questions.isNotEmpty() && index < questions.size) {
@@ -95,8 +97,7 @@ fun QuestionsScreen(bookId: String, chapter: Int, onBack: () -> Unit) {
             when {
                 loaded == null -> Unit
                 questions.isEmpty() -> Text(
-                    "В этой главе пока нет вопросов. Обновите книгу (подготовьте её заново в новой версии) — " +
-                        "и вопросы появятся.",
+                    stringResource(R.string.reader_questions_none),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(top = 24.dp),
                 )
@@ -146,7 +147,7 @@ private fun QuestionView(q: Question, number: Int, total: Int, onAnswered: (Bool
     LaunchedEffect(Unit) { player.speakOnce(q.q) }
 
     Text(
-        "Вопрос $number из $total",
+        stringResource(R.string.reader_question_n_of, number, total),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
     )
@@ -156,11 +157,11 @@ private fun QuestionView(q: Question, number: Int, total: Int, onAnswered: (Bool
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(q.q, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = { player.speakOnce(q.q) }) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, "Произнести")
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.reader_pronounce))
                 }
             }
             Text(
-                if (showRu) q.ru.ifBlank { "(перевода нет)" } else "Нажмите, чтобы увидеть перевод",
+                if (showRu) q.ru.ifBlank { stringResource(R.string.reader_no_translation) } else stringResource(R.string.reader_tap_for_translation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -179,14 +180,14 @@ private fun QuestionView(q: Question, number: Int, total: Int, onAnswered: (Bool
     if (c != null) {
         val ok = c == q.answer
         Text(
-            if (ok) "Верно!" else "Неверно. Правильный ответ: ${q.options[q.answer]}",
+            if (ok) stringResource(R.string.reader_questions_correct) else stringResource(R.string.reader_questions_wrong, q.options[q.answer]),
             color = if (ok) Good else Bad,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 16.dp),
         )
         Button(onClick = onNext, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp)) {
-            Text(if (number < total) "Дальше" else "Результат")
+            Text(stringResource(if (number < total) R.string.book_next else R.string.reader_questions_result))
         }
     }
 }
@@ -194,19 +195,19 @@ private fun QuestionView(q: Question, number: Int, total: Int, onAnswered: (Bool
 @Composable
 private fun Score(correct: Int, total: Int, onAgain: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Верно $correct из $total", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.reader_questions_score, correct, total), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text(
             when {
-                correct == total -> "Отлично — вы всё поняли! 🎉"
-                correct * 2 >= total -> "Хорошо! Можно перечитать главу и попробовать ещё раз."
-                else -> "Стоит перечитать главу — потом вопросы пойдут легче."
+                correct == total -> stringResource(R.string.reader_questions_all)
+                correct * 2 >= total -> stringResource(R.string.reader_questions_good)
+                else -> stringResource(R.string.reader_questions_reread)
             },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
         Spacer(Modifier.height(24.dp))
-        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Ещё раз") }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) { Text("К книге") }
+        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.reader_again)) }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) { Text(stringResource(R.string.reader_to_book)) }
     }
 }

@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -31,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.Memory
 import app.lectura.data.SavedWord
 
@@ -48,18 +51,18 @@ fun MemoryCard(words: List<SavedWord>, modifier: Modifier = Modifier) {
     val colors = levelColors()
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Память словаря", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.memory_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("${sum.nowPct}%", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "слов вспомните сейчас",
+                    stringResource(R.string.memory_recall_now),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
             Text(
-                "Через месяц без повторений: ~${sum.in30Pct}%",
+                stringResource(R.string.memory_in_month, sum.in30Pct),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -78,7 +81,7 @@ fun MemoryCard(words: List<SavedWord>, modifier: Modifier = Modifier) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(colors.getValue(l)))
                         Spacer(Modifier.width(4.dp))
-                        Text("${l.label} ${sum.byLevel[l] ?: 0}", style = MaterialTheme.typography.labelMedium)
+                        Text("${stringResource(l.label)} ${sum.byLevel[l] ?: 0}", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -86,7 +89,7 @@ fun MemoryCard(words: List<SavedWord>, modifier: Modifier = Modifier) {
             if (history.size >= 2) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Память по дням (${history.size} дн.)",
+                    pluralStringResource(R.plurals.memory_by_day, history.size, history.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

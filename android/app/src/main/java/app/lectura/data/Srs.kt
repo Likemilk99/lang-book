@@ -1,5 +1,7 @@
 package app.lectura.data
 
+import app.lectura.R
+import app.lectura.str
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -29,12 +31,12 @@ object Srs {
 
     /** Подпись для кнопки: через сколько слово вернётся. */
     fun label(w: SavedWord, grade: Int): String {
-        if (grade == AGAIN) return "<1 мин"
+        if (grade == AGAIN) return str(R.string.stats_interval_minute)
         val d = next(w, grade).first
         return when {
-            d < 30 -> "$d дн"
-            d < 365 -> "${(d / 30.0).roundToInt()} мес"
-            else -> "${"%.1f".format(d / 365.0)} г"
+            d < 30 -> str(R.string.stats_interval_days, d)
+            d < 365 -> str(R.string.stats_interval_months, (d / 30.0).roundToInt())
+            else -> str(R.string.stats_interval_years, "%.1f".format(d / 365.0))
         }
     }
 

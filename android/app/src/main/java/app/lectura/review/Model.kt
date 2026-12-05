@@ -1,13 +1,15 @@
 package app.lectura.review
 
+import androidx.annotation.StringRes
+import app.lectura.R
 import app.lectura.data.SavedWord
 import app.lectura.data.Srs
 import app.lectura.model.ReplyItem
 
-enum class Direction(val key: String, val label: String) {
-    ES_RU("es_ru", "Испанский → русский"),
-    RU_ES("ru_es", "Русский → испанский"),
-    MIXED("mixed", "Вперемешку"),
+enum class Direction(val key: String, @StringRes val label: Int) {
+    ES_RU("es_ru", R.string.review_dir_es_ru),
+    RU_ES("ru_es", R.string.review_dir_ru_es),
+    MIXED("mixed", R.string.review_dir_mixed),
     ;
 
     companion object {
@@ -15,9 +17,10 @@ enum class Direction(val key: String, val label: String) {
     }
 }
 
-enum class ReviewMode(val key: String, val label: String) {
-    MIXED("mixed", "Смешанные упражнения (рекомендуется)"),
-    CARDS("cards", "Только карточки"),
+/** [shortLabel] — the name without the «(recommended)» note, for the «Параметры: …» link. */
+enum class ReviewMode(val key: String, @StringRes val label: Int, @StringRes val shortLabel: Int) {
+    MIXED("mixed", R.string.review_mode_mixed, R.string.review_mode_mixed_short),
+    CARDS("cards", R.string.review_mode_cards, R.string.review_mode_cards),
     ;
 
     companion object {
@@ -26,10 +29,10 @@ enum class ReviewMode(val key: String, val label: String) {
 }
 
 /** What a session takes: words and phrases together («Всё», balanced in [SessionBatch]) or one kind only. */
-enum class ReviewItems(val key: String, val label: String) {
-    ALL("all", "Всё"),
-    WORDS("words", "Слова"),
-    PHRASES("phrases", "Фразы"),
+enum class ReviewItems(val key: String, @StringRes val label: Int) {
+    ALL("all", R.string.review_items_all),
+    WORDS("words", R.string.review_items_words),
+    PHRASES("phrases", R.string.review_items_phrases),
     ;
 
     fun accepts(w: SavedWord): Boolean = when (this) {
@@ -43,16 +46,16 @@ enum class ReviewItems(val key: String, val label: String) {
     }
 }
 
-enum class ExerciseType(val label: String) {
-    FLASH("Карточки"),
-    SAY_ES("Сказать вслух"),
-    CLOZE_CHOICE("Пропуск: выбор"),
-    CLOZE_INPUT("Пропуск: ввод"),
-    LISTEN_CHOICE("На слух"),
-    BUILD_SENTENCE("Собрать фразу"),
-    DIALOG_REPLY("Ответ в диалоге"),
-    LISTEN_REPEAT("Послушать и повторить"),
-    PATTERN_SAY("Сказать по шаблону"),
+enum class ExerciseType(@StringRes val label: Int) {
+    FLASH(R.string.review_ex_flash),
+    SAY_ES(R.string.review_ex_say_es),
+    CLOZE_CHOICE(R.string.review_ex_cloze_choice),
+    CLOZE_INPUT(R.string.review_ex_cloze_input),
+    LISTEN_CHOICE(R.string.review_ex_listen_choice),
+    BUILD_SENTENCE(R.string.review_ex_build),
+    DIALOG_REPLY(R.string.review_ex_dialog),
+    LISTEN_REPEAT(R.string.review_ex_listen_repeat),
+    PATTERN_SAY(R.string.review_ex_pattern),
 }
 
 /** Результат автоматически проверяемого упражнения. */

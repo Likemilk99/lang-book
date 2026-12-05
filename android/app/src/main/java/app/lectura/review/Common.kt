@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.playback.speakEs
 
 val Good = Color(0xFF2E7D32)
@@ -105,7 +107,7 @@ fun ClozeText(cloze: Cloze, revealed: Boolean) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(Icons.AutoMirrored.Filled.VolumeUp, null, modifier = Modifier.padding(end = 6.dp))
-            Text("Прослушать")
+            Text(stringResource(R.string.review_listen))
         }
     }
 }
@@ -128,11 +130,11 @@ fun ListenButtons(text: String, modifier: Modifier = Modifier, ref: String = "")
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { speakEs(text, ref) }, modifier = Modifier.weight(1f)) {
             Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-            Text("  Ещё раз")
+            Text("  " + stringResource(R.string.review_replay))
         }
         OutlinedButton(onClick = { speakEs(text, ref, slow = true) }, modifier = Modifier.weight(1f)) {
             Icon(Icons.Filled.SlowMotionVideo, null)
-            Text("  Медленно")
+            Text("  " + stringResource(R.string.review_slow))
         }
     }
 }
@@ -142,9 +144,9 @@ fun ListenButtons(text: String, modifier: Modifier = Modifier, ref: String = "")
 fun FeedbackPanel(ex: Exercise, answer: Answer) {
     val ref = (ex as? Exercise.ForWord)?.word?.ref.orEmpty()
     val (title, color) = when (answer.outcome) {
-        Outcome.CORRECT -> "Верно!" to Good
-        Outcome.HARD -> "Засчитано" to Warn
-        Outcome.WRONG -> (if (ex is Exercise.DialogReply) "Не совсем" else "Неверно — вернёмся к этому позже") to Bad
+        Outcome.CORRECT -> stringResource(R.string.review_correct) to Good
+        Outcome.HARD -> stringResource(R.string.review_counted) to Warn
+        Outcome.WRONG -> stringResource(if (ex is Exercise.DialogReply) R.string.review_not_quite else R.string.review_wrong_later) to Bad
     }
     Surface(
         color = color.copy(alpha = 0.14f),
@@ -170,7 +172,7 @@ fun FeedbackPanel(ex: Exercise, answer: Answer) {
                     )
                     Icon(
                         Icons.AutoMirrored.Filled.VolumeUp,
-                        "Произнести",
+                        stringResource(R.string.review_pronounce),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp),
                     )
@@ -191,3 +193,23 @@ fun FeedbackPanel(ex: Exercise, answer: Answer) {
         }
     }
 }
+
+/**
+ * A card's label (`SavedWord.grammar`) in the interface language. The app's own labels are stored
+ * in Russian (database, backup and web ops keep them as they are), so they are mapped only for display;
+ * grammar notes from books are content and stay as they are.
+ */
+@Composable
+fun savedLabel(g: String): String = when {
+    g == "фраза" -> stringResource(R.string.review_label_phrase)
+    g == "выражение" -> stringResource(R.string.review_label_expression)
+    g.startsWith(EXPRESSION_IN_TEXT) -> stringResource(R.string.review_label_expression_in_text, g.removePrefix(EXPRESSION_IN_TEXT))
+    g == "разговорник" -> stringResource(R.string.review_label_phrasebook)
+    g == "мои фразы" -> stringResource(R.string.review_label_my_phrases)
+    g == "веб" -> stringResource(R.string.review_label_web)
+    g.startsWith(CHAT_LABEL) -> stringResource(R.string.review_label_chat, g.removePrefix(CHAT_LABEL))
+    else -> g
+}
+
+private const val EXPRESSION_IN_TEXT = "выражение · в тексте: "
+private const val CHAT_LABEL = "разговор: "

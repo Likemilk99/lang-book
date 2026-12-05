@@ -112,7 +112,7 @@ class PixabayApi(
                 client.newCall(Request.Builder().url(url).build()).execute().use { r ->
                     when {
                         r.isSuccessful -> Result.Ok(parse(r.body.string()))
-                        r.code == 400 -> throw PixabayKeyException("Pixabay: неверный ключ (${r.body.string().take(80)})")
+                        r.code == 400 -> throw PixabayKeyException("$BAD_KEY (${r.body.string().take(80)})")
                         r.code == 429 -> Result.Retry(r.header("X-RateLimit-Reset")?.toLongOrNull()?.times(1000))
                         r.code >= 500 -> Result.Fail(IOException("Pixabay: HTTP ${r.code}"))
                         else -> throw IOException("Pixabay: HTTP ${r.code}")
@@ -146,7 +146,9 @@ class PixabayApi(
     }
 
     companion object {
-        const val NO_KEY = "Не задан PIXABAY_API_KEY в local.properties"
+        /** Technical messages; WordImageView shows them in the interface language. */
+        const val NO_KEY = "PIXABAY_API_KEY is not set in local.properties"
+        const val BAD_KEY = "Pixabay: invalid key"
         private const val TAG = "Pixabay"
         private const val MAX_RETRIES = 3
         private const val MAX_RATE_RETRIES = 5

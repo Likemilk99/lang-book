@@ -1,53 +1,63 @@
 package app.lectura.model
 
+import androidx.annotation.StringRes
+import app.lectura.R
+import app.lectura.str
+
 /**
  * Справочник тегов книг. Небольшой и сгруппированный, чтобы фильтр оставался удобным.
  * Тот же список (id) — в pipeline/prepare_book.py (TAGS). Добавлять теги можно, менять id — нет.
  */
 object Tags {
-    data class Tag(val id: String, val label: String)
-    data class Group(val title: String, val tags: List<Tag>)
+    /** [label] is resolved in the current interface language; the id never changes. */
+    data class Tag(val id: String, @StringRes val labelRes: Int) {
+        val label: String get() = str(labelRes)
+    }
+
+    data class Group(@StringRes val titleRes: Int, val tags: List<Tag>) {
+        val title: String get() = str(titleRes)
+    }
 
     val groups = listOf(
         Group(
-            "Ситуации",
+            R.string.tag_group_situations,
             listOf(
-                Tag("cafe", "Кафе и ресторан"),
-                Tag("shopping", "Магазин и рынок"),
-                Tag("transport", "Транспорт и город"),
-                Tag("travel", "Путешествия и отель"),
-                Tag("airport", "Аэропорт и вокзал"),
-                Tag("health", "Врач и здоровье"),
-                Tag("work", "Работа"),
-                Tag("study", "Учёба"),
-                Tag("home", "Дом и жильё"),
-                Tag("money", "Банк и деньги"),
-                Tag("officials", "Полиция и документы"),
-                Tag("phone", "Телефон и онлайн"),
+                Tag("cafe", R.string.tag_cafe),
+                Tag("shopping", R.string.tag_shopping),
+                Tag("transport", R.string.tag_transport),
+                Tag("travel", R.string.tag_travel),
+                Tag("airport", R.string.tag_airport),
+                Tag("health", R.string.tag_health),
+                Tag("work", R.string.tag_work),
+                Tag("study", R.string.tag_study),
+                Tag("home", R.string.tag_home),
+                Tag("money", R.string.tag_money),
+                Tag("officials", R.string.tag_officials),
+                Tag("phone", R.string.tag_phone),
             ),
         ),
         Group(
-            "Общение",
+            R.string.tag_group_social,
             listOf(
-                Tag("meeting", "Знакомство"),
-                Tag("plans", "Приглашения и планы"),
-                Tag("requests", "Просьбы и вопросы"),
-                Tag("opinions", "Мнения и чувства"),
-                Tag("family", "Семья и друзья"),
-                Tag("smalltalk", "Болтовня и погода"),
-                Tag("problems", "Проблемы и жалобы"),
+                Tag("meeting", R.string.tag_meeting),
+                Tag("plans", R.string.tag_plans),
+                Tag("requests", R.string.tag_requests),
+                Tag("opinions", R.string.tag_opinions),
+                Tag("family", R.string.tag_family),
+                Tag("smalltalk", R.string.tag_smalltalk),
+                Tag("problems", R.string.tag_problems),
             ),
         ),
         Group(
-            "Жанр",
+            R.string.tag_group_genre,
             listOf(
-                Tag("everyday", "Повседневность"),
-                Tag("adventure", "Приключения"),
-                Tag("mystery", "Детектив и тайна"),
-                Tag("romance", "Романтика"),
-                Tag("humor", "Юмор"),
-                Tag("classic", "Классика"),
-                Tag("nonfiction", "Нон-фикшн"),
+                Tag("everyday", R.string.tag_everyday),
+                Tag("adventure", R.string.tag_adventure),
+                Tag("mystery", R.string.tag_mystery),
+                Tag("romance", R.string.tag_romance),
+                Tag("humor", R.string.tag_humor),
+                Tag("classic", R.string.tag_classic),
+                Tag("nonfiction", R.string.tag_nonfiction),
             ),
         ),
     )

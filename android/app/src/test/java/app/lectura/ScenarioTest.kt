@@ -1,5 +1,6 @@
 package app.lectura
 
+import app.lectura.data.PlanText
 import app.lectura.data.CurrentBook
 import app.lectura.data.DailyPlan
 import app.lectura.data.DailyStats
@@ -132,7 +133,7 @@ class ScenarioTest {
         val input = PlanInput(DailyStats("d"), 0, book, null, false, ScenarioNext("cafe", "В кафе", ScenarioStep.ROLE_ME))
         val speak = DailyPlan.build(input).first { it.kind == StepKind.SPEAK }
         assertEquals("scenario/cafe/role_me", speak.route)
-        assertTrue(speak.title.contains("В кафе"))
+        assertEquals(PlanText(R.string.plan_speak_scenario, "В кафе"), speak.title)
         // Без сценария — по-прежнему ролевая игра по книге.
         assertEquals("speak/b/0/role", DailyPlan.build(input.copy(scenario = null)).first { it.kind == StepKind.SPEAK }.route)
     }

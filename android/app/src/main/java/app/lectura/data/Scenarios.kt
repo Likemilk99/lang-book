@@ -2,6 +2,8 @@ package app.lectura.data
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
+import app.lectura.R
 import app.lectura.model.Scenario
 import app.lectura.model.ScenarioFile
 import kotlinx.coroutines.Dispatchers
@@ -11,14 +13,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Шаги сценария по порядку. [key] хранится в БД — не менять. */
-enum class ScenarioStep(val key: String, val emoji: String, val title: String) {
-    PHRASES("phrases", "💬", "Ключевые фразы"),
-    LISTEN("listen", "🎧", "Послушать разговор"),
-    ROLE_ME("role_me", "🗣", "Ваша роль"),
-    ROLE_THEM("role_them", "🎭", "Роль собеседника"),
-    TWIST("twist", "🌀", "Неожиданный поворот"),
-    UNDERSTAND("understand", "👂", "Понять ответ"),
-    ANSWER("answer", "💭", "Ответить своими словами"),
+enum class ScenarioStep(val key: String, val emoji: String, @StringRes val titleRes: Int) {
+    PHRASES("phrases", "💬", R.string.scenario_step_phrases),
+    LISTEN("listen", "🎧", R.string.scenario_step_listen),
+    ROLE_ME("role_me", "🗣", R.string.scenario_step_role_me),
+    ROLE_THEM("role_them", "🎭", R.string.scenario_step_role_them),
+    TWIST("twist", "🌀", R.string.scenario_step_twist),
+    UNDERSTAND("understand", "👂", R.string.scenario_step_understand),
+    ANSWER("answer", "💭", R.string.scenario_step_answer),
     ;
 
     companion object {

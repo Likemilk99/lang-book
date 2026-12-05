@@ -69,7 +69,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import app.lectura.LecturaApp
+import app.lectura.R
+import app.lectura.str
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 import java.util.Locale
@@ -156,9 +159,9 @@ class SpeechInput(private val context: Context) {
         retries = 0
         switchedEngine = false
         onEventCurrent = onEvent
-        if (!isAvailable()) return fail("Распознавание речи на телефоне недоступно")
+        if (!isAvailable()) return fail(str(R.string.speech_unavailable))
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return fail("Нет доступа к микрофону")
+            return fail(str(R.string.speech_no_mic_access))
         }
         useOnDevice = chooseOnDevice()
         if (useOnDevice) probeOnDeviceSupport()
@@ -230,7 +233,7 @@ class SpeechInput(private val context: Context) {
 
     private fun begin() {
         if (finished) return
-        val rec = obtain(useOnDevice) ?: return fail("Не удалось запустить распознавание")
+        val rec = obtain(useOnDevice) ?: return fail(str(R.string.speech_start_failed))
         val id = ++session
         lastPartial = ""
         ready = false
@@ -241,7 +244,7 @@ class SpeechInput(private val context: Context) {
             rec.startListening(recognizerIntent(appContext, useOnDevice, if (manualStop) left else 0L, bias))
         } catch (e: Exception) {
             Log.w(TAG, "startListening", e)
-            return fail("Не удалось включить микрофон")
+            return fail(str(R.string.speech_mic_failed))
         }
         // Распознаватель не сказал «готов» — пересоздаём его, а не ждём бесконечно.
         main.postDelayed({ if (session == id && !ready && !finished) onStartTimeout() }, READY_TIMEOUT_MS)
@@ -256,7 +259,7 @@ class SpeechInput(private val context: Context) {
                 begin()
             }
             segments.isNotEmpty() -> finish()
-            else -> fail("Микрофон не включился. Закройте приложения, которые могут его занимать, и попробуйте снова")
+            else -> fail(str(R.string.speech_mic_busy))
         }
     }
 
@@ -268,7 +271,7 @@ class SpeechInput(private val context: Context) {
         quickFails = if (System.currentTimeMillis() - begunAt < QUICK_FAIL_MS) quickFails + 1 else 0
         if (quickFails >= 5) {
             Log.w(TAG, "recognizer keeps failing instantly")
-            return if (segments.isNotEmpty()) finish() else fail("Микрофон не отвечает — попробуйте ещё раз")
+            return if (segments.isNotEmpty()) finish() else fail(str(R.string.speech_mic_no_response))
         }
         if (quickFails == 3) destroyRecognizer()
         session++ // колбэки завершённого куска больше не нужны
@@ -306,8 +309,8 @@ class SpeechInput(private val context: Context) {
     }
 
     private fun nothingHeardMessage(): String = when {
-        !everReady -> "Микрофон ещё не включился. Нажмите, дождитесь вибрации и говорите"
-        !heardVoice -> "Микрофон не слышит голоса. Говорите громче или ближе к телефону"
+        !everReady -> str(R.string.speech_mic_not_ready)
+        !heardVoice -> str(R.string.speech_no_voice)
         else -> errorMessage(SpeechRecognizer.ERROR_NO_MATCH)
     }
 
@@ -503,20 +506,20 @@ class SpeechInput(private val context: Context) {
         }
 
         fun errorMessage(code: Int): String = when (code) {
-            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Сеть не отвечает. Попробуйте ещё раз"
-            SpeechRecognizer.ERROR_NETWORK -> "Нужен интернет (испанская модель офлайн не установлена)"
-            SpeechRecognizer.ERROR_AUDIO -> "Ошибка микрофона"
-            SpeechRecognizer.ERROR_SERVER -> "Ошибка сервиса распознавания"
-            SpeechRecognizer.ERROR_CLIENT -> "Распознавание прервано"
-            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Ничего не слышно — попробуйте ещё раз"
-            SpeechRecognizer.ERROR_NO_MATCH -> "Не расслышал — скажите ещё раз, чётче"
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Распознаватель занят — повторите"
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Нет доступа к микрофону"
-            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "Слишком много запросов — подождите немного"
-            SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "Сервис распознавания отключился — повторите"
-            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "Испанский (Испания) не поддерживается распознавателем"
-            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Испанская модель пока недоступна (возможно, скачивается)"
-            else -> "Ошибка распознавания ($code)"
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> str(R.string.speech_err_network_timeout)
+            SpeechRecognizer.ERROR_NETWORK -> str(R.string.speech_err_network)
+            SpeechRecognizer.ERROR_AUDIO -> str(R.string.speech_err_audio)
+            SpeechRecognizer.ERROR_SERVER -> str(R.string.speech_err_server)
+            SpeechRecognizer.ERROR_CLIENT -> str(R.string.speech_err_client)
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> str(R.string.speech_err_speech_timeout)
+            SpeechRecognizer.ERROR_NO_MATCH -> str(R.string.speech_err_no_match)
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> str(R.string.speech_err_busy)
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> str(R.string.speech_no_mic_access)
+            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> str(R.string.speech_err_too_many)
+            SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> str(R.string.speech_err_disconnected)
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> str(R.string.speech_err_language_not_supported)
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> str(R.string.speech_err_language_unavailable)
+            else -> str(R.string.speech_err_other, code)
         }
     }
 }
@@ -797,7 +800,7 @@ fun SpeakButton(
     fun onMicClick() {
         when {
             ui is SpeakUi.Listening -> input.stop()
-            !input.isAvailable() -> ui = SpeakUi.Failed("Распознавание речи на телефоне недоступно")
+            !input.isAvailable() -> ui = SpeakUi.Failed(context.getString(R.string.speech_unavailable))
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED -> listen()
             else -> permission.launch(Manifest.permission.RECORD_AUDIO)
@@ -812,7 +815,7 @@ fun SpeakButton(
             Column(Modifier.weight(1f)) {
                 when (state) {
                     SpeakUi.Idle -> {
-                        Text("Нажмите и скажите вслух", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.speech_tap_and_say), style = MaterialTheme.typography.bodyLarge)
                         StopModeToggle(manualStop) {
                             manualStop = it
                             prefs.speechManualStop = it
@@ -825,9 +828,9 @@ fun SpeakButton(
                     is SpeakUi.Listening -> {
                         Text(
                             when {
-                                !state.ready -> "Включаю микрофон… говорите после вибрации"
-                                manualStop -> "Говорите, можно с паузами. Нажмите ■, когда закончите"
-                                else -> "Говорите… (нажмите, чтобы закончить)"
+                                !state.ready -> stringResource(R.string.speech_turning_on)
+                                manualStop -> stringResource(R.string.speech_speak_pauses)
+                                else -> stringResource(R.string.speech_speak_tap_to_end)
                             },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error,
@@ -841,18 +844,18 @@ fun SpeakButton(
                         TextButton(onClick = {
                             input.cancel()
                             ui = SpeakUi.Idle
-                        }) { Text("Отмена") }
+                        }) { Text(stringResource(R.string.speech_cancel)) }
                     }
                     is SpeakUi.Done -> {
                         val pct = (state.result.score * 100).roundToInt()
                         Text(
-                            if (state.result.passed) "$pct% — отлично! ✓" else "$pct% — попробуйте ещё раз",
+                            stringResource(if (state.result.passed) R.string.speech_score_great else R.string.speech_score_try_again, pct),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (state.result.passed) goodColor() else MaterialTheme.colorScheme.error,
                         )
                         Text(
-                            "Нажмите микрофон, чтобы повторить",
+                            stringResource(R.string.speech_tap_to_repeat),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -860,14 +863,14 @@ fun SpeakButton(
                     is SpeakUi.Failed -> {
                         Text(state.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                         Text(
-                            "Нажмите микрофон, чтобы попробовать снова",
+                            stringResource(R.string.speech_tap_to_retry),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     SpeakUi.NoPermission -> {
                         Text(
-                            "Без доступа к микрофону приложение не услышит ваш ответ. Разрешите микрофон в настройках.",
+                            stringResource(R.string.speech_no_permission),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -876,7 +879,7 @@ fun SpeakButton(
                                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
-                        }) { Text("Открыть настройки") }
+                        }) { Text(stringResource(R.string.speech_open_settings)) }
                     }
                 }
             }
@@ -890,7 +893,7 @@ fun SpeakButton(
 private fun StopModeToggle(manual: Boolean, onChange: (Boolean) -> Unit) {
     TextButton(onClick = { onChange(!manual) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         Text(
-            if (manual) "Конец записи: по кнопке ■ (сменить)" else "Конец записи: на паузе (сменить)",
+            stringResource(if (manual) R.string.speech_stop_manual else R.string.speech_stop_pause),
             style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -901,7 +904,7 @@ private fun StopModeToggle(manual: Boolean, onChange: (Boolean) -> Unit) {
 private fun EngineToggle(offline: Boolean, onChange: (Boolean) -> Unit) {
     TextButton(onClick = { onChange(!offline) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         Text(
-            if (offline) "Распознавание: на телефоне, офлайн (сменить)" else "Распознавание: Google, онлайн (сменить)",
+            stringResource(if (offline) R.string.speech_engine_offline else R.string.speech_engine_google),
             style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -930,7 +933,7 @@ private fun MatchView(result: MatchResult, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
-            "Вы сказали: «${result.heard.ifBlank { "…" }}»",
+            stringResource(R.string.speech_you_said, result.heard.ifBlank { "…" }),
             modifier = Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -968,7 +971,7 @@ private fun MicCircle(listening: Boolean, level: Float, onClick: () -> Unit) {
         ) {
             Icon(
                 if (listening) Icons.Filled.Stop else Icons.Filled.Mic,
-                contentDescription = if (listening) "Закончить" else "Сказать",
+                contentDescription = stringResource(if (listening) R.string.speech_finish else R.string.speech_say),
                 tint = if (listening) colors.onError else colors.onPrimary,
                 modifier = Modifier.size(32.dp),
             )

@@ -2,6 +2,7 @@ package app.lectura.data
 
 import android.content.Context
 import android.util.Log
+import app.lectura.R
 import app.lectura.model.ABOUT_QUESTIONS
 import app.lectura.model.Character
 import app.lectura.model.AskAnswer
@@ -23,6 +24,7 @@ import app.lectura.model.TopicStat
 import app.lectura.model.TopicStats
 import app.lectura.playback.ClipPlayer
 import app.lectura.speech.SpeechTts
+import app.lectura.str
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -189,7 +191,7 @@ class LiveChat(
             val r = mac.postJson("/chat/chain/new", json.encodeToString(ChainBody(level, about())))
             val c = r?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<NewStoryChain>(it.body).chain }.getOrNull() }
             if (c == null) {
-                _chainError.value = if (r == null) "Mac не на связи" else "Mac не смог придумать историю (${r.code})"
+                _chainError.value = if (r == null) str(R.string.chat_err_offline) else str(R.string.chat_err_story, r.code)
                 return
             }
             refreshChains()
@@ -217,7 +219,7 @@ class LiveChat(
             val r = mac.postJson("/chat/suggest", body)
             val got = r?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<SuggestedTopics>(it.body) }.getOrNull() }
             if (got == null || got.topics.isEmpty()) {
-                _suggestError.value = if (r == null) "Mac не на связи" else "Mac не смог подобрать темы (${r.code})"
+                _suggestError.value = if (r == null) str(R.string.chat_err_offline) else str(R.string.chat_err_suggest, r.code)
                 return
             }
             val day = today()
@@ -375,9 +377,9 @@ class LiveChat(
         val r = reply?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<ChatReply>(it.body) }.getOrNull() }
         if (r == null) {
             val why = when {
-                reply == null -> "Mac не на связи"
-                reply.code == 502 -> "Mac не получил ответ модели"
-                else -> "Mac ответил ошибкой ${reply.code}"
+                reply == null -> str(R.string.chat_err_offline)
+                reply.code == 502 -> str(R.string.chat_err_no_model)
+                else -> str(R.string.chat_err_code, reply.code)
             }
             _state.update { s ->
                 s?.copy(
@@ -570,8 +572,8 @@ class LiveChat(
             val a = r?.takeIf { it.code == 200 }?.let { runCatching { json.decodeFromString<AskAnswer>(it.body) }.getOrNull() }
             val err = when {
                 a != null -> ""
-                r == null -> "Mac не на связи"
-                else -> "Mac не ответил (${r.code})"
+                r == null -> str(R.string.chat_err_offline)
+                else -> str(R.string.chat_err_no_answer, r.code)
             }
             _state.update { s2 -> s2?.copy(asks = s2.asks.map { if (it.id == id) it.copy(answer = a, error = err) else it }) }
         }

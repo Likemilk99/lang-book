@@ -1,0 +1,15 @@
+<resources>
+    <string name="back">Назад</string>
+
+    <string name="tab_home">Главная</string>
+    <string name="tab_talk">Говорить</string>
+    <string name="tab_review">Повторение</string>
+    <string name="tab_vocab">Словарь</string>
+
+    <string name="settings">Настройки</string>
+    <string name="settings_language">Язык интерфейса</string>
+    <string name="settings_language_system">Как в системе</string>
+    <string name="settings_language_system_hint">По языку телефона (английский, если он не русский и не английский)</string>
+    <string name="settings_language_note">Испанский остаётся испанским. Переводы слов и фраз в книгах, разговорниках и уроках — на русском.</string>
+    <string name="settings_version">Версия</string>
+</resources>

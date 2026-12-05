@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.room.withTransaction
+import app.lectura.R
+import app.lectura.str
 import app.lectura.BuildConfig import app.lectura.model.Phrase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -358,7 +360,7 @@ class UserData(
         val fresh = newRu.trim()
         val fixed = when {
             card.ru != sentRu -> {
-                db.wordChecks().put(check.copy(status = WordCheck.ERROR, error = "Перевод уже изменился — проверьте ещё раз", doneAt = at))
+                db.wordChecks().put(check.copy(status = WordCheck.ERROR, error = WordChecks.CHANGED_ERROR, doneAt = at))
                 null
             }
             verdict == WordCheck.OK || fresh.isEmpty() || fresh == card.ru -> {
@@ -566,7 +568,7 @@ class UserData(
         val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
         val b = json.decodeFromString(Backup.serializer(), text)
         require(b.format <= Backup.FORMAT) {
-            "Копия сделана более новой версией приложения (${b.appVersionName}). Сначала обновите приложение."
+            str(R.string.data_backup_newer, b.appVersionName)
         }
         var words = 0
         var books = 0

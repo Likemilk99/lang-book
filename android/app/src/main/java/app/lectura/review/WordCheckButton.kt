@@ -32,14 +32,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.MacLink
 import app.lectura.data.SavedWord
 import app.lectura.data.WordCheck
+import app.lectura.data.WordChecks
 
 /** What the (!) on a card shows. */
 enum class CheckView { IDLE, WAITING, CHECKING, OK, FIXED, REVERTED, ERROR }
@@ -89,8 +92,8 @@ fun WordCheckButton(card: SavedWord, modifier: Modifier = Modifier) {
         onClick = {
             if (view == CheckView.IDLE) {
                 app.wordChecks.request(card)
-                val hint = if (app.prefs.macCode.isBlank()) " — проверит Mac, когда будет задан код в «Говорить»" else ""
-                Toast.makeText(ctx, "Перевод отправлен на проверку$hint", Toast.LENGTH_SHORT).show()
+                val msg = if (app.prefs.macCode.isBlank()) R.string.review_check_sent_no_code else R.string.review_check_sent
+                Toast.makeText(ctx, ctx.getString(msg), Toast.LENGTH_SHORT).show()
             } else {
                 dialog = true
             }
@@ -101,13 +104,13 @@ fun WordCheckButton(card: SavedWord, modifier: Modifier = Modifier) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 when (v) {
                     CheckView.IDLE, CheckView.REVERTED -> Icon(
-                        Icons.Outlined.ErrorOutline, "Проверить перевод", tint = MaterialTheme.colorScheme.outline,
+                        Icons.Outlined.ErrorOutline, stringResource(R.string.review_check_translation), tint = MaterialTheme.colorScheme.outline,
                     )
-                    CheckView.WAITING -> Icon(Icons.Outlined.Schedule, "Ждёт Mac", tint = MaterialTheme.colorScheme.outline)
+                    CheckView.WAITING -> Icon(Icons.Outlined.Schedule, stringResource(R.string.review_check_waiting), tint = MaterialTheme.colorScheme.outline)
                     CheckView.CHECKING -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    CheckView.OK -> Icon(Icons.Filled.CheckCircle, "Перевод верный", tint = Green)
-                    CheckView.FIXED -> Icon(Icons.Outlined.AutoFixHigh, "Перевод исправлен", tint = Amber)
-                    CheckView.ERROR -> Icon(Icons.Outlined.SyncProblem, "Не удалось проверить", tint = Red)
+                    CheckView.OK -> Icon(Icons.Filled.CheckCircle, stringResource(R.string.review_check_ok), tint = Green)
+                    CheckView.FIXED -> Icon(Icons.Outlined.AutoFixHigh, stringResource(R.string.review_check_fixed), tint = Amber)
+                    CheckView.ERROR -> Icon(Icons.Outlined.SyncProblem, stringResource(R.string.review_check_failed), tint = Red)
                 }
             }
         }
@@ -121,21 +124,23 @@ fun WordCheckButton(card: SavedWord, modifier: Modifier = Modifier) {
 @Composable
 private fun CheckDialog(card: SavedWord, view: CheckView, check: WordCheck, onDismiss: () -> Unit) {
     val checks = LecturaApp.instance.wordChecks
-    val title = when (view) {
-        CheckView.WAITING -> "Ждёт Mac"
-        CheckView.CHECKING -> "Проверяю перевод…"
-        CheckView.OK -> "Перевод верный"
-        CheckView.FIXED -> "Перевод исправлен"
-        CheckView.REVERTED -> "Исправление отменено"
-        CheckView.ERROR -> "Не удалось проверить"
-        CheckView.IDLE -> "Проверка перевода"
-    }
+    val title = stringResource(
+        when (view) {
+            CheckView.WAITING -> R.string.review_check_waiting
+            CheckView.CHECKING -> R.string.review_check_checking
+            CheckView.OK -> R.string.review_check_ok
+            CheckView.FIXED -> R.string.review_check_fixed
+            CheckView.REVERTED -> R.string.review_check_reverted
+            CheckView.ERROR -> R.string.review_check_failed
+            CheckView.IDLE -> R.string.review_check_title
+        },
+    )
     // One action besides «Закрыть», depending on the state.
     val action: Pair<String, () -> Unit>? = when (view) {
-        CheckView.WAITING, CheckView.CHECKING -> "Отменить проверку" to { checks.cancel(card.key) }
-        CheckView.FIXED -> "Вернуть как было" to { checks.revert(card.key, undo = true) }
-        CheckView.REVERTED -> "Применить исправление" to { checks.revert(card.key, undo = false) }
-        CheckView.ERROR -> "Повторить" to { checks.retry(card.key) }
+        CheckView.WAITING, CheckView.CHECKING -> stringResource(R.string.review_check_cancel) to { checks.cancel(card.key) }
+        CheckView.FIXED -> stringResource(R.string.review_check_revert) to { checks.revert(card.key, undo = true) }
+        CheckView.REVERTED -> stringResource(R.string.review_check_apply) to { checks.revert(card.key, undo = false) }
+        CheckView.ERROR -> stringResource(R.string.review_check_retry) to { checks.retry(card.key) }
         else -> null
     }
     AlertDialog(
@@ -146,30 +151,34 @@ private fun CheckDialog(card: SavedWord, view: CheckView, check: WordCheck, onDi
                 Text(card.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 when (view) {
-                    CheckView.WAITING -> Text(
-                        "Перевод «${check.sentRu}» проверит Mac, когда он будет на связи: дома, с запущенным сервером. " +
-                            "Можно заниматься дальше — исправление появится само.",
-                    )
-                    CheckView.CHECKING -> Text("Mac проверяет перевод «${check.sentRu}». Можно заниматься дальше — исправление появится само.")
-                    CheckView.OK -> Text("«${check.newRu}» — верно, и первым идёт самое частое значение.")
+                    CheckView.WAITING -> Text(stringResource(R.string.review_check_waiting_body, check.sentRu))
+                    CheckView.CHECKING -> Text(stringResource(R.string.review_check_checking_body, check.sentRu))
+                    CheckView.OK -> Text(stringResource(R.string.review_check_ok_body, check.newRu))
                     CheckView.FIXED, CheckView.REVERTED -> {
-                        Text("Было: ${check.oldRu}", textDecoration = if (view == CheckView.FIXED) TextDecoration.LineThrough else null)
-                        Text("Стало: ${check.newRu}", fontWeight = if (view == CheckView.FIXED) FontWeight.SemiBold else null)
+                        Text(stringResource(R.string.review_check_was, check.oldRu), textDecoration = if (view == CheckView.FIXED) TextDecoration.LineThrough else null)
+                        Text(stringResource(R.string.review_check_now, check.newRu), fontWeight = if (view == CheckView.FIXED) FontWeight.SemiBold else null)
                         if (check.note.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(check.note, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (view == CheckView.FIXED && check.verdict == WordCheck.WRONG) {
                             Spacer(Modifier.height(8.dp))
-                            Text("Слово скоро придёт в повторение снова — с верным значением.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.review_check_relearn), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    CheckView.ERROR -> Text(check.error.ifBlank { "Mac не смог проверить перевод." })
+                    CheckView.ERROR -> Text(
+                        when {
+                            check.error.isBlank() -> stringResource(R.string.review_check_error_default)
+                            check.error == WordChecks.OLD_SERVER_ERROR -> stringResource(R.string.review_check_error_old_server)
+                            check.error == WordChecks.CHANGED_ERROR -> stringResource(R.string.data_check_changed)
+                            else -> check.error
+                        },
+                    )
                     CheckView.IDLE -> Unit
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.review_close)) } },
         dismissButton = action?.let { (label, run) ->
             { TextButton(onClick = { run(); onDismiss() }) { Text(label) } }
         },
@@ -189,7 +198,7 @@ fun CheckedTranslation(card: SavedWord) {
             )
         }
         if (view == CheckView.FIXED) {
-            Text("✨ уточнено", style = MaterialTheme.typography.labelMedium, color = Amber)
+            Text(stringResource(R.string.review_refined), style = MaterialTheme.typography.labelMedium, color = Amber)
         }
     }
 }

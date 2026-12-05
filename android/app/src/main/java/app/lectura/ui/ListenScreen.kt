@@ -1,5 +1,6 @@
 package app.lectura.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +54,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.ListenItem
 import app.lectura.data.ListenQuestion
 import app.lectura.data.Listening
@@ -71,9 +74,9 @@ import kotlinx.coroutines.launch
 fun ListenCard(onOpen: () -> Unit) {
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("👂 Тренажёр слуха", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.listen_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                "Понять, что вам говорят: диктант и реплики продавцов, врачей, чиновников — на обычной скорости и быстрее, один раз.",
+                stringResource(R.string.listen_card_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -81,7 +84,7 @@ fun ListenCard(onOpen: () -> Unit) {
     }
 }
 
-enum class ListenMode(val label: String) { DICTATION("Диктант"), UNDERSTAND("Понять на слух") }
+enum class ListenMode(@StringRes val label: Int) { DICTATION(R.string.listen_mode_dictation), UNDERSTAND(R.string.listen_mode_understand) }
 
 class ListenVm : ViewModel() {
     private val app = LecturaApp.instance
@@ -150,13 +153,13 @@ fun ListenScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Тренажёр слуха")
-                        if (vm.started) Text("${vm.mode.label} · ${minOf(vm.index + 1, vm.total)} из ${vm.total}", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.listen_title))
+                        if (vm.started) Text(stringResource(R.string.listen_progress, stringResource(vm.mode.label), minOf(vm.index + 1, vm.total), vm.total), style = MaterialTheme.typography.labelMedium)
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (vm.started) vm.started = false else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                     }
                 },
             )
@@ -179,27 +182,27 @@ fun ListenScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Setup(vm: ListenVm) {
-    Text("Что тренируем", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.listen_what), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ListenMode.entries.forEach { m -> FilterChip(selected = vm.mode == m, onClick = { vm.mode = m }, label = { Text(m.label) }) }
+        ListenMode.entries.forEach { m -> FilterChip(selected = vm.mode == m, onClick = { vm.mode = m }, label = { Text(stringResource(m.label)) }) }
     }
     Text(
         when (vm.mode) {
-            ListenMode.DICTATION -> "Звучит фраза — напишите, что услышали. Видно, какие слова вы пропустили."
-            ListenMode.UNDERSTAND -> "Звучит то, что вам скажет продавец, врач, чиновник, — выберите, что это значит. Текст — только после ответа."
+            ListenMode.DICTATION -> stringResource(R.string.listen_dictation_hint)
+            ListenMode.UNDERSTAND -> stringResource(R.string.listen_understand_hint)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text("Скорость", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.listen_speed), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(0.8f to "0.8 медленнее", 1f to "1.0 обычная", 1.2f to "1.2 быстрая речь").forEach { (v, label) ->
-            FilterChip(selected = vm.speed == v, onClick = { vm.speed = v }, label = { Text(label) })
+        listOf(0.8f to R.string.listen_speed_slow, 1f to R.string.listen_speed_normal, 1.2f to R.string.listen_speed_fast).forEach { (v, label) ->
+            FilterChip(selected = vm.speed == v, onClick = { vm.speed = v }, label = { Text(stringResource(label)) })
         }
     }
-    FilterChip(selected = vm.once, onClick = { vm.once = !vm.once }, label = { Text("Один раз, без повтора — как в жизни") })
+    FilterChip(selected = vm.once, onClick = { vm.once = !vm.once }, label = { Text(stringResource(R.string.listen_once)) })
     Button(onClick = { vm.start() }, enabled = !vm.loading, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-        Text("Начать (${Listening.SESSION})")
+        Text(stringResource(R.string.listen_start, Listening.SESSION))
     }
 }
 
@@ -212,7 +215,7 @@ private fun PlayButton(vm: ListenVm, item: ListenItem) {
     val blocked = vm.once && vm.plays >= 1
     OutlinedButton(onClick = { vm.play(item) }, enabled = !blocked, modifier = Modifier.fillMaxWidth().height(52.dp)) {
         Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-        Text(if (blocked) "  Только один раз" else "  Послушать ещё раз")
+        Text("  " + stringResource(if (blocked) R.string.listen_only_once else R.string.listen_play_again))
     }
 }
 
@@ -224,13 +227,13 @@ private fun Dictation(vm: ListenVm, item: ListenItem) {
     OutlinedTextField(
         value = text,
         onValueChange = { if (!checked) text = it },
-        label = { Text("Что вы услышали?") },
+        label = { Text(stringResource(R.string.listen_what_heard)) },
         modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { if (!checked && text.isNotBlank()) checked = true }),
     )
     if (!checked) {
-        Button(onClick = { checked = true }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Проверить") }
+        Button(onClick = { checked = true }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.listen_check)) }
         return
     }
     val exact = TextMatch.same(text, item.es)
@@ -239,10 +242,10 @@ private fun Dictation(vm: ListenVm, item: ListenItem) {
     val ok = exact || loose || match.passed
     LaunchedEffect(vm.index) { vm.answered(item, ok) }
     val (title, color) = when {
-        exact -> "Верно!" to Good
-        loose -> "Почти: проверьте ударения" to Warn
-        match.passed -> "Почти: пропущено немного" to Warn
-        else -> "Расслышано ${(match.score * 100).toInt()}% слов" to Bad
+        exact -> stringResource(R.string.listen_right) to Good
+        loose -> stringResource(R.string.listen_almost_accents) to Warn
+        match.passed -> stringResource(R.string.listen_almost_missed) to Warn
+        else -> stringResource(R.string.listen_heard_pct, (match.score * 100).toInt()) to Bad
     }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -267,18 +270,18 @@ private fun Dictation(vm: ListenVm, item: ListenItem) {
                 vm.play(item)
             }) {
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-                Text("  Послушать с текстом")
+                Text("  " + stringResource(R.string.listen_with_text))
             }
         }
     }
-    Button(onClick = vm::next, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Дальше") }
+    Button(onClick = vm::next, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.speak_next)) }
 }
 
 @Composable
 private fun Understand(vm: ListenVm, q: ListenQuestion) {
     var chosen by remember(vm.index) { mutableStateOf<Int?>(null) }
     PlayButton(vm, q.item)
-    Text("Что вам сказали?", style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.listen_what_said), style = MaterialTheme.typography.titleLarge)
     OptionList(q.options, q.answer, chosen) { i ->
         chosen = i
         vm.answered(q.item, i == q.answer)
@@ -293,28 +296,28 @@ private fun Understand(vm: ListenVm, q: ListenQuestion) {
                 IconButton(onClick = {
                     vm.plays = 0
                     vm.play(q.item)
-                }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать") }
+                }) { Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.speak_listen)) }
             }
         }
-        Button(onClick = vm::next, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Дальше") }
+        Button(onClick = vm::next, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.speak_next)) }
     }
 }
 
 @Composable
 private fun Finish(vm: ListenVm) {
-    Text("Готово! 🎉", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-    Text("Верно: ${vm.correct} из ${vm.total}", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.speak_done_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.listen_correct, vm.correct, vm.total), style = MaterialTheme.typography.titleMedium)
     Text(
         when {
-            vm.correct * 10 >= vm.total * 8 && vm.speed < 1.2f -> "Отлично — попробуйте скорость быстрее или «один раз»."
-            vm.correct * 2 < vm.total && vm.speed > 0.8f -> "Трудно — попробуйте помедленнее, а потом снова обычную скорость."
-            else -> "Повторяйте каждый день — понимание на слух растёт быстрее всего от регулярности."
+            vm.correct * 10 >= vm.total * 8 && vm.speed < 1.2f -> stringResource(R.string.listen_tip_great)
+            vm.correct * 2 < vm.total && vm.speed > 0.8f -> stringResource(R.string.listen_tip_hard)
+            else -> stringResource(R.string.listen_tip_daily)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { vm.started = false }, modifier = Modifier.weight(1f)) { Text("Настройки") }
-        Button(onClick = { vm.start() }, modifier = Modifier.weight(1f)) { Text("Ещё раз") }
+        OutlinedButton(onClick = { vm.started = false }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.settings)) }
+        Button(onClick = { vm.start() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.speak_again)) }
     }
 }

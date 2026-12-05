@@ -1,5 +1,7 @@
 package app.lectura.ui
 
+import app.lectura.R
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -120,8 +122,8 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { app.books.import(uri) }
-                .onSuccess { Toast.makeText(ctx, "Добавлено: $it", Toast.LENGTH_SHORT).show() }
-                .onFailure { Toast.makeText(ctx, "Не получилось: ${it.message}", Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(ctx, ctx.getString(R.string.book_added, it), Toast.LENGTH_SHORT).show() }
+                .onFailure { Toast.makeText(ctx, ctx.getString(R.string.book_failed, it.message ?: it.toString()), Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -138,10 +140,10 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Библиотека") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.book_library)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
-                    IconButton(onClick = { showData = true }) { Icon(Icons.Filled.Storage, "Данные и резервная копия") }
+                    IconButton(onClick = { showData = true }) { Icon(Icons.Filled.Storage, stringResource(R.string.book_data_backup)) }
                 },
             )
         },
@@ -149,18 +151,15 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
             ExtendedFloatingActionButton(
                 onClick = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                 icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("Импорт") },
+                text = { Text(stringResource(R.string.book_import)) },
             )
         },
     ) { pad ->
         if (books.isEmpty()) {
             Column(Modifier.padding(pad).padding(24.dp)) {
-                Text("Пока нет книг", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.book_empty_title), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "Подготовьте книгу на Mac:\npython3 pipeline/prepare_book.py --topic \"…\" --push\n\n" +
-                        "или нажмите «Импорт» и выберите .json файл.",
-                )
+                Text(stringResource(R.string.book_empty_hint))
             }
             return@Scaffold
         }
@@ -175,7 +174,7 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                 c in 90..97 && (stats[b.id]?.overallPct ?: 0) < 90
             }.sortedByDescending { coverage[it.id] }.take(2)
             if (recommended.isNotEmpty() && tags.isEmpty() && levels.isEmpty() && kind == "all") {
-                item { Text("Рекомендуем вам", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                item { Text(stringResource(R.string.book_recommended), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                 items(recommended, key = { "rec-" + it.id }) { b ->
                     BookCard(
                         b, stats[b.id], progress.firstOrNull { it.bookId == b.id }?.chapter, coverage[b.id],
@@ -184,12 +183,12 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                         onStats = { onBookStats(b.id) }, onLongClick = { toDelete = b },
                     )
                 }
-                item { Text("Все книги", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                item { Text(stringResource(R.string.book_all_books), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
-                    items(listOf("all" to "Все", "adapted" to "Адаптации", "original" to "Оригиналы")) { (k, label) ->
-                        FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(label) })
+                    items(listOf("all" to R.string.book_kind_all, "adapted" to R.string.book_kind_adapted, "original" to R.string.book_kind_original)) { (k, label) ->
+                        FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(label)) })
                     }
                 }
             }
@@ -201,7 +200,7 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                             selected = tags.isNotEmpty(),
                             onClick = { showTopics = true },
                             leadingIcon = { Icon(Icons.Filled.FilterList, null) },
-                            label = { Text(if (tags.isEmpty()) "Темы" else "Темы · ${tags.size}") },
+                            label = { Text(if (tags.isEmpty()) stringResource(R.string.book_topics) else stringResource(R.string.book_topics_n, tags.size)) },
                         )
                     }
                     items(presentLevels) { l ->
@@ -217,12 +216,12 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                         tags.forEach { t ->
                             InputChip(selected = true, onClick = { tags = tags - t }, label = { Text("${Tags.label(t)} ✕") })
                         }
-                        TextButton(onClick = { tags = emptySet() }) { Text("Сбросить") }
+                        TextButton(onClick = { tags = emptySet() }) { Text(stringResource(R.string.book_reset)) }
                     }
                 }
             }
             if (shown.isEmpty()) item {
-                Text("Нет книг под этот фильтр.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.book_no_match), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(shown, key = { it.id }) { b ->
                 BookCard(
@@ -244,8 +243,8 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
         ) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Темы", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    if (tags.isNotEmpty()) TextButton(onClick = { tags = emptySet() }) { Text("Сбросить") }
+                    Text(stringResource(R.string.book_topics), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    if (tags.isNotEmpty()) TextButton(onClick = { tags = emptySet() }) { Text(stringResource(R.string.book_reset)) }
                 }
                 Tags.groups.forEach { g ->
                     // Показываем только теги, которые есть хотя бы у одной книги.
@@ -263,9 +262,9 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                         }
                     }
                 }
-                if (presentTags.isEmpty()) Text("У книг пока нет тегов — обновите их через конвейер (--enrich).")
+                if (presentTags.isEmpty()) Text(stringResource(R.string.book_no_tags))
                 Text(
-                    "Внутри группы — любая из тем, между группами — все условия сразу.",
+                    stringResource(R.string.book_topics_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -279,8 +278,8 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
     toDelete?.let { b ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Удалить «${b.title}»?") },
-            text = { Text("Файл книги удалится с телефона. Сохранённые слова останутся.") },
+            title = { Text(stringResource(R.string.book_delete_title, b.title)) },
+            text = { Text(stringResource(R.string.book_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     toDelete = null
@@ -288,9 +287,9 @@ fun LibraryScreen(onOpen: (String) -> Unit, onBack: () -> Unit, onBookStats: (St
                         app.books.delete(b)
                         app.db.progress().delete(b.id)
                     }
-                }) { Text("Удалить") }
+                }) { Text(stringResource(R.string.book_delete)) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.book_cancel)) } },
         )
     }
 }
@@ -314,20 +313,20 @@ private fun BookCard(
                 Column(Modifier.weight(1f)) {
                     Text(b.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     val meta = listOf(
-                        if (b.isOriginal) "Оригинал" else "Адаптация",
-                        b.author, b.level, "${b.chapters} гл.",
+                        stringResource(if (b.isOriginal) R.string.book_original else R.string.book_adapted),
+                        b.author, b.level, stringResource(R.string.book_chapters_short, b.chapters),
                     ).filter { it.isNotBlank() }
                     Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
                     if (coverage != null) {
                         val d = Difficulty.of(coverage)
                         Text(
-                            "${d.emoji} ${d.label} · знакомых слов ~$coverage%",
+                            stringResource(R.string.book_coverage, d.emoji, stringResource(d.label), coverage),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }
-                IconButton(onClick = onStats) { Icon(Icons.Filled.BarChart, "Статистика книги") }
+                IconButton(onClick = onStats) { Icon(Icons.Filled.BarChart, stringResource(R.string.book_stats)) }
             }
             if (b.tags.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp, end = 12.dp)) {
@@ -342,11 +341,11 @@ private fun BookCard(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier.padding(top = 4.dp, end = 12.dp),
                 ) {
-                    Text("Другие версии:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.book_other_versions), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
                     versions.sortedBy { if (it.isOriginal) "Z" else it.level }.forEach { v ->
                         AssistChip(
                             onClick = { onOpenOther(v.id) },
-                            label = { Text(if (v.isOriginal) "Оригинал" else v.level, style = MaterialTheme.typography.labelSmall) },
+                            label = { Text(if (v.isOriginal) stringResource(R.string.book_original) else v.level, style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier.height(28.dp),
                         )
                     }
@@ -357,15 +356,13 @@ private fun BookCard(
                 Column(Modifier.padding(end = 12.dp)) {
                     LinearProgressIndicator(progress = { st.overallPct / 100f }, modifier = Modifier.fillMaxWidth())
                     Text(
-                        buildString {
-                            append("Пройдено ${st.overallPct}%")
-                            if (chapter != null) append(" · сейчас гл. ${chapter + 1}")
-                        },
+                        if (chapter != null) stringResource(R.string.book_progress_now, st.overallPct, chapter + 1)
+                        else stringResource(R.string.book_progress, st.overallPct),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Text(
-                        "📖 ${st.chaptersRead}/${st.chapters.size} гл. · 🔤 слова ${st.vocabPct}% · ✅ упражнения ${st.exercisesDone}/${st.exercisesTotal}",
+                        stringResource(R.string.book_card_stats, st.chaptersRead, st.chapters.size, st.vocabPct, st.exercisesDone, st.exercisesTotal),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

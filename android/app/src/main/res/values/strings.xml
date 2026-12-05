@@ -1,3 +1,17 @@
 <resources>
-    <string name="app_name">Lectura</string>
+    <!-- English is the default (values/); Russian lives in values-ru/. Every key exists in both. -->
+    <string name="app_name" translatable="false">Lectura</string>
+    <string name="back">Back</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_talk">Speak</string>
+    <string name="tab_review">Review</string>
+    <string name="tab_vocab">Words</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_language">Interface language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_system_hint">Follows the phone language (English if it is neither Russian nor English)</string>
+    <string name="settings_language_note">Spanish stays Spanish. Word and phrase translations in books, phrasebooks and lessons are in Russian.</string>
+    <string name="settings_version">Version</string>
 </resources>

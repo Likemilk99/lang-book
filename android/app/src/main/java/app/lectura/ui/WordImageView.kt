@@ -33,13 +33,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.CrashReports
 import app.lectura.images.ImageHit
+import app.lectura.images.PixabayApi
+import app.lectura.images.WordImageRepository
 import app.lectura.images.WordImageState
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -84,13 +88,13 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(height),
                 )
-                is WordImageState.Error -> Placeholder(s.message)
+                is WordImageState.Error -> Placeholder(errorText(s.message))
                 WordImageState.NotFound -> Placeholder(null)
                 else -> Unit // Loading: просто серый фон
             }
             if (busy) Text("…", style = MaterialTheme.typography.titleLarge)
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Другая картинка") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.image_another)) }, onClick = {
                     menu = false
                     busy = true
                     scope.launch {
@@ -98,7 +102,7 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
                         busy = false
                     }
                 })
-                DropdownMenuItem(text = { Text("Убрать картинку") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.image_remove)) }, onClick = {
                     menu = false
                     scope.launch { repo.disable(word) }
                 })
@@ -117,6 +121,15 @@ fun WordImageView(word: String, translation: String?, modifier: Modifier = Modif
             )
         }
     }
+}
+
+/** [WordImageState.Error] carries a technical message; show it in the interface language. */
+@Composable
+private fun errorText(message: String): String = when {
+    message == WordImageRepository.OFFLINE -> stringResource(R.string.image_offline)
+    message == PixabayApi.NO_KEY -> stringResource(R.string.image_no_key)
+    message.startsWith(PixabayApi.BAD_KEY) -> stringResource(R.string.image_bad_key, message.removePrefix(PixabayApi.BAD_KEY).trim())
+    else -> stringResource(R.string.image_failed)
 }
 
 @Composable

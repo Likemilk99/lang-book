@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.SavedWord
 import app.lectura.data.form
 import app.lectura.data.Srs
@@ -82,7 +84,7 @@ fun ColumnScope.FlashCardView(vm: ReviewViewModel, ex: Exercise.Flash) {
             }
             if (!revealed) {
                 Spacer(Modifier.height(32.dp))
-                Text("Нажмите, чтобы перевернуть", color = MaterialTheme.colorScheme.outline)
+                Text(stringResource(R.string.review_tap_flip), color = MaterialTheme.colorScheme.outline)
             }
         }
         // «Проверить перевод»: only once the translation is visible.
@@ -95,12 +97,12 @@ fun ColumnScope.FlashCardView(vm: ReviewViewModel, ex: Exercise.Flash) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { player.speakOnce(card.word) }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-                Text(if (card.isPhrase) "  Фраза" else "  Слово")
+                Text("  " + stringResource(if (card.isPhrase) R.string.review_phrase else R.string.review_word))
             }
             if (card.sentence.isNotBlank()) {
                 OutlinedButton(onClick = { player.speakOnce(card.sentence) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-                    Text("  Пример")
+                    Text("  " + stringResource(R.string.review_example))
                 }
             }
         }
@@ -110,14 +112,14 @@ fun ColumnScope.FlashCardView(vm: ReviewViewModel, ex: Exercise.Flash) {
     if (revealed) {
         // Нажатие на оценку сразу прерывает диктора и показывает следующее (stopSpeech — во ViewModel).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            GradeButton("Снова", Srs.label(card, Srs.AGAIN), Bad, Modifier.weight(1f)) { vm.gradeFlash(Srs.AGAIN) }
-            GradeButton("Трудно", Srs.label(card, Srs.HARD), Warn, Modifier.weight(1f)) { vm.gradeFlash(Srs.HARD) }
-            GradeButton("Хорошо", Srs.label(card, Srs.GOOD), Good, Modifier.weight(1f)) { vm.gradeFlash(Srs.GOOD) }
-            GradeButton("Легко", Srs.label(card, Srs.EASY), Color(0xFF1565C0), Modifier.weight(1f)) { vm.gradeFlash(Srs.EASY) }
+            GradeButton(stringResource(R.string.review_grade_again), Srs.label(card, Srs.AGAIN), Bad, Modifier.weight(1f)) { vm.gradeFlash(Srs.AGAIN) }
+            GradeButton(stringResource(R.string.review_grade_hard), Srs.label(card, Srs.HARD), Warn, Modifier.weight(1f)) { vm.gradeFlash(Srs.HARD) }
+            GradeButton(stringResource(R.string.review_grade_good), Srs.label(card, Srs.GOOD), Good, Modifier.weight(1f)) { vm.gradeFlash(Srs.GOOD) }
+            GradeButton(stringResource(R.string.review_grade_easy), Srs.label(card, Srs.EASY), Color(0xFF1565C0), Modifier.weight(1f)) { vm.gradeFlash(Srs.EASY) }
         }
     } else {
         Button(onClick = { revealed = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Показать ответ")
+            Text(stringResource(R.string.review_show_answer))
         }
     }
 }
@@ -127,10 +129,11 @@ private fun SpanishSide(card: SavedWord) {
     Text(card.word, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     // Карточка — начальная форма (hablar); форма из примера (hablamos) — подписью.
     val form = card.form
+    val inText = stringResource(R.string.review_in_text, form)
     val extra = listOfNotNull(
         card.lemma.takeIf { it.isNotBlank() && !it.equals(card.word, ignoreCase = true) },
-        form.takeIf { !card.isPhrase && !it.equals(card.word, ignoreCase = true) }?.let { "в тексте: $it" },
-        card.grammar.takeIf { it.isNotBlank() },
+        form.takeIf { !card.isPhrase && !it.equals(card.word, ignoreCase = true) }?.let { inText },
+        card.grammar.takeIf { it.isNotBlank() }?.let { savedLabel(it) },
     )
     if (extra.isNotEmpty()) {
         Text(

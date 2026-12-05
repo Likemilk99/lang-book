@@ -60,7 +60,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import app.lectura.LecturaApp
+import app.lectura.R
 import app.lectura.data.SavedWord
 import app.lectura.playback.speakEs
 import kotlinx.coroutines.Job
@@ -266,7 +269,7 @@ fun PairsScreen(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Пары на время") },
+                title = { Text(stringResource(R.string.pairs_title)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         when {
@@ -274,7 +277,7 @@ fun PairsScreen(onBack: () -> Unit) {
                             vm.result != null -> vm.toSetup()
                             else -> onBack()
                         }
-                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
+                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
             )
         },
@@ -305,37 +308,43 @@ private fun SetupView(vm: PairsViewModel) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
                 Text(
-                    "Слева испанские слова, справа переводы. ${sizes.size} раунда по ${sizes.joinToString(", ")} пар, " +
-                        "в каждом свои слова: раунд кончается, когда собраны все его пары.",
+                    stringResource(R.string.pairs_setup_intro, sizes.size, sizes.joinToString(", ")),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Ошибка — минус ${PairsGame.MISS_PENALTY_MS / 1000} с, ${PairsGame.STREAK} пар подряд без ошибок — " +
-                        "плюс ${PairsGame.STREAK_BONUS_MS / 1000} с. Очки: ${PairsGame.POINTS_PER_PAIR} за пару и по одному " +
-                        "за каждую секунду, оставшуюся после раунда. Расписание повторений не меняется; слова с " +
-                        "ошибками в конце можно отправить в повторение.",
+                    stringResource(
+                        R.string.pairs_setup_rules,
+                        (PairsGame.MISS_PENALTY_MS / 1000).toInt(),
+                        PairsGame.STREAK,
+                        (PairsGame.STREAK_BONUS_MS / 1000).toInt(),
+                        PairsGame.POINTS_PER_PAIR,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Режим", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.pairs_mode), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PairsMode.entries.forEach { m ->
                         FilterChip(
                             selected = vm.mode == m,
                             onClick = { vm.chooseMode(m) },
-                            label = { Text(m.label) },
+                            label = { Text(stringResource(m.label)) },
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
                 Text(
-                    when (vm.mode) {
-                        PairsMode.TEXT -> "Узнать слово глазами — быстро."
-                        PairsMode.AUDIO -> "Слева кнопки с динамиком: нажмите — услышите слово, найдите его перевод. " +
-                            "Понимать речь на слух."
-                    } + " Время на раунды: " + vm.mode.roundSeconds.joinToString(" · ") { clock(it * 1000L) } + ".",
+                    stringResource(
+                        when (vm.mode) {
+                            PairsMode.TEXT -> R.string.pairs_hint_text
+                            PairsMode.AUDIO -> R.string.pairs_hint_audio
+                        },
+                    ) + " " + stringResource(
+                        R.string.pairs_round_times,
+                        vm.mode.roundSeconds.joinToString(" · ") { clock(it * 1000L) },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
@@ -345,16 +354,16 @@ private fun SetupView(vm: PairsViewModel) {
                         Modifier.fillMaxWidth().clickable { vm.chooseSpeak(!vm.speak) }.padding(top = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Произносить слово собранной пары", Modifier.weight(1f))
+                        Text(stringResource(R.string.pairs_speak_matched), Modifier.weight(1f))
                         Switch(checked = vm.speak, onCheckedChange = vm::chooseSpeak)
                     }
                 }
                 val best = vm.best(vm.mode)
-                if (best > 0) Text("Рекорд: $best очков", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+                if (best > 0) Text(stringResource(R.string.pairs_best, best), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
                 Spacer(Modifier.height(16.dp))
                 if (words.size < PairsDeck.MIN_WORDS) {
                     Text(
-                        "Нужно хотя бы ${PairsDeck.MIN_WORDS} сохранённых слов, сейчас ${words.size}.",
+                        stringResource(R.string.pairs_need_words, PairsDeck.MIN_WORDS, words.size),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -362,7 +371,7 @@ private fun SetupView(vm: PairsViewModel) {
                     onClick = vm::start,
                     enabled = words.size >= PairsDeck.MIN_WORDS,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Начать") }
+                ) { Text(stringResource(R.string.pairs_start)) }
             }
         }
     }
@@ -380,15 +389,15 @@ private fun ColumnScope.GameView(vm: PairsViewModel, s: PairsState) {
                 color = if (secs <= 10) MaterialTheme.colorScheme.error else Color.Unspecified,
             )
             Text(
-                "Раунд ${s.round + 1} из ${s.rounds}",
+                stringResource(R.string.pairs_round_of, s.round + 1, s.rounds),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("Пары: ${s.roundMatched} / ${s.roundSize}", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pairs_pairs_count, s.roundMatched, s.roundSize), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Ошибок: ${s.mistakes}",
+                stringResource(R.string.pairs_mistakes, s.mistakes),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -468,7 +477,7 @@ private fun Cell(item: PairItem, side: Side, audio: Boolean, selected: Boolean, 
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
             if (side == Side.ES && audio) {
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, "Послушать", tint = if (selected) scheme.primary else scheme.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.pairs_listen), tint = if (selected) scheme.primary else scheme.onSurfaceVariant)
             } else {
                 Text(
                     if (side == Side.ES) item.es else item.ru,
@@ -490,24 +499,27 @@ private const val TINT_MS = 900
 private fun BreakView(vm: PairsViewModel, s: PairsState) {
     val next = s.round + 1
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Text("Раунд ${s.round + 1} пройден ✓", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.pairs_round_done, s.round + 1), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Осталось времени: ${s.roundBonus} с → +${s.roundBonus} очков · всего ${s.points}",
+            pluralStringResource(R.plurals.pairs_round_bonus, s.roundBonus, s.roundBonus, s.points),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 8.dp),
         )
         Card(Modifier.fillMaxWidth().padding(top = 24.dp)) {
             Column(Modifier.padding(20.dp)) {
-                Text("Раунд ${next + 1} из ${s.rounds}", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.pairs_round_of, next + 1, s.rounds), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "${vm.roundSize(next)} новых пар · " +
+                    stringResource(
+                        R.string.pairs_next_round,
+                        vm.roundSize(next),
                         clock(vm.mode.roundSeconds.getOrElse(next) { vm.mode.roundSeconds.last() } * 1000L),
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Button(onClick = vm::nextRound, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp)) {
-                    Text("Начать раунд ${next + 1}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.pairs_start_round, next + 1), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -518,21 +530,21 @@ private fun BreakView(vm: PairsViewModel, s: PairsState) {
 private fun ResultView(vm: PairsViewModel, r: PairsResult) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
         val title = when {
-            r.record -> "Новый рекорд! 🎉"
-            r.roundsDone == r.rounds -> "Все раунды пройдены! 🎉"
-            r.timeUp -> "Время вышло ⏱"
-            else -> "Игра окончена"
+            r.record -> stringResource(R.string.pairs_result_record)
+            r.roundsDone == r.rounds -> stringResource(R.string.pairs_result_all_rounds)
+            r.timeUp -> stringResource(R.string.pairs_result_time_up)
+            else -> stringResource(R.string.pairs_result_over)
         }
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
-        Text("Очки: ${r.points}", style = MaterialTheme.typography.titleLarge)
-        Text("Раундов пройдено: ${r.roundsDone} из ${r.rounds} · пар: ${r.matched}", style = MaterialTheme.typography.titleMedium)
-        Text("Ошибок: ${r.mistakes}", style = MaterialTheme.typography.titleMedium)
-        Text("Рекорд (${r.mode.label.lowercase()}): ${r.best}", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pairs_points, r.points), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.pairs_rounds_done, r.roundsDone, r.rounds, r.matched), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pairs_mistakes, r.mistakes), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pairs_best_mode, stringResource(r.mode.label).lowercase(), r.best), style = MaterialTheme.typography.titleMedium)
         if (r.missed.isNotEmpty()) {
             Card(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("С ошибками", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(stringResource(R.string.pairs_missed), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
                     r.missed.forEach { p ->
                         Row(Modifier.fillMaxWidth().clickable { speakEs(p.es, p.card.ref) }.padding(vertical = 4.dp)) {
                             Text(p.es, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -540,22 +552,22 @@ private fun ResultView(vm: PairsViewModel, r: PairsResult) {
                         }
                     }
                     if (vm.sent) {
-                        Text("Отправлены в повторение", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                        Text(stringResource(R.string.pairs_sent), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
                     } else {
                         OutlinedButton(
                             onClick = vm::sendMissed,
                             enabled = !vm.sending,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ) { Text("В повторение (${r.missed.size})") }
+                        ) { Text(stringResource(R.string.pairs_send_missed, r.missed.size)) }
                     }
                 }
             }
         }
         Button(onClick = vm::start, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp)) {
-            Text("Ещё раз", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pairs_again), style = MaterialTheme.typography.titleMedium)
         }
         OutlinedButton(onClick = vm::toSetup, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("Режим и настройки")
+            Text(stringResource(R.string.pairs_mode_settings))
         }
     }
 }

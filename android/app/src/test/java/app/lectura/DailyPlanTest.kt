@@ -6,6 +6,7 @@ import app.lectura.data.DailyStats
 import app.lectura.data.GrammarNext
 import app.lectura.data.GrammarProgress
 import app.lectura.data.PlanInput
+import app.lectura.data.PlanText
 import app.lectura.data.StepKind
 import app.lectura.model.GrammarLevel
 import app.lectura.model.GrammarTopic
@@ -57,7 +58,7 @@ class DailyPlanTest {
     fun listenAndSpeakFollowCurrentBook() {
         val listen = step(StepKind.LISTEN, input())
         assertEquals("reader/a1-02", listen.route)
-        assertTrue(listen.detail.contains("гл. 4"))
+        assertEquals(PlanText(R.string.plan_listen_detail, "Iván llega a Madrid", 4), listen.detail)
         assertFalse(listen.done)
         assertTrue(step(StepKind.LISTEN, input(today = DailyStats("d", sentencesRead = 30))).done)
 
@@ -121,8 +122,8 @@ class DailyPlanTest {
         assertNull(Reminder.message(DailyStats("d", reviews = 1), due = 5, streak = 3))
         val m = Reminder.message(DailyStats("d"), due = 5, streak = 3)
         assertNotNull(m)
-        assertTrue(m!!.first.contains("3"))
-        assertTrue(m.second.contains("5"))
+        assertEquals(PlanText(R.string.reminder_title_streak, 3), m!!.first)
+        assertEquals(PlanText(R.string.reminder_text_due, 5), m.second)
         assertNotNull(Reminder.message(null, due = 0, streak = 0))
     }
 }

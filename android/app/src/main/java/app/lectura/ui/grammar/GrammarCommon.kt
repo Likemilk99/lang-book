@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -26,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import app.lectura.R
 import app.lectura.data.GrammarProgress
 import app.lectura.data.MAX_STAGE
 import app.lectura.review.Bad
@@ -37,11 +42,11 @@ import java.util.Date
 import java.util.Locale
 
 /** Статус темы для списка. */
-enum class TopicStatus(val label: String) {
-    NEW("Не начато"),
-    LEARNING("Учу"),
-    MASTERED("Освоено ✓"),
-    DUE("Пора повторить"),
+enum class TopicStatus(@StringRes val label: Int) {
+    NEW(R.string.grammar_status_new),
+    LEARNING(R.string.grammar_status_learning),
+    MASTERED(R.string.grammar_status_mastered),
+    DUE(R.string.grammar_status_due),
 }
 
 fun GrammarProgress?.isDue(now: Long): Boolean = this != null && sessions > 0 && due <= now
@@ -68,8 +73,8 @@ fun StatusChip(p: GrammarProgress?, now: Long) {
     }
     val text = if (st == TopicStatus.LEARNING) {
         val s = (p?.stage ?: 0).coerceIn(0, GrammarProgress.MASTERED_STAGE)
-        "Учу " + "●".repeat(s) + "○".repeat(GrammarProgress.MASTERED_STAGE - s)
-    } else st.label
+        stringResource(R.string.grammar_status_learning_dots, "●".repeat(s) + "○".repeat(GrammarProgress.MASTERED_STAGE - s))
+    } else stringResource(st.label)
     Surface(
         shape = RoundedCornerShape(50),
         color = color.copy(alpha = 0.12f),
@@ -105,24 +110,16 @@ private fun dayStart(t: Long): Long = Calendar.getInstance().apply {
 }.timeInMillis
 
 /** «сегодня», «завтра», «через 3 дня (21 ноября)». */
+@Composable
 fun reviewDateText(due: Long, now: Long = System.currentTimeMillis()): String {
-    if (due <= now) return "сегодня"
+    if (due <= now) return stringResource(R.string.grammar_today)
     val days = ((dayStart(due) - dayStart(now)) / (24L * 60 * 60 * 1000)).toInt()
-    val date = SimpleDateFormat("d MMMM", Locale.forLanguageTag("ru")).format(Date(due))
+    val locale: Locale = LocalConfiguration.current.locales[0]
+    val date = SimpleDateFormat(stringResource(R.string.grammar_date_pattern), locale).format(Date(due))
     return when (days) {
-        0 -> "сегодня"
-        1 -> "завтра"
-        else -> "через ${days} ${plural(days, "день", "дня", "дней")} ($date)"
-    }
-}
-
-fun plural(n: Int, one: String, few: String, many: String): String {
-    val m10 = n % 10
-    val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> one
-        m10 in 2..4 && m100 !in 12..14 -> few
-        else -> many
+        0 -> stringResource(R.string.grammar_today)
+        1 -> stringResource(R.string.grammar_tomorrow)
+        else -> pluralStringResource(R.plurals.grammar_in_days, days, days, date)
     }
 }
 

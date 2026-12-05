@@ -3,6 +3,7 @@ package app.lectura
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.room.Room
@@ -110,11 +111,8 @@ class LecturaApp : Application() {
                 .onSuccess { prefs.wordImagesVersion = 1 }
                 .onFailure { Log.w("LecturaApp", "word images re-check", it) }
         }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_PLAYBACK, "Чтение вслух", NotificationManager.IMPORTANCE_LOW),
-        )
+        createNotificationChannels(this)
         runCatching { ProgressSyncWorker.schedule(this) }.onFailure { Log.w("LecturaApp", "cannot schedule progress sync", it) }
-        Reminder.createChannel(this)
         runCatching { Reminder.schedule(this) }.onFailure { Log.w("LecturaApp", "cannot schedule reminder", it) }
     }
 
@@ -129,6 +127,18 @@ class LecturaApp : Application() {
 
     companion object {
         const val CHANNEL_PLAYBACK = "playback"
+
+        /**
+         * Playback and reminder channels. Re-creating a channel only updates its name, so MainActivity calls
+         * this again on start: the names follow the interface language.
+         */
+        fun createNotificationChannels(ctx: Context) {
+            ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL_PLAYBACK, ctx.getString(R.string.app_playback_channel), NotificationManager.IMPORTANCE_LOW),
+            )
+            Reminder.createChannel(ctx)
+        }
+
         lateinit var instance: LecturaApp
             private set
     }

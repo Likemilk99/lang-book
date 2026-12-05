@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="app_playback_channel">Reading aloud</string>
+
+    <!-- Home -->
+    <string name="home_library">Library</string>
+    <string name="home_library_book">%1$s, Ch. %2$d</string>
+    <string name="home_library_books">Books: %1$d</string>
+    <string name="home_grammar">Grammar</string>
+    <string name="home_grammar_level">%1$s: %2$d of %3$d topics mastered</string>
+    <string name="home_topic_of_day">💬 Topic of the day</string>
+    <string name="home_topic_new_words">New words: %1$s</string>
+    <string name="home_can_do">I can in Spanish</string>
+    <string name="home_n_of_m">%1$d of %2$d</string>
+
+    <!-- Today plan -->
+    <string name="plan_today">Today\'s plan</string>
+    <string name="plan_all_done">All done 🎉</string>
+    <string name="plan_step_done">Done</string>
+    <string name="plan_step_not_done">Not done</string>
+    <string name="plan_review">Review</string>
+    <string name="plan_review_batch_done">Session done · still due for review: %1$d</string>
+    <string name="plan_review_due">Due for review: %1$d</string>
+    <string name="plan_review_all_done">All reviewed</string>
+    <string name="plan_review_nothing">Nothing to review right now — save words and phrases from books</string>
+    <string name="plan_listen">Read and listen</string>
+    <string name="plan_listen_detail">%1$s · Ch. %2$d</string>
+    <string name="plan_listen_no_book">Pick a book in the library</string>
+    <string name="plan_speak">Speak</string>
+    <string name="plan_speak_scenario">Speak: «%1$s»</string>
+    <string name="plan_speak_scenario_step">Step: %1$s</string>
+    <string name="plan_speak_role">Speak: role-play</string>
+    <string name="plan_speak_shadow">Speak: repeat after the narrator</string>
+    <string name="plan_speak_chapter">Ch. %1$d · %2$s</string>
+    <string name="plan_speak_phrasebook">Phrasebook: listen and repeat the phrases</string>
+    <string name="plan_grammar">Grammar</string>
+    <string name="plan_grammar_all_done">All topics done</string>
+    <string name="plan_grammar_review">%1$s · time to review</string>
+    <string name="plan_grammar_new">%1$s · new %2$s topic</string>
+
+    <!-- Reminder -->
+    <string name="reminder_channel">Study reminder</string>
+    <string name="reminder_title_streak">Streak 🔥 %1$d — don\'t break it</string>
+    <string name="reminder_title">¡Hola! Time to practice</string>
+    <string name="reminder_text">Today\'s plan — about 20 minutes</string>
+    <string name="reminder_text_due">Today\'s plan — about 20 minutes · due for review: %1$d</string>
+    <string name="reminder_title_dialog">Reminder</string>
+    <string name="reminder_switch">Remind me if I haven\'t studied today</string>
+    <string name="reminder_notifications_off">Notifications for Lectura are off — the reminder won\'t show.</string>
+    <string name="reminder_open_settings">Open notification settings</string>
+    <string name="reminder_save">Save</string>
+    <string name="reminder_cancel">Cancel</string>
+
+    <!-- Progress -->
+    <string name="progress_title">My progress</string>
+    <string name="progress_explain">A level is the share of what you have mastered: the level\'s vocabulary (know = 1, learning = ½) and grammar topics (mastered after %1$d successful sessions ≥ 80%%). The word and topic lists follow the structure of the Plan Curricular del Instituto Cervantes. From %2$d%% a level counts as covered.</string>
+    <string name="progress_covered_level">Level %1$s covered</string>
+    <string name="progress_going_to_level">On the way to %1$s</string>
+    <string name="progress_vocab_grammar_pct">Vocabulary %1$d%% · grammar %2$d%%</string>
+    <string name="progress_final_test">You can take the level\'s final test (DELE format) — coming in a future version.</string>
+    <string name="progress_bar_vocab">Vocabulary: know %1$d, learning %2$d of %3$d</string>
+    <string name="progress_bar_grammar">Grammar: mastered %1$d, started %2$d of %3$d</string>
+    <string name="progress_vocab_by_theme">Vocabulary by theme</string>
+    <string name="progress_all_time">All time</string>
+    <string name="progress_words">Saved words</string>
+    <string name="progress_words_value">%1$d (know %2$d)</string>
+    <string name="progress_phrases">Phrases</string>
+    <string name="progress_memory">Vocabulary memory</string>
+    <string name="progress_memory_value">%1$d%% · in a month ~%2$d%%</string>
+    <string name="progress_grammar">Grammar</string>
+    <string name="progress_grammar_value">mastered %1$d of %2$d, started %3$d</string>
+    <string name="progress_books_chapters">Books started / chapters read</string>
+    <string name="progress_exercises">Exercises</string>
+    <string name="progress_exercises_value">%1$d · %2$d%% correct</string>
+    <string name="progress_practice">Of these, extra practice</string>
+    <string name="progress_speaking">Said aloud</string>
+    <string name="progress_listened">Sentences listened to</string>
+    <string name="progress_days_streak">Study days / streak</string>
+
+    <!-- Today stats card, review intervals -->
+    <string name="stats_today">Today</string>
+    <string name="stats_exercises">Exercises: %1$d</string>
+    <string name="stats_exercises_correct">Exercises: %1$d · %2$d%% correct</string>
+    <string name="stats_new_words_listened">New words: %1$d · sentences listened to: %2$d</string>
+    <string name="stats_spoken">Said aloud: %1$d</string>
+    <string name="stats_level">Level %1$s: %2$d%% · my progress ›</string>
+    <plurals name="stats_days_in_a_row">
+        <item quantity="one">day in a row</item>
+        <item quantity="other">days in a row</item>
+    </plurals>
+    <string name="stats_interval_minute">&lt;1 min</string>
+    <string name="stats_interval_days">%1$d d</string>
+    <string name="stats_interval_months">%1$d mo</string>
+    <string name="stats_interval_years">%1$s y</string>
+
+    <!-- Vocabulary memory -->
+    <string name="memory_title">Vocabulary memory</string>
+    <string name="memory_recall_now">of words you\'d recall now</string>
+    <string name="memory_in_month">In a month without review: ~%1$d%%</string>
+    <plurals name="memory_by_day">
+        <item quantity="one">Memory by day (%1$d day)</item>
+        <item quantity="other">Memory by day (%1$d days)</item>
+    </plurals>
+    <string name="memory_level_new">New</string>
+    <string name="memory_level_learning">Learning</string>
+    <string name="memory_level_known">Know</string>
+    <string name="memory_level_strong">Solid</string>
+
+    <!-- Words tab -->
+    <string name="vocab_title">Words · %1$d</string>
+    <string name="vocab_empty">Tap a word in a book and save it — it will show up here and in review.</string>
+    <string name="vocab_review_now">Review now: %1$d</string>
+    <string name="vocab_practice">All reviewed for today · practice more</string>
+    <string name="vocab_filter_all">All</string>
+    <string name="vocab_filter_words">Words</string>
+    <string name="vocab_filter_phrases">Phrases</string>
+    <string name="vocab_memory_pct">memory %1$d%%</string>
+    <string name="vocab_speak">Pronounce</string>
+    <string name="vocab_delete">Delete</string>
+    <string name="vocab_collapse">show less</string>
+    <string name="vocab_more_examples">more examples: %1$d</string>
+    <string name="vocab_phrase_badge">phrase</string>
+
+    <!-- Data and backup -->
+    <string name="data_button">Data and backup</string>
+    <string name="data_title">Data</string>
+    <string name="data_exported">Words saved: %1$d</string>
+    <string name="data_imported">From backup %1$s: words +%2$d, books %3$d</string>
+    <string name="data_error">Error: %1$s</string>
+    <string name="data_app_version">App version: %1$s</string>
+    <string name="data_first_install">First installed: %1$s</string>
+    <string name="data_last_save">Last saved: %1$s</string>
+    <string name="data_words_books">Saved words: %1$d · books with progress: %2$d</string>
+    <string name="data_db_schema">DB schema: v%1$d</string>
+    <string name="data_book_audio">Book audio</string>
+    <string name="data_audio_downloaded">Downloaded: %1$d of %2$d</string>
+    <string name="data_audio_downloading">Downloading… books left: %1$d</string>
+    <string name="data_audio_download">Download audio (%1$s)</string>
+    <string name="data_backup_hint">Progress is kept automatically when the app updates. A backup is needed if the app has to be uninstalled.</string>
+    <string name="data_backup_save">Save a backup</string>
+    <string name="data_backup_restore">Restore from backup</string>
+    <string name="data_backup_newer">The backup was made by a newer version of the app (%1$s). Update the app first.</string>
+    <string name="data_last_crash">Last crash</string>
+    <string name="data_crash_clip_label">Lectura: crash</string>
+    <string name="data_copied">Copied</string>
+    <string name="data_copy_report">Copy report</string>
+    <string name="data_close">Close</string>
+    <string name="data_check_changed">The translation has changed already — check it again</string>
+
+    <!-- Word pictures -->
+    <string name="image_another">Another picture</string>
+    <string name="image_remove">Remove picture</string>
+    <string name="image_offline">No internet — the picture will load later</string>
+    <string name="image_failed">The picture didn\'t load</string>
+    <string name="image_no_key">PIXABAY_API_KEY is not set in local.properties</string>
+    <string name="image_bad_key">Pixabay: invalid key %1$s</string>
+
+    <!-- Book tags (ids never change) -->
+    <string name="tag_group_situations">Situations</string>
+    <string name="tag_group_social">Socializing</string>
+    <string name="tag_group_genre">Genre</string>
+    <string name="tag_cafe">Café and restaurant</string>
+    <string name="tag_shopping">Shop and market</string>
+    <string name="tag_transport">Transport and city</string>
+    <string name="tag_travel">Travel and hotel</string>
+    <string name="tag_airport">Airport and station</string>
+    <string name="tag_health">Doctor and health</string>
+    <string name="tag_work">Work</string>
+    <string name="tag_study">Study</string>
+    <string name="tag_home">Home and housing</string>
+    <string name="tag_money">Bank and money</string>
+    <string name="tag_officials">Police and documents</string>
+    <string name="tag_phone">Phone and online</string>
+    <string name="tag_meeting">Meeting people</string>
+    <string name="tag_plans">Invitations and plans</string>
+    <string name="tag_requests">Requests and questions</string>
+    <string name="tag_opinions">Opinions and feelings</string>
+    <string name="tag_family">Family and friends</string>
+    <string name="tag_smalltalk">Small talk and weather</string>
+    <string name="tag_problems">Problems and complaints</string>
+    <string name="tag_everyday">Everyday life</string>
+    <string name="tag_adventure">Adventure</string>
+    <string name="tag_mystery">Mystery and detective</string>
+    <string name="tag_romance">Romance</string>
+    <string name="tag_humor">Humor</string>
+    <string name="tag_classic">Classics</string>
+    <string name="tag_nonfiction">Non-fiction</string>
+</resources>

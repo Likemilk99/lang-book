@@ -16,7 +16,8 @@ import app.lectura.model.TopicStats
 import app.lectura.model.VocabList
 import app.lectura.model.dropNumberGloss
 import app.lectura.ui.nextHintLevel
-import app.lectura.ui.topicStatText
+import app.lectura.ui.TopicStatParts
+import app.lectura.ui.topicStatParts
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -117,9 +118,11 @@ class LiveChatTest {
     fun topicStatLine() {
         val day = 86_400_000L
         val now = 100 * day
-        assertEquals("✓ 3 раза · вчера · цели 2/3", topicStatText(TopicStat(3, now - day - 1000, 2, 3), now))
-        assertEquals("✓ 1 раз · сегодня", topicStatText(TopicStat(1, now - 1000, 0, 0), now))
-        assertEquals("✓ 11 раз · 5 дн. назад", topicStatText(TopicStat(11, now - 5 * day, 0, 0), now))
+        // The UI shows these as «✓ 3 раза · вчера · цели 2/3», «✓ 1 раз · сегодня», «✓ 11 раз · 5 дн. назад».
+        assertEquals(TopicStatParts(3, 1, 2, 3), topicStatParts(TopicStat(3, now - day - 1000, 2, 3), now))
+        assertEquals(TopicStatParts(1, 0, 0, 0), topicStatParts(TopicStat(1, now - 1000, 0, 0), now))
+        assertEquals(TopicStatParts(11, 5, 0, 0), topicStatParts(TopicStat(11, now - 5 * day, 0, 0), now))
+        assertEquals(null, topicStatParts(TopicStat(2, 0, 0, 0), now).days)
         val stats = json.decodeFromString<TopicStats>("""{"topics":{"doctor":{"count":2,"last":5,"best":3,"goals":3,"turns":17}}}""")
         assertEquals(17, stats.topics["doctor"]?.turns)
     }

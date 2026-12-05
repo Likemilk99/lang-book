@@ -1,5 +1,8 @@
 package app.lectura.ui
 
+import app.lectura.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -68,10 +71,10 @@ fun LessonsCard(onOpen: () -> Unit) {
     val s by LecturaApp.instance.lessons.state.collectAsStateWithLifecycle()
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("🎧 Аудиоуроки", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.lesson_card_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                if (s.active) "Сейчас: ${s.topic} · ${s.index + 1}/${s.items.size}" + if (s.loop) " · 🔁" else ""
-                else "Без экрана, в наушниках: русская фраза → вы говорите → диктор. Для прогулки и дороги.",
+                if (s.active) stringResource(R.string.lesson_card_now, s.topic, s.index + 1, s.items.size) + if (s.loop) " · 🔁" else ""
+                else stringResource(R.string.lesson_card_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -102,8 +105,8 @@ fun LessonsScreen(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Аудиоуроки") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
+                title = { Text(stringResource(R.string.lesson_title)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
             )
         },
         bottomBar = {
@@ -113,18 +116,19 @@ fun LessonsScreen(onBack: () -> Unit) {
                         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val loopTitle = pluralStringResource(R.plurals.lesson_loop_title, chosen.size, chosen.size)
                         Button(
                             onClick = {
-                                val title = if (chosen.size == 1) chosen[0].title else "${chosen.size} ${themes(chosen.size)} по кругу"
+                                val title = if (chosen.size == 1) chosen[0].title else loopTitle
                                 lessons.start(title, LessonPlayer.playlist(chosen.map { it.title to it.items }), s.mode, loop = true)
                             },
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(Icons.Filled.Repeat, null)
                             Spacer(Modifier.width(8.dp))
-                            Text("По кругу: ${chosen.size} ${themes(chosen.size)} · круг ~${minutes(chosen.flatMap { it.items }, s.slow)} мин")
+                            Text(pluralStringResource(R.plurals.lesson_loop_button, chosen.size, chosen.size, minutes(chosen.flatMap { it.items }, s.slow)))
                         }
-                        TextButton(onClick = { selected = emptySet(); prefs.lessonSelection = emptySet() }) { Text("Сбросить") }
+                        TextButton(onClick = { selected = emptySet(); prefs.lessonSelection = emptySet() }) { Text(stringResource(R.string.lesson_reset)) }
                     }
                 }
             }
@@ -139,18 +143,22 @@ fun LessonsScreen(onBack: () -> Unit) {
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LessonMode.entries.forEach { m ->
-                        FilterChip(selected = s.mode == m, onClick = { lessons.setMode(m) }, label = { Text(m.label) })
+                        FilterChip(selected = s.mode == m, onClick = { lessons.setMode(m) }, label = { Text(stringResource(m.label)) })
                     }
-                    FilterChip(selected = s.slow, onClick = { lessons.setSlow(!s.slow) }, label = { Text("🐢 Медленнее") })
+                    FilterChip(selected = s.slow, onClick = { lessons.setSlow(!s.slow) }, label = { Text(stringResource(R.string.lesson_slower)) })
                 }
             }
             item {
                 Text(
-                    when (s.mode) {
-                        LessonMode.ANTICIPATE -> "Звучит русская фраза — в паузе скажите её по-испански, потом диктор дважды произнесёт правильно."
-                        LessonMode.REPEAT -> "Звучит испанская фраза — в паузе повторите её вслух, потом ещё раз."
-                    } + " Экран можно выключить: управление — в уведомлении и кнопками наушников." +
-                        " Отметьте несколько тем галочками — они будут звучать подряд по кругу, пока не остановите.",
+                    stringResource(
+                        R.string.lesson_hint_common,
+                        stringResource(
+                            when (s.mode) {
+                                LessonMode.ANTICIPATE -> R.string.lesson_hint_anticipate
+                                LessonMode.REPEAT -> R.string.lesson_hint_repeat
+                            },
+                        ),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -167,14 +175,14 @@ fun LessonsScreen(onBack: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(src.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "${src.items.size} фраз · ~${minutes(src.items, s.slow)} мин",
+                                    pluralStringResource(R.plurals.lesson_source_size, src.items.size, src.items.size, minutes(src.items, s.slow)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             // ▶ — только эта тема, один раз (как раньше).
                             IconButton(onClick = { lessons.start(src.title, src.items, s.mode) }) {
-                                Icon(Icons.Filled.PlayArrow, "Начать", tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Filled.PlayArrow, stringResource(R.string.lesson_start), tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -182,13 +190,6 @@ fun LessonsScreen(onBack: () -> Unit) {
             }
         }
     }
-}
-
-/** «тема / темы / тем» */
-private fun themes(n: Int): String = when {
-    n % 10 == 1 && n % 100 != 11 -> "тема"
-    n % 10 in 2..4 && n % 100 !in 12..14 -> "темы"
-    else -> "тем"
 }
 
 /** Примерная длина урока: подсказка, пауза на ответ, эталон дважды. */
@@ -201,12 +202,13 @@ private fun NowPlaying(s: LessonPlayer.State, lessons: LessonPlayer) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "${s.topic} · ${minOf(s.index + 1, s.items.size)} из ${s.items.size}" + if (s.loop) " · 🔁 круг ${s.round}" else "",
+                stringResource(R.string.lesson_now_progress, s.topic, minOf(s.index + 1, s.items.size), s.items.size) +
+                    if (s.loop) " · " + stringResource(R.string.lesson_round, s.round) else "",
                 style = MaterialTheme.typography.labelLarge,
             )
             LinearProgressIndicator(progress = { (s.index + 1f) / s.items.size }, modifier = Modifier.fillMaxWidth())
             if (s.phase == LessonPlayer.Phase.DONE) {
-                Text("Урок пройден 🎉", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.lesson_done), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             } else if (item != null) {
                 val anticipate = s.mode == LessonMode.ANTICIPATE
                 val showEs = !anticipate || s.phase == LessonPlayer.Phase.ANSWER
@@ -222,7 +224,7 @@ private fun NowPlaying(s: LessonPlayer.State, lessons: LessonPlayer) {
                 }
                 if (s.phase == LessonPlayer.Phase.YOUR_TURN) {
                     Text(
-                        if (anticipate) "🗣 Скажите по-испански" else "🗣 Повторите",
+                        stringResource(if (anticipate) R.string.lesson_say_spanish else R.string.lesson_repeat),
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -231,19 +233,19 @@ private fun NowPlaying(s: LessonPlayer.State, lessons: LessonPlayer) {
                 }
                 if (s.ruMissing && anticipate) {
                     Text(
-                        "Русский голос не установлен — подсказку читайте с экрана (Настройки → Синтез речи → русский).",
+                        stringResource(R.string.lesson_no_ru_voice),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = lessons::prev) { Icon(Icons.Filled.SkipPrevious, "Назад") }
+                IconButton(onClick = lessons::prev) { Icon(Icons.Filled.SkipPrevious, stringResource(R.string.playback_prev)) }
                 FilledIconButton(onClick = lessons::toggle) {
-                    Icon(if (s.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.playing) "Пауза" else "Играть")
+                    Icon(if (s.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, stringResource(if (s.playing) R.string.playback_pause else R.string.playback_play))
                 }
-                IconButton(onClick = lessons::next) { Icon(Icons.Filled.SkipNext, "Дальше") }
-                IconButton(onClick = lessons::stop) { Icon(Icons.Filled.Stop, "Остановить") }
+                IconButton(onClick = lessons::next) { Icon(Icons.Filled.SkipNext, stringResource(R.string.playback_next)) }
+                IconButton(onClick = lessons::stop) { Icon(Icons.Filled.Stop, stringResource(R.string.playback_stop)) }
             }
         }
     }
