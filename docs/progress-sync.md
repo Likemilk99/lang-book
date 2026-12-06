@@ -30,9 +30,11 @@ browser: GET /state → the snapshot + the ops after `applied`, replayed on top
 | `save_word` | card {key, word, lemma, ru, grammar, sentence, sentenceRu, bookId, examples}, known | `saveWord(card, known)` — one card per dictionary form, a new sentence becomes an example |
 | `add_phrases` | phrases [{id, es, ru}], label | `addPhrases` |
 | `delete_word` | key | `deleteWord` |
+| `grammar` | topic, level A1–B2, right of total (1–50), shown [exercise ids] | `recordGrammarSession(…, at)`: the topic's stage, interval and `recentIds` from the session time, the day's stats |
 
 Every op has `at` (ms). `clean_op` keeps known fields of sane size; a time more than a year back or a day ahead is refused.
-- **A new kind needs a new app version.** An older phone stops at an op it doesn't know (and applies it after the update): skipping would lose it. So the web version must not send a new kind before the phone has the release.
+- **A new kind needs a new app version.** An older phone stops at an op it doesn't know (and applies it after the update): skipping would lose it. So the web version must not send a new kind before the phone has the release. `grammar` (app 0.16.10) is gated in the web version by the snapshot's `appVersionCode` (`GRAMMAR_OP_VERSION` in `progress.svelte.ts`).
+- `/state/op` refuses the whole batch when one op doesn't pass `clean_op`, so the web version only sends ops it built itself.
 - A card missing on the phone (deleted there) makes `review` / `practice` a no-op.
 
 ## When the phone syncs (`data/ProgressSync.kt`)
@@ -56,10 +58,10 @@ Every op has `at` (ms). `clean_op` keeps known fields of sane size; a time more 
 ## Web version (`web/src/lib/progress.svelte.ts`)
 - `progress.load()`: the snapshot as cards, day stats and book positions, with the pending ops (and its own unsent ones) replayed like `UserData` applies them (`srs.ts` = `Srs.kt`).
 - `progress.send(op)`: applied at once, kept in `localStorage` (`lectura.outbox`) until the server confirms; flushed in order by one sender.
-- Uses: the review session ([web.md](web.md)), «＋ учить» in the reader (word panel, glossary) and in «Живой разговор» (unknown words, the line, fixes, ❓ answers, the brief, «Фразы в повторение»), `speaking` for a voice answer sent as is, the reading position (`progress`, at most every 20 s and when leaving) and sentences read aloud (`read`).
+- Uses: the review session ([web.md](web.md)), grammar practice (`grammar`, one op per session), «＋ учить» in the reader (word panel, glossary) and in «Живой разговор» (unknown words, the line, fixes, ❓ answers, the brief, «Фразы в повторение»), `speaking` for a voice answer sent as is, the reading position (`progress`, at most every 20 s and when leaving) and sentences read aloud (`read`).
 - `SyncStatus` shows how old the phone's data is and how many ops wait for the phone.
 
 ## Check
-- Android: `ProgressSyncTest` — the op kinds equal `userstate.KINDS`; every kind as the server hands it to the phone parses; an answer applied later keeps its time and day.
-- Web: `srs.test.ts` (SM-2, batches, recall — the Kotlin tests' cases), `exercises.test.ts`.
+- Android: `ProgressSyncTest` — the op kinds equal `userstate.KINDS`; every kind as the server hands it to the phone parses; an answer applied later keeps its time and day; a grammar session is scheduled from its own time (`grammarSessionResult`, the same cases as `grammar.test.ts`).
+- Web: `srs.test.ts` (SM-2, batches, recall — the Kotlin tests' cases), `exercises.test.ts`, `grammar.test.ts`.
 - End to end (done 2026-11-29 on the emulator, with a test server on 127.0.0.1:8799 whose `userstate` files point to a temp dir): an op journal from the browser → the app applies it on resume → the pushed snapshot matches SM-2 (`vino`: AGAIN then GOOD → reps 1, interval 1, due = answer time + 1 day), stats land on the answer's day, a re-sync applies nothing twice, another device's push is refused.

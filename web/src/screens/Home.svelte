@@ -3,6 +3,7 @@
   import { chat } from '../lib/chat.svelte'
   import { progress } from '../lib/progress.svelte'
   import { settings } from '../lib/settings.svelte'
+  import { isDue } from '../lib/grammar'
   import Status from '../components/Status.svelte'
   import TopicOfDay from '../components/TopicOfDay.svelte'
   import ThemeToggle from '../components/ThemeToggle.svelte'
@@ -15,6 +16,7 @@
   })
 
   const due = $derived(progress.loaded ? progress.due().length : 0)
+  const grammarDue = $derived(progress.loaded ? [...progress.grammar.values()].filter((g) => isDue(g, Date.now())).length : 0)
 </script>
 
 <div class="page">
@@ -51,6 +53,15 @@
       <span class="muted small">Адаптированные книги с озвучкой диктора: перевод слова по клику, фразы и вопросы глав.</span>
     </span>
   </a>
+  <a class="card tile" href="#/grammar">
+    <span class="emoji">📐</span>
+    <span class="grow">
+      <h2>Грамматика{grammarDue ? ` · ${grammarDue}` : ''}</h2>
+      <span class="muted small">
+        {grammarDue ? `Пора повторить тем: ${grammarDue}. ` : ''}Темы A1–B2 с объяснением и практикой, как в приложении.
+      </span>
+    </span>
+  </a>
   <a class="card tile" href="#/listen">
     <span class="emoji">🎧</span>
     <span class="grow">
@@ -60,7 +71,7 @@
   </a>
 
   <p class="small muted">
-    Повторение и «＋ учить» общие с телефоном: он забирает ваши ответы, когда дома открывается приложение (и раз в час
+    Повторение, грамматика и «＋ учить» общие с телефоном: он забирает ваши ответы, когда дома открывается приложение (и раз в час
     в фоне). Разговоры попадают в журнал на Mac, как и с телефона.
   </p>
 </div>

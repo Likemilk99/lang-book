@@ -816,6 +816,42 @@ def review_pool() -> dict:
     return _review_pool
 
 
+_grammar: dict | None = None
+
+
+def grammar_levels() -> dict:
+    """The grammar topics the app bundles (assets/curriculum/grammar_<LEVEL>.json = CurriculumRepository): level → the
+    level file as the app reads it. Read once."""
+    global _grammar
+    if _grammar is None:
+        out = {}
+        for lv in ("A1", "A2", "B1", "B2"):
+            f = ASSETS / "curriculum" / f"grammar_{lv}.json"
+            if f.is_file():
+                out[lv] = json.loads(f.read_text(encoding="utf-8"))
+        _grammar = out
+    return _grammar
+
+
+def grammar_index() -> dict:
+    """The topic list for the web version: what the list needs, without the theory and the exercise banks."""
+    return {"levels": [{"level": lv, "topics": [
+        {"id": t["id"], "title": t.get("title", ""), "titleEs": t.get("titleEs", ""), "summary": t.get("summary", ""),
+         "exercises": len(t.get("exercises", [])), "related": t.get("related", [])} for t in g.get("topics", [])]}
+        for lv, g in grammar_levels().items()]}
+
+
+def grammar_topic(tid: str) -> dict | None:
+    """One topic as the app reads it, plus its level."""
+    if not BOOK_ID_RE.match(tid):
+        return None
+    for lv, g in grammar_levels().items():
+        for t in g.get("topics", []):
+            if t["id"] == tid:
+                return t | {"level": lv}
+    return None
+
+
 def asset_clip(kind: str, name: str) -> Path | None:
     """A bundled narrator clip of the phrasebooks or the scenarios (audio.py --phrasebook / --scenarios)."""
     if kind not in ("phrasebook", "scenarios") or not NAME_RE.match(name):
@@ -998,6 +1034,15 @@ def make_app(hub: Hub, code: str):
 
     async def web_listening(request):
         return web.json_response(await asyncio.to_thread(listening_pools))
+
+    async def web_grammar(request):
+        return web.json_response(await asyncio.to_thread(grammar_index))
+
+    async def web_grammar_topic(request):
+        topic = await asyncio.to_thread(grammar_topic, request.match_info["tid"])
+        if topic is None:
+            raise web.HTTPNotFound()
+        return web.json_response(topic)
 
     async def web_asset_clip(request):
         f = asset_clip(request.match_info["kind"], request.match_info["name"])
@@ -1254,6 +1299,7 @@ def make_app(hub: Hub, code: str):
                     web.get("/web/books", web_books), web.get("/web/book/{bid}", web_book),
                     web.get("/web/book/{bid}/audio/{name}.m4a", web_book_clip),
                     web.get("/web/listening", web_listening), web.get("/web/review-pool", web_review_pool),
+                    web.get("/web/grammar", web_grammar), web.get("/web/grammar/{tid}", web_grammar_topic),
                     web.post("/state/op", state_op), web.get("/state", state_get),
                     web.post("/state/pull", state_pull), web.post("/state/push", state_push), web.get("/web/clip/{kind}/{name}.m4a", web_asset_clip)])
     return app

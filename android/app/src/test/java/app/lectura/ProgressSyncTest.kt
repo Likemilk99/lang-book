@@ -4,6 +4,7 @@ import app.lectura.data.SavedWord
 import app.lectura.data.Srs
 import app.lectura.data.WebOp
 import app.lectura.data.dayOf
+import app.lectura.data.grammarSessionResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -18,7 +19,7 @@ class ProgressSyncTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** /state/pull output of userstate.clean_op for every kind (made by the server code, see docs/progress-sync.md). */
-    private val pulled = """{"ops": [{"id": 1, "kind": "review", "at": 1795900000000, "key": "hablar", "grade": 2, "stage": 1}, {"id": 2, "kind": "practice", "at": 1795900000000, "key": "mano", "correct": false}, {"id": 3, "kind": "free", "at": 1795900000000, "correct": true}, {"id": 4, "kind": "speaking", "at": 1795900000000}, {"id": 5, "kind": "read", "at": 1795900000000, "n": 3}, {"id": 6, "kind": "progress", "at": 1795900000000, "book": "a1-13-el-bar-de-manolo", "chapter": 2, "sentence": 5}, {"id": 7, "kind": "save_word", "at": 1795900000000, "card": {"key": "Mano", "word": "mano", "lemma": "", "ru": "рука", "grammar": "", "sentence": "", "sentenceRu": "", "bookId": "", "examples": [{"form": "manos", "sentence": "Las manos.", "sentenceRu": "Руки.", "ru": "", "g": "", "bookId": "", "createdAt": 0}]}, "known": true}, {"id": 8, "kind": "add_phrases", "at": 1795900000000, "phrases": [{"id": "", "es": "Vale, gracias.", "ru": "Хорошо, спасибо."}], "label": "разговор: Бар"}, {"id": 9, "kind": "delete_word", "at": 1795900000000, "key": "perro"}], "last": 9}"""
+    private val pulled = """{"ops": [{"id": 1, "kind": "review", "at": 1795900000000, "key": "hablar", "grade": 2, "stage": 1}, {"id": 2, "kind": "practice", "at": 1795900000000, "key": "mano", "correct": false}, {"id": 3, "kind": "free", "at": 1795900000000, "correct": true}, {"id": 4, "kind": "speaking", "at": 1795900000000}, {"id": 5, "kind": "read", "at": 1795900000000, "n": 3}, {"id": 6, "kind": "progress", "at": 1795900000000, "book": "a1-13-el-bar-de-manolo", "chapter": 2, "sentence": 5}, {"id": 7, "kind": "save_word", "at": 1795900000000, "card": {"key": "Mano", "word": "mano", "lemma": "", "ru": "рука", "grammar": "", "sentence": "", "sentenceRu": "", "bookId": "", "examples": [{"form": "manos", "sentence": "Las manos.", "sentenceRu": "Руки.", "ru": "", "g": "", "bookId": "", "createdAt": 0}]}, "known": true}, {"id": 8, "kind": "add_phrases", "at": 1795900000000, "phrases": [{"id": "", "es": "Vale, gracias.", "ru": "Хорошо, спасибо."}], "label": "разговор: Бар"}, {"id": 9, "kind": "delete_word", "at": 1795900000000, "key": "perro"}, {"id": 10, "kind": "grammar", "at": 1795900000000, "topic": "a1-ser-estar", "level": "A1", "right": 8, "total": 10, "shown": ["a1-ser-estar#3", "a1-ser-estar#7"]}], "last": 10}"""
 
     @Test
     fun kindsMatchServer() {
@@ -45,6 +46,30 @@ class ProgressSyncTest {
         assertEquals(save.at, card.due)
         byKind.getValue("add_phrases").let { assertEquals("Vale, gracias.", it.phrases.single().es); assertEquals("разговор: Бар", it.label) }
         assertEquals("perro", byKind.getValue("delete_word").key)
+        byKind.getValue("grammar").let {
+            assertEquals("a1-ser-estar", it.topic); assertEquals("A1", it.level)
+            assertEquals(8, it.right); assertEquals(10, it.total)
+            assertEquals(listOf("a1-ser-estar#3", "a1-ser-estar#7"), it.shown)
+        }
+    }
+
+    /** A web grammar session applied later is scheduled from its own time (web/src/lib/grammar.test.ts has the same cases). */
+    @Test
+    fun grammarSessionKeepsItsTime() {
+        val at = 1_795_900_000_000L
+        val day = 86_400_000L
+        val first = grammarSessionResult(null, "t", "A1", 8, 10, listOf("t#1", "t#2"), at)
+        assertEquals(1, first.stage); assertEquals(1, first.intervalDays); assertEquals(at + day, first.due)
+        assertEquals(at, first.lastPracticed); assertEquals(80, first.lastPct); assertEquals("t#1,t#2", first.recentIds)
+        val second = grammarSessionResult(first, "t", "A1", 10, 10, listOf("t#3", "t#1"), at + day)
+        assertEquals(2, second.stage); assertEquals(3, second.intervalDays); assertEquals(at + 4 * day, second.due)
+        assertEquals("t#3,t#1,t#2", second.recentIds); assertEquals(2, second.sessions); assertEquals(18, second.correct)
+        val middle = grammarSessionResult(second, "t", "A1", 6, 10, emptyList(), at + 4 * day)
+        assertEquals(2, middle.stage); assertEquals(3, middle.intervalDays); assertEquals(100, middle.bestPct)
+        val bad = grammarSessionResult(middle, "t", "A1", 5, 10, emptyList(), at + 5 * day)
+        assertEquals(1, bad.stage); assertEquals(0, bad.intervalDays); assertEquals(at + 5 * day, bad.due)
+        val fromZero = grammarSessionResult(null, "t", "A2", 1, 10, emptyList(), at)
+        assertEquals(0, fromZero.stage); assertEquals(0, fromZero.intervalDays)
     }
 
     /** A web answer applied a day later is scheduled from its own time and counted on its own day. */

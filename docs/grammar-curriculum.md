@@ -17,6 +17,10 @@
 - **Screens:** topic list (`GrammarListScreen`; level is remembered in `Prefs.grammarLevel`) → topic theory (`GrammarTopicContent`) → practice (`GrammarPracticeContent`, `GrammarPracticeVm`).
 - **`GrammarLogic`:** checks answers and builds the spoken prompt. With `Prefs.grammarAutoSpeak`, the sentence is read on appearance and the answer after.
 - **Progress:** Room `grammar_progress`. Due grammar reviews feed the «План на сегодня» grammar step.
+- **Recording a session:** `UserData.recordGrammarSession(topicId, level, correct, total, shownIds, at)`; the calculation is the pure `grammarSessionResult` (≥ 80% — stage +1, interval 1 → 2·i+1 up to 120 days; 60–79% — the same stage, at least a day; < 60% — stage −1, due now; the last 60 exercise ids). `at` is the session's end, so a session from the web version counts on its own day.
+
+## Grammar in the web version
+The same topics and practice in the browser ([web.md](web.md), «Grammar»): `web/src/lib/grammar.ts` repeats `GrammarLogic` and `grammarSessionResult` — change both together. A web session reaches the phone as a `grammar` op ([progress-sync.md](progress-sync.md)).
 
 ## Tests
-`CurriculumFormatTest`.
+`CurriculumFormatTest`; `ProgressSyncTest.grammarSessionKeepsItsTime`; web `grammar.test.ts`.

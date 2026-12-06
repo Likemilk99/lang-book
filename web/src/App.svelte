@@ -9,6 +9,9 @@
   import Listen from './screens/Listen.svelte'
   import Review from './screens/Review.svelte'
   import Pairs from './screens/Pairs.svelte'
+  import Grammar from './screens/Grammar.svelte'
+  import GrammarTopic from './screens/GrammarTopic.svelte'
+  import GrammarPractice from './screens/GrammarPractice.svelte'
 
   let route = $state(location.hash.replace(/^#\/?/, ''))
   onMount(() => {
@@ -31,6 +34,12 @@
   <Pairs />
 {:else if route === 'listen'}
   <Listen />
+{:else if route === 'grammar'}
+  <Grammar />
+{:else if route.startsWith('grammar/') && route.endsWith('/practice')}
+  {#key route}<GrammarPractice id={decodeURIComponent(route.slice(8, -9))} />{/key}
+{:else if route.startsWith('grammar/')}
+  {#key route}<GrammarTopic id={decodeURIComponent(route.slice(8))} />{/key}
 {:else if route === 'library'}
   <Library />
 {:else if route.startsWith('book/')}

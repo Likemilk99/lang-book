@@ -35,7 +35,8 @@ STATE_FILE = WORK / "state.json"
 
 # Op kinds the phone can apply (data/ProgressSync.kt WebOp). A new kind needs a new app version: an older phone stops
 # at an op it doesn't know (and applies it after the update), so the web version must not send it before that.
-KINDS = ("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word")
+KINDS = ("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar")
+GRAMMAR_LEVELS = ("A1", "A2", "B1", "B2")
 KEEP_APPLIED = 2000  # applied ops kept for checking what happened
 DAY_MS = 86_400_000
 
@@ -107,6 +108,14 @@ def clean_op(o: object, now_ms: int | None = None) -> dict | None:
         if not phrases:
             return None
         out |= {"phrases": phrases, "label": _s(o.get("label"), 120) or "веб"}
+    elif kind == "grammar":
+        topic, level = _s(o.get("topic"), 100), o.get("level")
+        total = _int(o.get("total"), 1, 50)
+        right = _int(o.get("right"), 0, total) if total is not None else None
+        if not topic or level not in GRAMMAR_LEVELS or right is None:
+            return None
+        shown = [x for x in (_s(i, 120) for i in (o.get("shown") or [])[:20]) if x]
+        out |= {"topic": topic, "level": level, "right": right, "total": total, "shown": shown}
     return out
 
 

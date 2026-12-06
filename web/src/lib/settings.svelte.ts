@@ -18,6 +18,9 @@ interface Settings {
   theme: Theme
   /** The last /chat/stats answer (for when the server is away). */
   stats: Record<string, TopicStat>
+  /** Grammar: the level open in the topic list, reading exercises aloud (Prefs.grammarLevel / grammarAutoSpeak). */
+  grammarLevel: string
+  grammarAutoSpeak: boolean
 }
 
 const defaults: Settings = {
@@ -30,6 +33,8 @@ const defaults: Settings = {
   customTopic: '',
   theme: 'auto',
   stats: {},
+  grammarLevel: 'A1',
+  grammarAutoSpeak: true,
 }
 
 function load(): Settings {

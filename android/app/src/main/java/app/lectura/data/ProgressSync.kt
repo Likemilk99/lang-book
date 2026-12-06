@@ -151,6 +151,9 @@ class ProgressSync(
             "save_word" -> op.card?.let { c -> userData.saveWord(c.toSavedWord(at), op.known, at) }
             "add_phrases" -> userData.addPhrases(op.phrases.map { Phrase(id = it.id, es = it.es, ru = it.ru.ifBlank { it.es }) }, op.label, at)
             "delete_word" -> userData.deleteWord(op.key)
+            "grammar" -> if (op.topic.isNotBlank() && op.total > 0) {
+                userData.recordGrammarSession(op.topic, op.level, op.right.coerceIn(0, op.total), op.total, op.shown, at)
+            }
         }
     }
 
@@ -208,10 +211,16 @@ data class WebOp(
     val known: Boolean = false,
     val phrases: List<WebPhrase> = emptyList(),
     val label: String = "веб",
+    /** grammar: a practice session — the topic, its level, right answers of total, the exercise ids shown. */
+    val topic: String = "",
+    val level: String = "",
+    val right: Int = 0,
+    val total: Int = 0,
+    val shown: List<String> = emptyList(),
 ) {
     companion object {
         /** = KINDS in pipeline/userstate.py (ProgressSyncTest checks it). */
-        val KINDS = listOf("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word")
+        val KINDS = listOf("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar")
     }
 }
 

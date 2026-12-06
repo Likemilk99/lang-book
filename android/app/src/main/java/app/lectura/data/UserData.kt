@@ -237,6 +237,7 @@ class UserData(
     /**
      * Итог сессии по грамматической теме. ≥ 80% — тема закрепляется (ступень +1, интервал растёт),
      * 60–79% — без изменения, < 60% — ступень −1 и тема снова «пора повторить».
+     * [at] — when the session ended (a session from the web version is applied later with its own time).
      */
     suspend fun recordGrammarSession(
         topicId: String,
@@ -244,37 +245,11 @@ class UserData(
         correct: Int,
         total: Int,
         shownIds: List<String>,
+        at: Long = System.currentTimeMillis(),
     ): GrammarProgress = db.withTransaction {
-        val now = System.currentTimeMillis()
-        val cur = db.grammar().get(topicId) ?: GrammarProgress(topicId, level)
-        val pct = if (total == 0) 0 else correct * 100 / total
-        val stage = when {
-            pct >= 80 -> cur.stage + 1
-            pct < 60 -> cur.stage - 1
-            else -> cur.stage
-        }.coerceIn(0, MAX_STAGE)
-        val interval = when {
-            pct < 60 -> 0
-            pct < 80 -> maxOf(1, cur.intervalDays)
-            cur.intervalDays == 0 -> 1
-            else -> minOf(120, cur.intervalDays * 2 + 1)
-        }
-        val recent = (shownIds + cur.recentIds.split(',').filter { it.isNotBlank() }).distinct().take(60)
-        val upd = cur.copy(
-            level = level,
-            sessions = cur.sessions + 1,
-            attempts = cur.attempts + total,
-            correct = cur.correct + correct,
-            lastPct = pct,
-            bestPct = maxOf(cur.bestPct, pct),
-            stage = stage,
-            intervalDays = interval,
-            due = now + interval * 24L * 60 * 60 * 1000,
-            lastPracticed = now,
-            recentIds = recent.joinToString(","),
-        )
+        val upd = grammarSessionResult(db.grammar().get(topicId), topicId, level, correct, total, shownIds, at)
         db.grammar().put(upd)
-        bumpStats { it.copy(reviews = it.reviews + total, correct = it.correct + correct) }
+        bumpStats(at) { it.copy(reviews = it.reviews + total, correct = it.correct + correct) }
         stamp()
         upd
     }
@@ -807,6 +782,48 @@ const val KNOWN_STAGE = 3
 const val KNOWN_INTERVAL_DAYS = 7
 
 fun today(): String = dayOf(System.currentTimeMillis())
+
+/**
+ * A topic's progress after a practice session ([UserData.recordGrammarSession]); the web version repeats it in
+ * web/src/lib/grammar.ts (`sessionResult`), so change both together.
+ */
+fun grammarSessionResult(
+    prev: GrammarProgress?,
+    topicId: String,
+    level: String,
+    correct: Int,
+    total: Int,
+    shownIds: List<String>,
+    at: Long,
+): GrammarProgress {
+    val cur = prev ?: GrammarProgress(topicId, level)
+    val pct = if (total == 0) 0 else correct * 100 / total
+    val stage = when {
+        pct >= 80 -> cur.stage + 1
+        pct < 60 -> cur.stage - 1
+        else -> cur.stage
+    }.coerceIn(0, MAX_STAGE)
+    val interval = when {
+        pct < 60 -> 0
+        pct < 80 -> maxOf(1, cur.intervalDays)
+        cur.intervalDays == 0 -> 1
+        else -> minOf(120, cur.intervalDays * 2 + 1)
+    }
+    val recent = (shownIds + cur.recentIds.split(',').filter { it.isNotBlank() }).distinct().take(60)
+    return cur.copy(
+        level = level,
+        sessions = cur.sessions + 1,
+        attempts = cur.attempts + total,
+        correct = cur.correct + correct,
+        lastPct = pct,
+        bestPct = maxOf(cur.bestPct, pct),
+        stage = stage,
+        intervalDays = interval,
+        due = at + interval * 24L * 60 * 60 * 1000,
+        lastPracticed = at,
+        recentIds = recent.joinToString(","),
+    )
+}
 
 /** The local day of a moment, "yyyy-MM-dd" (the key of [DailyStats]). */
 fun dayOf(at: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at))

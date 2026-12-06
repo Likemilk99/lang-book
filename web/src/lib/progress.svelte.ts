@@ -9,6 +9,7 @@ import {
   AGAIN, HARD, KNOWN_INTERVAL_DAYS, KNOWN_STAGE, MAX_STAGE, dayOf, plusExample, schedule, wordKey,
   type Card, type WordExample,
 } from './srs'
+import { normProgress, sessionResult, type GrammarProgress } from './grammar'
 
 export interface DayStats {
   day: string
@@ -23,10 +24,18 @@ export interface DayStats {
 interface BookProgress { bookId: string; chapter: number; sentence: number; updatedAt: number }
 
 interface Backup {
+  appVersionCode?: number
   words?: Card[]
   stats?: DayStats[]
   progress?: BookProgress[]
+  grammar?: (Partial<GrammarProgress> & { topicId: string })[]
 }
+
+/**
+ * The first app version that applies `grammar` ops (0.16.10 = 1610). An older phone stops at an op it doesn't know and
+ * holds back every op after it until updated, so the web version sends grammar sessions only to a newer phone.
+ */
+export const GRAMMAR_OP_VERSION = 1610
 
 export interface CardDraft {
   key: string
@@ -50,6 +59,7 @@ export type Op =
   | { kind: 'save_word'; at: number; card: CardDraft; known: boolean }
   | { kind: 'add_phrases'; at: number; phrases: { id: string; es: string; ru: string }[]; label: string }
   | { kind: 'delete_word'; at: number; key: string }
+  | { kind: 'grammar'; at: number; topic: string; level: string; right: number; total: number; shown: string[] }
 
 type OpInput = Op extends infer T ? (T extends { at: number } ? Omit<T, 'at'> : never) : never
 
@@ -64,6 +74,10 @@ class Progress {
   cards: Map<string, Card> = $state(new Map())
   stats: Map<string, DayStats> = $state(new Map())
   books: Map<string, BookProgress> = $state(new Map())
+  /** Grammar topics' progress by topic id. */
+  grammar: Map<string, GrammarProgress> = $state(new Map())
+  /** The app version of the phone's snapshot (0 — unknown). */
+  appVersion = $state(0)
   /** When the phone last sent its data (ms). */
   phoneAt = $state(0)
   /** Ops the phone hasn't applied yet (from here or another browser). */
@@ -79,6 +93,8 @@ class Progress {
       this.cards = new Map((b.words ?? []).map((w) => [w.key, normCard(w)]))
       this.stats = new Map((b.stats ?? []).map((s) => [s.day, s]))
       this.books = new Map((b.progress ?? []).map((p) => [p.bookId, p]))
+      this.grammar = new Map((b.grammar ?? []).map((g) => [g.topicId, normProgress(g)]))
+      this.appVersion = b.appVersionCode ?? 0
       this.phoneAt = st.at
       this.empty = !st.backup
       this.pending = st.pending.length
@@ -138,6 +154,11 @@ class Progress {
 
   has(key: string): boolean {
     return this.cards.has(wordKey(key))
+  }
+
+  /** Grammar sessions can go to the phone: it has a snapshot and an app version that applies them. */
+  get grammarSyncs(): boolean {
+    return !this.empty && this.appVersion >= GRAMMAR_OP_VERSION
   }
 
   today(): DayStats {
@@ -207,6 +228,13 @@ class Progress {
         const m = new Map(this.cards)
         m.delete(op.key)
         this.cards = m
+        break
+      }
+      case 'grammar': {
+        const g = new Map(this.grammar)
+        g.set(op.topic, sessionResult(g.get(op.topic), op.topic, op.level, op.right, op.total, op.shown, at))
+        this.grammar = g
+        this.bump(at, (d) => ({ ...d, reviews: d.reviews + op.total, correct: d.correct + op.right }))
         break
       }
     }

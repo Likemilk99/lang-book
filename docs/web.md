@@ -8,7 +8,8 @@ A browser version for practising on the computer when the phone is not at hand (
 - **«Чтение»:** the library (level filter, «Оригиналы», «Продолжить»), the reader with the narrator's voice, word lookup, chapter phrases, glossary and questions. Details below.
 - **«Тренажёр слуха»:** «Понять на слух» and «Диктант», as on the phone. Details below.
 - **«Повторение»** with the phone's cards, and **«＋ учить»** in the reader and the chat: shared with the phone through the op journal ([progress-sync.md](progress-sync.md)). The reading position and the day's stats (answers, speaking, sentences read) are shared too.
-- **Not recorded yet:** chapter questions, the listening trainer's answers, grammar. Syncing progress between the phone and the web version is a later stage.
+- **«Грамматика»:** the topics, the theory and the practice, as on the phone; a finished session goes to the phone as a `grammar` op. Details below.
+- **Not recorded yet:** chapter questions, the listening trainer's answers. Syncing progress between the phone and the web version is a later stage.
   - The server still keeps its own records of a web conversation, the same as for the phone: the journal, the learner profile, topic stats and story chain progress ([learner-progress.md](learner-progress.md)). So they show up on the phone too.
   - The words for a conversation come from the last progress snapshot the phone sent (`POST /progress`).
 
@@ -32,6 +33,8 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/reader.svelte.ts` | The reader's player and the reading position per book (`localStorage`) |
 | `lib/match.ts` | Answer checking = `TextMatch` (`same`, `sameLoose`), `SpeechMatch.compare`, `SpanishNumbers`; `match.test.ts` has the Kotlin tests' cases |
 | `lib/listening.ts` | Listening sessions = `data/Listening.kt` (`questions` with distractors from the same scenario first) |
+| `lib/grammar.ts` | Grammar: the format (= `model/Curriculum.kt`), `GrammarLogic` (picking, gaps, checking), `topicStatus`, `nextTopic` (= `DailyPlan.nextGrammar`), `sessionResult` (= `grammarSessionResult`); `grammar.test.ts` has the Kotlin test's cases |
+| `lib/grammarData.ts`, `lib/grammarSpeech.ts` | The topics from the server (cached per page), reading exercises aloud with a pause in the gap |
 | `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary; library, reader, word panel, chapter quiz |
 
 ## Theme
@@ -62,7 +65,7 @@ A browser version for practising on the computer when the phone is not at hand (
 - Exercises: flash card (grades 1–4 with the interval), listen and repeat, say it, by the pattern, cloze with choices / typed, listen and choose, build the sentence, dialog reply. The outcomes are the phone's (`Outcome`: first try → GOOD +1, second try / accents → HARD 0, wrong / «Не знаю» → AGAIN −1). Speaking ones need Safari's recognition; without it they are not offered.
 - **«Пары на время»** (`screens/Pairs.svelte`, `lib/pairs.ts`, `#/pairs`): the same game as on the phone; only «В повторение» writes (op `practice`) ([pairs-game.md](pairs-game.md)).
 - **`GET /web/review-pool`** (`review_pool`, cached): unique book words for distractors, chapter dialogs by book and chapter (the web version takes the chapters up to the phone's reading position), phrasebook phrases with patterns and which narrator clips exist (`phraseClip` = `speakEs`).
-- Not in the web version: word pictures, grammar practice.
+- Not in the web version: word pictures.
 
 ## Listening trainer (`screens/Listen.svelte`)
 - **`GET /web/listening`** (`listening_pools`): dictation phrases from the A0 and A1 phrasebooks (with a space, as on the phone), and «понять на слух» items — the other person's scenario lines and the «понять» items, grouped by scenario. `clip` names a bundled narrator clip, served by **`GET /web/clip/<phrasebook|scenarios>/<name>.m4a`**; without one the browser voice reads.
@@ -81,3 +84,11 @@ A browser version for practising on the computer when the phone is not at hand (
 - `cd web && npm run dev` — hot reload on `http://localhost:5173`; the API goes to the running server on 8765 (`vite.config.ts` proxy).
 - `npm run check` (svelte-check + tsc), `npm test` (vitest: `lib/text.test.ts`, the same cases as `LiveChatTest.kt`).
 - `LiveChatTest.webTopicsMatch` (Android unit tests) fails when `CHAT_TOPICS` and `web/src/lib/topics.json` differ: a new scene goes into both.
+
+## Grammar (`screens/Grammar*.svelte`, `components/grammar/`, `#/grammar`)
+- **Content:** `GET /web/grammar` (`grammar_index`: levels with topic id, titles, summary, exercise count, related) and `GET /web/grammar/<id>` (`grammar_topic`: the topic as the app reads it plus `level`). Both read `assets/curriculum/grammar_*.json`, the files the app bundles.
+- **List** (`#/grammar`): «Пора повторить» / «Следующая тема» (= the plan's grammar step), level chips with the number due (the level is kept in `settings.grammarLevel`), the level header (mastered, started, accuracy, due) and each topic's status.
+- **Topic** (`#/grammar/<id>`): the summary, «Ваш прогресс», the sections with **bold** and tables, examples (🔊), common mistakes, related topics, «Практиковать».
+- **Practice** (`#/grammar/<id>/practice`): 10 exercises picked like on the phone (the learner's words from the snapshot, recent ones avoided), choice / input / build / transform, «Показать перевод», 🔊 auto-reading (`settings.grammarAutoSpeak`), keys 1–9 and Enter. The result: score, the topic's stage before → after, the next review, the mistakes.
+- **Saving:** the session goes as one `grammar` op ([progress-sync.md](progress-sync.md)) only when the phone's snapshot comes from app 0.16.10 or newer (`GRAMMAR_OP_VERSION`): an older app would stop at the op and hold back every op after it. Otherwise the result is shown with «не сохранён» and why.
+
