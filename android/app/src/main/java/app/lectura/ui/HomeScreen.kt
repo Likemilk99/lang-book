@@ -109,7 +109,7 @@ fun HomeScreen(onRoute: (String) -> Unit, onProgress: () -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { StatsCard(onClick = onProgress) }
+            item { StatsCard(onClick = onProgress, onStats = { onRoute("stats") }) }
             input?.let { inp -> item { TodayCard(DailyPlan.build(inp), onRoute) } }
             item { TopicOfDayCard(onRoute) }
             item {

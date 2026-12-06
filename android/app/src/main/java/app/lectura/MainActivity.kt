@@ -3,6 +3,8 @@ package app.lectura
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +13,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
@@ -26,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -59,6 +63,7 @@ import app.lectura.ui.ProgressScreen
 import app.lectura.ui.QuestionsScreen
 import app.lectura.ui.ShadowingScreen
 import app.lectura.ui.TalkScreen
+import app.lectura.ui.TimeStatsScreen
 import app.lectura.ui.ReaderScreen
 import app.lectura.pairs.PairsScreen
 import app.lectura.ui.ReviewScreen
@@ -75,6 +80,7 @@ private val tabs = listOf(
     Tab("talk", R.string.tab_talk, Icons.Filled.RecordVoiceOver),
     Tab("review", R.string.tab_review, Icons.Filled.School),
     Tab("vocab", R.string.tab_vocab, Icons.Filled.Style),
+    Tab("stats", R.string.tab_stats, Icons.Filled.BarChart),
 )
 
 /** Переход на вкладку: без накопления стека, с сохранением состояния вкладок. */
@@ -103,6 +109,23 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Opened or back from another app: take what was done in the web version, send the fresh state.
         LecturaApp.instance.progressSync.request()
+        LecturaApp.instance.studyTimer.onResume()
+    }
+
+    override fun onPause() {
+        LecturaApp.instance.studyTimer.onPause()
+        super.onPause()
+    }
+
+    // Any touch or key means the learner is here: the study time keeps counting (StudyTimer.IDLE_MS).
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        LecturaApp.instance.studyTimer.onInteraction()
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        LecturaApp.instance.studyTimer.onInteraction()
+        return super.dispatchKeyEvent(event)
     }
 }
 
@@ -121,6 +144,7 @@ private fun AppNav() {
     // Сколько слов ждёт повторения — бейдж на вкладке; пересчитываем при каждой смене экрана.
     val now = remember(route) { System.currentTimeMillis() }
     val due by LecturaApp.instance.db.words().dueCount(now).collectAsState(initial = 0)
+    LaunchedEffect(route) { LecturaApp.instance.studyTimer.onRoute(route) }
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
@@ -193,6 +217,7 @@ private fun AppNav() {
                 )
             }
             composable("progress") { ProgressScreen(onBack = { nav.popBackStack() }) }
+            composable("stats") { TimeStatsScreen() }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("bookstats/{id}") { e ->
                 val id = e.arguments?.getString("id").orEmpty()

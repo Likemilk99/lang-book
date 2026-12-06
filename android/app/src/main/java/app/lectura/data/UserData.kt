@@ -254,6 +254,21 @@ class UserData(
         upd
     }
 
+    /** Time spent studying ([StudyTimer]): added to the day's and kind's total. */
+    suspend fun addStudyTime(day: String, kind: String, ms: Long) {
+        if (ms <= 0) return
+        db.withTransaction {
+            val cur = db.studyTime().get(day, kind)
+            db.studyTime().put(StudyTime(day, kind, (cur?.ms ?: 0) + ms))
+        }
+    }
+
+    /** «Сбросить статистику» on the statistics screen: only the study time; words and progress stay. */
+    suspend fun resetStudyTime() = db.withTransaction {
+        db.studyTime().deleteAll()
+        stamp()
+    }
+
     /** Результат упражнения главы (лучший процент сохраняется). */
     suspend fun recordChapterActivity(bookId: String, chapter: Int, kind: String, percent: Int) = db.withTransaction {
         val cur = db.activity().get(bookId, chapter, kind)
@@ -529,6 +544,7 @@ class UserData(
             checks = db.wordChecks().allOnce().map {
                 CheckDto(it.key, it.sentRu, it.status, it.verdict, it.oldRu, it.newRu, it.note, it.error, it.requestedAt, it.doneAt)
             },
+            time = db.studyTime().allOnce().map { TimeDto(it.day, it.kind, it.ms) },
             stats = db.stats().allOnce().map {
                 StatsDto(
                     it.day, it.reviews, it.correct, it.sentencesRead, it.speaking, it.newWords,
@@ -603,6 +619,10 @@ class UserData(
                     WordCheck(it.key, it.sentRu, it.status, it.verdict, it.oldRu, it.newRu, it.note, it.error, it.requestedAt, it.doneAt),
                 )
             }
+            b.time.forEach { t ->
+                val cur = db.studyTime().get(t.day, t.kind)
+                if (cur == null || t.ms > cur.ms) db.studyTime().put(StudyTime(t.day, t.kind, t.ms))
+            }
             b.stats.forEach { st ->
                 if (db.stats().get(st.day) == null) {
                     db.stats().put(
@@ -663,11 +683,16 @@ data class Backup(
     val inbox: List<InboxDto> = emptyList(),
     /** «Проверить перевод» (since 0.17). */
     val checks: List<CheckDto> = emptyList(),
+    /** Study time per day and kind (since 0.16.10). */
+    val time: List<TimeDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1
     }
 }
+
+@Serializable
+data class TimeDto(val day: String, val kind: String, val ms: Long = 0)
 
 @Serializable
 data class ProgressDto(

@@ -7,6 +7,7 @@
     <string name="tab_talk">Speak</string>
     <string name="tab_review">Review</string>
     <string name="tab_vocab">Words</string>
+    <string name="tab_stats">Stats</string>
 
     <string name="settings">Settings</string>
     <string name="settings_language">Interface language</string>

@@ -59,6 +59,8 @@ class LecturaApp : Application() {
     lateinit var lessons: LessonPlayer
     lateinit var player: Player
     lateinit var wordImages: WordImageRepository
+    /** «Время занятий»: time on study screens (docs/home-and-progress.md). */
+    lateinit var studyTimer: app.lectura.data.StudyTimer
 
     /** Для коротких записей, которые должны завершиться, даже если экран уже закрыт. */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -92,6 +94,11 @@ class LecturaApp : Application() {
         bookAudio = BookAudio(this)
         player = Player(this)
         lessons = LessonPlayer(this)
+        studyTimer = app.lectura.data.StudyTimer(
+            scope = applicationScope,
+            write = { day, kind, ms -> userData.addStudyTime(day, kind, ms) },
+            mediaActive = { player.state.value.playing || lessons.state.value.playing },
+        )
         val http = okhttp3.OkHttpClient.Builder()
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)

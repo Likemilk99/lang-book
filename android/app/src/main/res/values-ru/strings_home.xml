@@ -190,4 +190,35 @@
     <string name="tag_humor">Юмор</string>
     <string name="tag_classic">Классика</string>
     <string name="tag_nonfiction">Нон-фикшн</string>
+
+    <!-- Study time (StudyTimer, TimeStatsScreen) -->
+    <string name="time_kind_review">Повторение</string>
+    <string name="time_kind_pairs">Пары на время</string>
+    <string name="time_kind_grammar">Грамматика</string>
+    <string name="time_kind_reading">Чтение</string>
+    <string name="time_kind_listening">Аудирование</string>
+    <string name="time_kind_speaking">Говорение: разговорник, сценарии</string>
+    <string name="time_kind_chat">Живой разговор</string>
+    <string name="time_h_min">%1$d ч %2$d мин</string>
+    <string name="time_min">%1$d мин</string>
+    <string name="time_less_min">меньше минуты</string>
+    <string name="stats_time_today">⏱ Время занятий: %1$s</string>
+    <string name="stats_more">Подробнее</string>
+    <string name="time_title">Статистика</string>
+    <string name="time_today">Сегодня</string>
+    <string name="time_today_empty">Сегодня занятий ещё не было.</string>
+    <string name="time_total">Всего: %1$s</string>
+    <string name="time_all">За всё время</string>
+    <string name="time_all_empty">Пока нет учтённого времени — оно появится после первых занятий.</string>
+    <string name="time_days">Дней занятий: %1$d</string>
+    <string name="time_avg">В среднем за день занятий: %1$s</string>
+    <string name="time_kind_avg">всего %1$s · в среднем %2$s в день</string>
+    <string name="time_all_stats">Вся статистика</string>
+    <string name="time_close">Закрыть</string>
+    <string name="time_how">Считается время на экранах упражнений, пока вы ими пользуетесь. Через 2 минуты без касаний (если ничего не звучит) время останавливается.</string>
+    <string name="time_reset">Сбросить статистику</string>
+    <string name="time_reset_title">Сбросить статистику?</string>
+    <string name="time_reset_text">Всё учтённое время занятий будет удалено. Слова, карточки и прогресс по темам останутся.</string>
+    <string name="time_yes">Да</string>
+    <string name="time_no">Нет</string>
 </resources>

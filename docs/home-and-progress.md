@@ -1,7 +1,7 @@
 # Home, daily plan, reminder, progress
 
 ## Home (`ui/HomeScreen.kt`)
-- **StatsCard:** 🔥 streak and today's numbers.
+- **StatsCard:** 🔥 streak and today's numbers, «⏱ Время занятий» today and «Подробнее» (today's time by kind, `TodayTimeDialog`, with a way to the «Статистика» tab).
 - **TodayCard:** «План на сегодня».
 - **Tiles:** Library and Grammar, opened as sections with «Назад».
 - **CanDoCard:** «Могу по-испански N из 12» — scenarios with all steps done.
@@ -34,8 +34,22 @@
   - `UserData.recordChapterActivity`.
   - `daily_stats` / `chapter_activity` tables.
 
+## Study time («Время занятий», `data/StudyTimer.kt`, `ui/TimeStatsScreen.kt`)
+- **What counts:** time on study screens while the app is in front and the learner is busy — a touch or a key within the last 2 minutes (`StudyTimer.IDLE_MS`), or the narrator / an audio lesson playing. After 2 minutes without a touch and with nothing playing the time stops; in the background it never runs.
+- **Kinds** (`StudyKind`, the key is stored — never change it), by the screen's route (`StudyKind.ofRoute`):
+  - `review` — the review tab; `pairs` — «Пары на время»;
+  - `grammar` — the topic list, a topic, practice;
+  - `reading` — the reader and chapter questions;
+  - `listening` — the listening trainer and audio lessons;
+  - `speaking` — phrasebooks, scenarios, shadowing / role-play (`speak/…`), «Мои фразы» training;
+  - `chat` — «Живой разговор».
+  Home, the «Говорить» and «Словарь» tabs, the library, progress and settings don't count.
+- **How:** `MainActivity` passes the route (`onRoute`), `onResume`/`onPause` and every touch/key (`dispatchTouchEvent`/`dispatchKeyEvent`). A tick every 5 s credits the time since the last tick (`StudyTimer.credit`); it is written through `UserData.addStudyTime` every 30 s, on a screen change and when the app goes away.
+- **Storage:** Room `study_time` (day, kind, ms) — see [user-data.md](user-data.md); in the backup as `Backup.time`. Not synced with the web version (the web version doesn't count time).
+- **«Статистика» tab** (`stats`): today by kind; all time — the total, study days (days with any time), the average per study day, and per kind the total and its average per study day (so the kinds' averages add up to the overall one). «Сбросить статистику» asks «Да / Нет» and then deletes only the study time (`UserData.resetStudyTime`): words, cards and topic progress stay.
+
 ## Tests
-`DailyPlanTest`.
+`DailyPlanTest`, `StudyTimerTest` (routes → kinds, the idle cut-off, today / all-time / averages, the timer on a test clock).
 
 ## «Тема дня»
 - A card on Home (`TopicOfDayCard`): the newest «Для вас» topic not practised yet ([live-chat.md](live-chat.md)). A tap opens «Живой разговор» and starts it as soon as the Mac is there (`LiveChat.pendingTopic`). Hidden until the Mac has suggested topics. The web version has the same card, from the topics kept on the server ([web.md](web.md)).

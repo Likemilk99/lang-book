@@ -9,9 +9,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -25,9 +29,11 @@ import app.lectura.data.isActive
 import app.lectura.data.today
 import java.time.LocalDate
 
-/** Сегодняшняя активность + серия дней подряд. */
+/** Сегодняшняя активность + серия дней подряд; время занятий и «Подробнее» (по видам, [TodayTimeDialog]). */
 @Composable
-fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}, onStats: () -> Unit = {}) {
+    val time = rememberStudyStats()
+    var details by remember { mutableStateOf(false) }
     val stats by LecturaApp.instance.db.stats().recent(400).collectAsState(initial = emptyList())
     val t = stats.firstOrNull { it.day == today() } ?: DailyStats(today())
     val streak = streak(stats)
@@ -48,6 +54,14 @@ fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
                 )
                 Text(stringResource(R.string.stats_new_words_listened, t.newWords, t.sentencesRead))
                 if (t.speaking > 0) Text(stringResource(R.string.stats_spoken, t.speaking))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.stats_time_today, durationText(time.todayMs)),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    TextButton(onClick = { details = true }) { Text(stringResource(R.string.stats_more)) }
+                }
                 level?.let {
                     Text(
                         stringResource(R.string.stats_level, it.level, it.percent),
@@ -63,6 +77,7 @@ fun StatsCard(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
             }
         }
     }
+    if (details) TodayTimeDialog(onDismiss = { details = false }, onAll = onStats)
 }
 
 /** Дней подряд с активностью; сегодняшний день ещё может быть пустым — серия от этого не рвётся. */

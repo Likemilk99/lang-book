@@ -5,6 +5,7 @@
     <string name="tab_talk">Говорить</string>
     <string name="tab_review">Повторение</string>
     <string name="tab_vocab">Словарь</string>
+    <string name="tab_stats">Статистика</string>
 
     <string name="settings">Настройки</string>
     <string name="settings_language">Язык интерфейса</string>

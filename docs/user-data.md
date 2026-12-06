@@ -4,6 +4,7 @@
 - **Write user data only through `UserData`** (`data/UserData.kt`). It stamps `appVersion` on the record and updates `meta.lastSaveVersion/lastSaveAt`.
 - **Main entry points:**
   - `saveWord` (words from books), `consolidateWords`, `markKnown`, `addPhrases`, `recordPractice`, `recordFreeExercise`, `recordChapterActivity`, `recordScenarioStep`;
+  - `addStudyTime`, `resetStudyTime` (study time, the «Статистика» tab);
   - `setAbout`, `addInbox`, `deleteInbox`, `markInboxDone`;
   - `requestCheck`, `cancelCheck`, `applyCheck`, `failCheck`, `revertCheck` («Проверить перевод», [review.md](review.md)).
 - **`at`:** the write functions take the moment of the action (default «now»); ops from the web version pass their own, so schedules and `daily_stats` (`dayOf(at)`) follow when it happened.
@@ -11,7 +12,7 @@
   - `from < 1400` (0.14.0): safety copy to `Android/data/app.lectura/files/backup-before-0.14.json`, then `consolidateWords()` merges cards of one word.
 
 ## Room
-- **Version: v10.** Tables: words, progress, meta, daily_stats, chapter_activity, grammar_progress, word_images, scenario_progress, inbox, word_checks.
+- **Version: v11.** Tables: words, progress, meta, daily_stats, chapter_activity, grammar_progress, word_images, scenario_progress, inbox, word_checks, study_time.
 
 | Version | Change | Backup |
 |---|---|---|
@@ -21,6 +22,7 @@
 | v8 | `inbox` — «Мои фразы» entries | `Backup.inbox` (restored as pending; `personal.json` itself is not backed up) |
 | v9 | `words.examples` — JSON list of `WordExample` (one card per word, see [review.md](review.md)) | `WordDto.examples` |
 | v10 | `word_checks` — «Проверить перевод»: one row per card key; a `fixed` row keeps the translation from being reset by `consolidateWords` | `Backup.checks` |
+| v11 | `study_time` — study time per day and kind ([home-and-progress.md](home-and-progress.md)) | `Backup.time` (restore keeps the larger value per day and kind) |
 
 - **Schema changes:** bump `version` and add an `AutoMigration`/`Migration`. New columns get a `defaultValue`.
 - **Never use `fallbackToDestructiveMigration`.** Without a migration it is better to crash than to erase progress.

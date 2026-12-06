@@ -186,4 +186,35 @@
     <string name="tag_humor">Humor</string>
     <string name="tag_classic">Classics</string>
     <string name="tag_nonfiction">Non-fiction</string>
+
+    <!-- Study time (StudyTimer, TimeStatsScreen) -->
+    <string name="time_kind_review">Review</string>
+    <string name="time_kind_pairs">Pairs against the clock</string>
+    <string name="time_kind_grammar">Grammar</string>
+    <string name="time_kind_reading">Reading</string>
+    <string name="time_kind_listening">Listening</string>
+    <string name="time_kind_speaking">Speaking practice</string>
+    <string name="time_kind_chat">Live chat</string>
+    <string name="time_h_min">%1$d h %2$d min</string>
+    <string name="time_min">%1$d min</string>
+    <string name="time_less_min">under a minute</string>
+    <string name="stats_time_today">⏱ Study time: %1$s</string>
+    <string name="stats_more">Details</string>
+    <string name="time_title">Statistics</string>
+    <string name="time_today">Today</string>
+    <string name="time_today_empty">No study yet today.</string>
+    <string name="time_total">Total: %1$s</string>
+    <string name="time_all">All time</string>
+    <string name="time_all_empty">No study time recorded yet: it appears after the first sessions.</string>
+    <string name="time_days">Study days: %1$d</string>
+    <string name="time_avg">Average per study day: %1$s</string>
+    <string name="time_kind_avg">%1$s in total · %2$s a day on average</string>
+    <string name="time_all_stats">All statistics</string>
+    <string name="time_close">Close</string>
+    <string name="time_how">Counted on exercise screens while you use them. After 2 minutes without a touch (and nothing playing) the time stops.</string>
+    <string name="time_reset">Reset statistics</string>
+    <string name="time_reset_title">Reset statistics?</string>
+    <string name="time_reset_text">All recorded study time will be deleted. Your words, cards and topic progress stay.</string>
+    <string name="time_yes">Yes</string>
+    <string name="time_no">No</string>
 </resources>

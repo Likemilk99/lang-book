@@ -80,6 +80,17 @@ data class DailyStats(
     @ColumnInfo(defaultValue = "0") val totalWords: Int = 0,
 )
 
+/**
+ * Time actually spent studying (docs/home-and-progress.md, «Время занятий»): per local day ("yyyy-MM-dd") and kind of
+ * study ([StudyKind] key). Counted by [StudyTimer] while a study screen is open and in use.
+ */
+@Entity(tableName = "study_time", primaryKeys = ["day", "kind"])
+data class StudyTime(
+    val day: String,
+    val kind: String,
+    @ColumnInfo(defaultValue = "0") val ms: Long = 0,
+)
+
 /** Прохождение упражнений главы: kind = read | questions | shadow | role; best — лучший результат, %. */
 @Entity(tableName = "chapter_activity", primaryKeys = ["bookId", "chapter", "kind"])
 data class ChapterActivity(
@@ -321,6 +332,24 @@ interface StatsDao {
 }
 
 @Dao
+interface StudyTimeDao {
+    @Query("SELECT * FROM study_time WHERE day = :day AND kind = :kind")
+    suspend fun get(day: String, kind: String): StudyTime?
+
+    @Query("SELECT * FROM study_time")
+    fun all(): Flow<List<StudyTime>>
+
+    @Query("SELECT * FROM study_time")
+    suspend fun allOnce(): List<StudyTime>
+
+    @Upsert
+    suspend fun put(t: StudyTime)
+
+    @Query("DELETE FROM study_time")
+    suspend fun deleteAll()
+}
+
+@Dao
 interface ScenarioDao {
     @Query("SELECT * FROM scenario_progress")
     fun all(): Flow<List<ScenarioProgress>>
@@ -401,8 +430,8 @@ interface MetaDao {
  *  3. fallbackToDestructiveMigration НЕ использовать никогда.
  */
 @Database(
-    entities = [SavedWord::class, Progress::class, AppMeta::class, DailyStats::class, ChapterActivity::class, GrammarProgress::class, WordImage::class, ScenarioProgress::class, InboxItem::class, WordCheck::class],
-    version = 10,
+    entities = [SavedWord::class, Progress::class, AppMeta::class, DailyStats::class, ChapterActivity::class, GrammarProgress::class, WordImage::class, ScenarioProgress::class, InboxItem::class, WordCheck::class, StudyTime::class],
+    version = 11,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -414,6 +443,7 @@ interface MetaDao {
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)
@@ -428,6 +458,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scenarios(): ScenarioDao
     abstract fun inbox(): InboxDao
     abstract fun wordChecks(): WordCheckDao
+    abstract fun studyTime(): StudyTimeDao
 }
 
 /** Ручные миграции (для изменений, которые AutoMigration не умеет). */
