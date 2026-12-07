@@ -8,6 +8,7 @@ import app.lectura.model.CHAT_TOPICS
 import app.lectura.model.ChatPair
 import app.lectura.model.ChatReply
 import app.lectura.model.ChatVoice
+import app.lectura.model.spliceDictation
 import app.lectura.model.ChatTopic
 import app.lectura.model.StoryChains
 import app.lectura.model.SuggestedTopics
@@ -164,5 +165,18 @@ class LiveChatTest {
     fun voiceKeys() {
         ChatVoice.entries.forEach { assertEquals(it, ChatVoice.of(it.key)) }
         assertEquals(ChatVoice.PHONE, ChatVoice.of("???"))
+    }
+
+    // The same cases as text.test.ts (spliceDictation).
+    @Test
+    fun dictationGoesToTheCursor() {
+        assertEquals("Quiero un café" to 14, spliceDictation("", "", " Quiero un café ").let { it.text to it.caret })
+        assertEquals("Quiero un café con leche", spliceDictation("Quiero un café", "", "con leche").text)
+        assertEquals("Quiero un café con leche, por favor", spliceDictation("Quiero un café", ", por favor", "con leche").text)
+        val mid = spliceDictation("Quiero ", "café", "un")
+        assertEquals("Quiero un café", mid.text)
+        assertEquals(9, mid.caret)
+        assertEquals("¿Dónde está?", spliceDictation("¿", "?", "Dónde está").text)
+        assertEquals("Hola" to 4, spliceDictation("Hola", "", "  ").let { it.text to it.caret })
     }
 }

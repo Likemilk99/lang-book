@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropNumberGloss, newId, nextHintLevel, tokens, topicStatText } from './text'
+import { dropNumberGloss, newId, nextHintLevel, spliceDictation, tokens, topicStatText } from './text'
 import type { ChatTopic } from './types'
 import topics from './topics.json'
 
@@ -51,5 +51,16 @@ describe('helpers', () => {
       expect(t.id && t.title && t.scene && t.role).toBeTruthy()
       expect(t.goals?.length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('spliceDictation', () => {
+  it('puts the dictated piece at the cursor with spaces at the seams', () => {
+    expect(spliceDictation('', '', ' Quiero un café ')).toEqual({ text: 'Quiero un café', caret: 14 })
+    expect(spliceDictation('Quiero un café', '', 'con leche').text).toBe('Quiero un café con leche')
+    expect(spliceDictation('Quiero un café', ', por favor', 'con leche').text).toBe('Quiero un café con leche, por favor')
+    expect(spliceDictation('Quiero ', 'café', 'un')).toEqual({ text: 'Quiero un café', caret: 9 })
+    expect(spliceDictation('¿', '?', 'Dónde está').text).toBe('¿Dónde está?')
+    expect(spliceDictation('Hola', '', '  ')).toEqual({ text: 'Hola', caret: 4 })
   })
 })

@@ -1,5 +1,8 @@
 package app.lectura.ui
 
+import app.lectura.model.spliceDictation
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import android.Manifest
 import android.content.pm.PackageManager
 import android.view.HapticFeedbackConstants
@@ -599,7 +602,9 @@ private fun CheckRow(checked: Boolean, text: String, onChange: (Boolean) -> Unit
 private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
     val app = LecturaApp.instance
     val mac by app.mac.state.collectAsStateWithLifecycle()
-    var input by rememberSaveable(st.id) { mutableStateOf("") }
+    var input by rememberSaveable(st.id, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    /** The text around the cursor (or selection) when the mic started: dictation goes in between. */
+    var dictateAround by remember { mutableStateOf("" to "") }
     var hintLevel by rememberSaveable(st.id) { mutableIntStateOf(0) }
     var summary by rememberSaveable(st.id) { mutableStateOf(false) }
     var asking by rememberSaveable(st.id) { mutableStateOf(false) }
@@ -615,9 +620,9 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
     LaunchedEffect(st.messages.size) { if (!st.busy) hintLevel = 0 }
 
     fun send(spoken: Boolean) {
-        if (input.isBlank() || st.busy) return
-        app.chat.say(input, spoken)
-        input = ""
+        if (input.text.isBlank() || st.busy) return
+        app.chat.say(input.text, spoken)
+        input = TextFieldValue()
         hintLevel = 0
         sent++
     }
@@ -695,7 +700,15 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     }
                 }
             }
-            val insert: (String) -> Unit = { w -> input = (input.trimEnd() + " " + dropNumberGloss(w)).trimStart() }
+            val insert: (String) -> Unit = { w ->
+                val text = (input.text.trimEnd() + " " + dropNumberGloss(w)).trimStart()
+                input = TextFieldValue(text, TextRange(text.length))
+            }
+            fun dictated(piece: String) {
+                val d = spliceDictation(dictateAround.first, dictateAround.second, piece)
+                val text = d.text.take(1000)
+                input = TextFieldValue(text, TextRange(d.caret.coerceAtMost(text.length)))
+            }
             HintPanel(st, hintLevel, onInsert = insert)
             if (asking) AskSheet(st, onInsert = insert) { asking = false }
             HorizontalDivider()
@@ -719,7 +732,9 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                 }
                 OutlinedTextField(
                     value = input,
-                    onValueChange = { input = it.take(1000) },
+                    onValueChange = {
+                        input = if (it.text.length <= 1000) it else TextFieldValue(it.text.take(1000), TextRange(1000))
+                    },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text(stringResource(R.string.chat_answer_hint)) },
                     maxLines = 4,
@@ -728,13 +743,17 @@ private fun ChatRoom(st: ChatState, onBack: () -> Unit) {
                     bias = st.hints.map { it.es } + st.chunks.map { it.es } + listOfNotNull(st.sample?.es),
                     enabled = !st.busy,
                     stopKey = sent,
-                    onPartial = { input = it },
+                    onStart = {
+                        val sel = input.selection
+                        dictateAround = input.text.substring(0, sel.min) to input.text.substring(sel.max)
+                    },
+                    onPartial = { dictated(it) },
                     onFinal = { text ->
-                        input = text
+                        dictated(text)
                         if (app.prefs.chatAutoSend) send(spoken = true)
                     },
                 )
-                FilledIconButton(onClick = { send(spoken = false) }, enabled = input.isNotBlank() && !st.busy) {
+                FilledIconButton(onClick = { send(spoken = false) }, enabled = input.text.isNotBlank() && !st.busy) {
                     Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
                 }
             }
@@ -1232,14 +1251,20 @@ private fun HintPanel(st: ChatState, level: Int, onInsert: (String) -> Unit) {
 
 /**
  * Микрофон: распознанный текст попадает в поле ввода (его можно поправить перед отправкой).
+ * It always listens until the stop tap (pauses to think don't end it, up to [CHAT_MIC_MAX_MS]); [onStart] lets
+ * the screen remember the cursor, so the dictation is added there instead of replacing the field.
  * A change of [stopKey] (a message was sent) ends the recording without a result: it must not keep writing
  * into the cleared field or record the partner's reply. The next answer starts with a new tap.
  */
+/** How long one answer can be recorded in the chat: time to think included. */
+private const val CHAT_MIC_MAX_MS = 180_000L
+
 @Composable
 private fun ChatMic(
     bias: List<String>,
     enabled: Boolean,
     stopKey: Int,
+    onStart: () -> Unit,
     onPartial: (String) -> Unit,
     onFinal: (String) -> Unit,
 ) {
@@ -1265,12 +1290,19 @@ private fun ChatMic(
         app.chat.stopAudio()
         SpeechTts.stopAll()
         listening = true
-        input.manualStop = app.prefs.speechManualStop
+        onStart()
+        input.manualStop = true
+        input.maxManualMs = CHAT_MIC_MAX_MS
+        var buzzed = false
         input.offline = app.prefs.speechOffline
         input.bias = bias.distinct().take(20)
         input.start { ev ->
             when (ev) {
-                SpeechInput.Event.Ready -> view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                // Once per answer: after a long pause the recognizer restarts and says «ready» again.
+                SpeechInput.Event.Ready -> if (!buzzed) {
+                    buzzed = true
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                }
                 is SpeechInput.Event.Partial -> onPartial(ev.text)
                 is SpeechInput.Event.Final -> {
                     listening = false

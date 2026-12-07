@@ -3,7 +3,8 @@
   import { chat, type ChatState } from '../lib/chat.svelte'
   import { progress } from '../lib/progress.svelte'
   import { settings } from '../lib/settings.svelte'
-  import { dropNumberGloss, nextHintLevel } from '../lib/text'
+  import { dropNumberGloss, nextHintLevel, spliceDictation } from '../lib/text'
+  import { tick } from 'svelte'
   import AskPanel from '../components/AskPanel.svelte'
   import Brief from '../components/Brief.svelte'
   import HintPanel from '../components/HintPanel.svelte'
@@ -27,6 +28,10 @@
   let list: HTMLDivElement | undefined = $state()
   let field: HTMLTextAreaElement | undefined = $state()
   let mic: Mic | undefined = $state()
+  /** The text around the cursor (or selection) when the mic started: dictation goes in between. */
+  let around = { before: '', after: '' }
+  /** One answer can take this long in the chat: time to think included (as CHAT_MIC_MAX_MS on the phone). */
+  const MIC_MAX_MS = 180_000
 
   const VOICE = { none: 'без звука', browser: 'голос браузера', mac: 'голос Mac' }
   const canHint = $derived(st.hints.length > 0 || st.chunks.length > 0 || st.sample != null || (st.topic.vocab ?? []).length > 0)
@@ -63,6 +68,19 @@
   function insert(w: string) {
     input = `${input.trimEnd()} ${dropNumberGloss(w)}`.trimStart()
     field?.focus()
+  }
+
+  function rememberCursor() {
+    const from = field?.selectionStart ?? input.length
+    const to = field?.selectionEnd ?? input.length
+    around = { before: input.slice(0, from), after: input.slice(to) }
+  }
+
+  /** Puts the dictated text at the remembered cursor; returns where the caret goes. */
+  function dictated(t: string): number {
+    const d = spliceDictation(around.before, around.after, t)
+    input = d.text.slice(0, 1000)
+    return Math.min(d.caret, input.length)
   }
 
   function fieldKey(e: KeyboardEvent) {
@@ -144,14 +162,19 @@
         bind:this={mic}
         enabled={!st.busy}
         stopKey={sent}
+        manual
+        maxMs={MIC_MAX_MS}
+        onstart={rememberCursor}
         onpartial={(t) => {
           micError = ''
-          input = t
+          dictated(t)
         }}
-        onfinal={(t) => {
-          input = t
-          if (settings.autoSend) send(true)
-          else field?.focus()
+        onfinal={async (t) => {
+          const caret = dictated(t)
+          if (settings.autoSend) return send(true)
+          await tick()
+          field?.focus()
+          field?.setSelectionRange(caret, caret)
         }}
         onerror={(msg) => (micError = msg)} />
       <button class="primary" disabled={!input.trim() || st.busy} onclick={() => send()}>➤</button>

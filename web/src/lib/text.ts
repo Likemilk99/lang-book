@@ -8,6 +8,19 @@ const NUMBER_GLOSS = /\s*\((?=[^)]*\d)[\d\s.,:/%€$+-]*\)/g
 
 export const dropNumberGloss = (s: string): string => s.replace(NUMBER_GLOSS, '')
 
+/**
+ * Dictation into the reply field: piece goes between before and after (the text around the cursor or the
+ * selection when the mic started), with one space at each seam. No space after «¿ ¡ (» or before punctuation.
+ * The caret goes right after the piece. The same rule as spliceDictation in model/LiveChat.kt.
+ */
+export function spliceDictation(before: string, after: string, piece: string): { text: string; caret: number } {
+  const p = piece.trim()
+  if (!p) return { text: before + after, caret: before.length }
+  const left = !before || /[\s¿¡(]$/.test(before) ? before : `${before} `
+  const right = !after || /^[\s,.;:!?)…]/.test(after) ? after : ` ${after}`
+  return { text: left + p + right, caret: left.length + p.length }
+}
+
 /** «✓ 3 раза · вчера · цели 3/3» — the same line as topicStatText on the phone. */
 export function topicStatText(s: TopicStat, now = Date.now()): string {
   const times = s.count % 10 >= 2 && s.count % 10 <= 4 && !(s.count % 100 >= 12 && s.count % 100 <= 14) ? 'раза' : 'раз'

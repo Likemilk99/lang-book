@@ -1,6 +1,8 @@
 <script lang="ts">
   // The microphone: recognized text goes into the reply field (it can be edited before sending).
   // A change of stopKey (a line was sent) ends listening without a result.
+  // manual (default: the «Микрофон слушает, пока не нажмёте «стоп»» setting) keeps listening through pauses;
+  // onstart is called right before listening (the chat remembers the cursor there).
   import { chat } from '../lib/chat.svelte'
   import { stop as stopAudio, unlock } from '../lib/audio'
   import { listen } from '../lib/speech'
@@ -9,12 +11,18 @@
   let {
     enabled,
     stopKey,
+    manual,
+    maxMs,
+    onstart,
     onpartial,
     onfinal,
     onerror,
   }: {
     enabled: boolean
     stopKey: number
+    manual?: boolean
+    maxMs?: number
+    onstart?: () => void
     onpartial: (t: string) => void
     onfinal: (t: string) => void
     onerror: (msg: string) => void
@@ -39,6 +47,7 @@
     unlock()
     chat.stopAudio()
     stopAudio()
+    onstart?.()
     session = listen(
       {
         onPartial: onpartial,
@@ -51,7 +60,8 @@
           onerror(msg)
         },
       },
-      settings.manualStop,
+      manual ?? settings.manualStop,
+      maxMs,
     )
   }
 </script>

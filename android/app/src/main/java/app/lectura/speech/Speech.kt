@@ -100,11 +100,14 @@ class SpeechInput(private val context: Context) {
     var onLevel: ((Float) -> Unit)? = null
 
     /**
-     * Запись заканчивается только по [stop] (или через [MAX_MANUAL_MS]): паузы «на подумать» не обрывают ответ.
+     * Запись заканчивается только по [stop] (или через [maxManualMs]): паузы «на подумать» не обрывают ответ.
      * Просим у распознавателя сегментированную сессию (одна запись, результаты кусками). Если он её не умеет
      * и останавливается на тишине — незаметно перезапускаем его и склеиваем куски.
      */
     var manualStop: Boolean = false
+
+    /** Предел длины записи в ручном режиме (живой разговор даёт больше времени «на подумать»). */
+    var maxManualMs: Long = MAX_MANUAL_MS
 
     /** Распознавать на телефоне (офлайн) вместо Google онлайн. */
     var offline: Boolean = false
@@ -224,7 +227,7 @@ class SpeechInput(private val context: Context) {
     }
 
     private fun keepListening(): Boolean =
-        manualStop && !stopRequested && System.currentTimeMillis() - startedAt < MAX_MANUAL_MS
+        manualStop && !stopRequested && System.currentTimeMillis() - startedAt < maxManualMs
 
     private fun joined(tail: String = ""): String =
         (segments.map { it.first() } + tail).filter { it.isNotBlank() }.joinToString(" ").trim()
@@ -239,7 +242,7 @@ class SpeechInput(private val context: Context) {
         ready = false
         begunAt = System.currentTimeMillis()
         rec.setRecognitionListener(Listener(id))
-        val left = (MAX_MANUAL_MS - (begunAt - startedAt)).coerceAtLeast(1_000L)
+        val left = (maxManualMs - (begunAt - startedAt)).coerceAtLeast(1_000L)
         try {
             rec.startListening(recognizerIntent(appContext, useOnDevice, if (manualStop) left else 0L, bias))
         } catch (e: Exception) {

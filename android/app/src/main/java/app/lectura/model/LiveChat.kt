@@ -112,6 +112,22 @@ private val NUMBER_GLOSS = Regex("""\s*\((?=[^)]*\d)[\d\s.,:/%€$+-]*\)""")
 
 fun dropNumberGloss(s: String): String = s.replace(NUMBER_GLOSS, "")
 
+/** A reply field with the dictated [text] put in: the caret goes right after it. */
+data class Dictated(val text: String, val caret: Int)
+
+/**
+ * Dictation into the reply field: [piece] goes between [before] and [after] (the text around the cursor or the
+ * selection when the mic started), with one space at each seam. No space after «¿ ¡ (» or before punctuation.
+ * The same rule as spliceDictation in web/src/lib/text.ts.
+ */
+fun spliceDictation(before: String, after: String, piece: String): Dictated {
+    val p = piece.trim()
+    if (p.isEmpty()) return Dictated(before + after, before.length)
+    val left = if (before.isEmpty() || before.last().isWhitespace() || before.last() in "¿¡(") before else "$before "
+    val right = if (after.isEmpty() || after.first().isWhitespace() || after.first() in ",.;:!?)…") after else " $after"
+    return Dictated(left + p + right, left.length + p.length)
+}
+
 /** How a topic went so far (POST /chat/stats on the Mac): times practised, last time (ms), best goals reached. */
 @Serializable
 data class TopicStat(val count: Int = 0, val last: Long = 0, val best: Int = 0, val goals: Int = 0, val turns: Int = 0)
