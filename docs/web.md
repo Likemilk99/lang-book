@@ -9,6 +9,7 @@ A browser version for practising on the computer when the phone is not at hand (
 - **«Тренажёр слуха»:** «Понять на слух» and «Диктант», as on the phone. Details below.
 - **«Повторение»** with the phone's cards, and **«＋ учить»** in the reader and the chat: shared with the phone through the op journal ([progress-sync.md](progress-sync.md)). The reading position and the day's stats (answers, speaking, sentences read) are shared too.
 - **«Грамматика»:** the topics, the theory and the practice, as on the phone; a finished session goes to the phone as a `grammar` op. Details below.
+- **«Время занятий»:** time on study screens is counted like on the phone and goes to the phone as `time` ops ([home-and-progress.md](home-and-progress.md)).
 - **Not recorded yet:** chapter questions, the listening trainer's answers. Syncing progress between the phone and the web version is a later stage.
   - The server still keeps its own records of a web conversation, the same as for the phone: the journal, the learner profile, topic stats and story chain progress ([learner-progress.md](learner-progress.md)). So they show up on the phone too.
   - The words for a conversation come from the last progress snapshot the phone sent (`POST /progress`).
@@ -34,6 +35,7 @@ A browser version for practising on the computer when the phone is not at hand (
 | `lib/match.ts` | Answer checking = `TextMatch` (`same`, `sameLoose`), `SpeechMatch.compare`, `SpanishNumbers`; `match.test.ts` has the Kotlin tests' cases |
 | `lib/listening.ts` | Listening sessions = `data/Listening.kt` (`questions` with distractors from the same scenario first) |
 | `lib/grammar.ts` | Grammar: the format (= `model/Curriculum.kt`), `GrammarLogic` (picking, gaps, checking), `topicStatus`, `nextTopic` (= `DailyPlan.nextGrammar`), `sessionResult` (= `grammarSessionResult`); `grammar.test.ts` has the Kotlin test's cases |
+| `lib/studyTime.ts`, `lib/studyTimer.svelte.ts` | «Время занятий»: route → kind, the idle cut-off, the time waiting in `localStorage`; the timer (input, visibility, `time` ops); `studyTime.test.ts` |
 | `lib/grammarData.ts`, `lib/grammarSpeech.ts` | The topics from the server (cached per page), reading exercises aloud with a pause in the gap |
 | `screens/`, `components/` | Login, Home, topic picker, the chat room, brief, hints, ❓, mic, summary; library, reader, word panel, chapter quiz |
 

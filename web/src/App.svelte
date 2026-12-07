@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { checkAuth, conn } from './lib/api.svelte'
+  import { studyTimer } from './lib/studyTimer.svelte'
   import Login from './screens/Login.svelte'
   import Home from './screens/Home.svelte'
   import Chat from './screens/Chat.svelte'
@@ -14,8 +15,10 @@
   import GrammarPractice from './screens/GrammarPractice.svelte'
 
   let route = $state(location.hash.replace(/^#\/?/, ''))
+  $effect(() => studyTimer.setRoute(conn.authed ? route : ''))
   onMount(() => {
     void checkAuth()
+    studyTimer.start()
     const on = () => (route = location.hash.replace(/^#\/?/, ''))
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)

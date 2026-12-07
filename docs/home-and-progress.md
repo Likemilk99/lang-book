@@ -45,11 +45,16 @@
   - `chat` — «Живой разговор».
   Home, the «Говорить» and «Словарь» tabs, the library, progress and settings don't count.
 - **How:** `MainActivity` passes the route (`onRoute`), `onResume`/`onPause` and every touch/key (`dispatchTouchEvent`/`dispatchKeyEvent`). A tick every 5 s credits the time since the last tick (`StudyTimer.credit`); it is written through `UserData.addStudyTime` every 30 s, on a screen change and when the app goes away.
-- **Storage:** Room `study_time` (day, kind, ms) — see [user-data.md](user-data.md); in the backup as `Backup.time`. Not synced with the web version (the web version doesn't count time).
+- **Storage:** Room `study_time` (day, kind, ms) — see [user-data.md](user-data.md); in the backup as `Backup.time`.
+- **The web version counts too** (`web/src/lib/studyTime.ts` = the rules, `studyTimer.svelte.ts` = the timer, started in `App.svelte`):
+  - The same kinds by hash route (`kindOfRoute`: `review`, `pairs`, `grammar…`, `book/…` → reading, `listen`, `chat`; home and the library don't count) and the same `credit` with a 2-minute idle cut-off. Input = a click, a key, the mouse moving or a scroll over the page; a clip or the browser voice playing counts without input (`audio.playing()`). A hidden tab never counts.
+  - The counted time waits in `localStorage` (`lectura.studyTime`, by day and kind, shared by the tabs) and every minute, on a screen change and when the tab is hidden goes to the phone as `time` ops ([progress-sync.md](progress-sync.md)); the phone adds it through `UserData.addStudyTime` to the day of the op's time.
+  - Only to a phone with app 0.16.11 or newer (`TIME_OP_VERSION`); until then the time keeps waiting in the browser, so nothing counted is lost. Time older than 300 days is dropped (the server refuses ops older than a year).
+  - The web version doesn't show the time itself: it appears on the phone after the next sync.
 - **«Статистика» tab** (`stats`): today by kind; all time — the total, study days (days with any time), the average per study day, and per kind the total and its average per study day (so the kinds' averages add up to the overall one). «Сбросить статистику» asks «Да / Нет» and then deletes only the study time (`UserData.resetStudyTime`): words, cards and topic progress stay.
 
 ## Tests
-`DailyPlanTest`, `StudyTimerTest` (routes → kinds, the idle cut-off, today / all-time / averages, the timer on a test clock).
+`DailyPlanTest`, `StudyTimerTest` (routes → kinds, the idle cut-off, today / all-time / averages, the timer on a test clock). Web: `studyTime.test.ts` (routes → kinds, the same idle cases, pending time by day and kind → ops).
 
 ## «Тема дня»
 - A card on Home (`TopicOfDayCard`): the newest «Для вас» topic not practised yet ([live-chat.md](live-chat.md)). A tap opens «Живой разговор» and starts it as soon as the Mac is there (`LiveChat.pendingTopic`). Hidden until the Mac has suggested topics. The web version has the same card, from the topics kept on the server ([web.md](web.md)).

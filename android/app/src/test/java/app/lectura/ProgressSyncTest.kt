@@ -2,6 +2,7 @@ package app.lectura
 
 import app.lectura.data.SavedWord
 import app.lectura.data.Srs
+import app.lectura.data.StudyKind
 import app.lectura.data.WebOp
 import app.lectura.data.dayOf
 import app.lectura.data.grammarSessionResult
@@ -19,13 +20,20 @@ class ProgressSyncTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** /state/pull output of userstate.clean_op for every kind (made by the server code, see docs/progress-sync.md). */
-    private val pulled = """{"ops": [{"id": 1, "kind": "review", "at": 1795900000000, "key": "hablar", "grade": 2, "stage": 1}, {"id": 2, "kind": "practice", "at": 1795900000000, "key": "mano", "correct": false}, {"id": 3, "kind": "free", "at": 1795900000000, "correct": true}, {"id": 4, "kind": "speaking", "at": 1795900000000}, {"id": 5, "kind": "read", "at": 1795900000000, "n": 3}, {"id": 6, "kind": "progress", "at": 1795900000000, "book": "a1-13-el-bar-de-manolo", "chapter": 2, "sentence": 5}, {"id": 7, "kind": "save_word", "at": 1795900000000, "card": {"key": "Mano", "word": "mano", "lemma": "", "ru": "рука", "grammar": "", "sentence": "", "sentenceRu": "", "bookId": "", "examples": [{"form": "manos", "sentence": "Las manos.", "sentenceRu": "Руки.", "ru": "", "g": "", "bookId": "", "createdAt": 0}]}, "known": true}, {"id": 8, "kind": "add_phrases", "at": 1795900000000, "phrases": [{"id": "", "es": "Vale, gracias.", "ru": "Хорошо, спасибо."}], "label": "разговор: Бар"}, {"id": 9, "kind": "delete_word", "at": 1795900000000, "key": "perro"}, {"id": 10, "kind": "grammar", "at": 1795900000000, "topic": "a1-ser-estar", "level": "A1", "right": 8, "total": 10, "shown": ["a1-ser-estar#3", "a1-ser-estar#7"]}], "last": 10}"""
+    private val pulled = """{"ops": [{"id": 1, "kind": "review", "at": 1795900000000, "key": "hablar", "grade": 2, "stage": 1}, {"id": 2, "kind": "practice", "at": 1795900000000, "key": "mano", "correct": false}, {"id": 3, "kind": "free", "at": 1795900000000, "correct": true}, {"id": 4, "kind": "speaking", "at": 1795900000000}, {"id": 5, "kind": "read", "at": 1795900000000, "n": 3}, {"id": 6, "kind": "progress", "at": 1795900000000, "book": "a1-13-el-bar-de-manolo", "chapter": 2, "sentence": 5}, {"id": 7, "kind": "save_word", "at": 1795900000000, "card": {"key": "Mano", "word": "mano", "lemma": "", "ru": "рука", "grammar": "", "sentence": "", "sentenceRu": "", "bookId": "", "examples": [{"form": "manos", "sentence": "Las manos.", "sentenceRu": "Руки.", "ru": "", "g": "", "bookId": "", "createdAt": 0}]}, "known": true}, {"id": 8, "kind": "add_phrases", "at": 1795900000000, "phrases": [{"id": "", "es": "Vale, gracias.", "ru": "Хорошо, спасибо."}], "label": "разговор: Бар"}, {"id": 9, "kind": "delete_word", "at": 1795900000000, "key": "perro"}, {"id": 10, "kind": "grammar", "at": 1795900000000, "topic": "a1-ser-estar", "level": "A1", "right": 8, "total": 10, "shown": ["a1-ser-estar#3", "a1-ser-estar#7"]}, {"id": 11, "kind": "time", "at": 1795900000000, "study": "reading", "ms": 90000}], "last": 11}"""
 
     @Test
     fun kindsMatchServer() {
         val py = File("../../pipeline/userstate.py").readText()
         val line = py.lines().first { it.startsWith("KINDS = (") }
         assertEquals(WebOp.KINDS, Regex("\"([a-z_]+)\"").findAll(line).map { it.groupValues[1] }.toList())
+    }
+
+    @Test
+    fun studyKindsMatchServer() {
+        val py = File("../../pipeline/userstate.py").readText()
+        val line = py.lines().first { it.startsWith("STUDY_KINDS = (") }
+        assertEquals(StudyKind.entries.map { it.key }, Regex("\"([a-z_]+)\"").findAll(line).map { it.groupValues[1] }.toList())
     }
 
     @Test
@@ -51,6 +59,7 @@ class ProgressSyncTest {
             assertEquals(8, it.right); assertEquals(10, it.total)
             assertEquals(listOf("a1-ser-estar#3", "a1-ser-estar#7"), it.shown)
         }
+        byKind.getValue("time").let { assertEquals("reading", it.study); assertEquals(90_000L, it.ms) }
     }
 
     /** A web grammar session applied later is scheduled from its own time (web/src/lib/grammar.test.ts has the same cases). */

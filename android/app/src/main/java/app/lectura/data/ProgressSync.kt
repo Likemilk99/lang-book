@@ -154,6 +154,8 @@ class ProgressSync(
             "grammar" -> if (op.topic.isNotBlank() && op.total > 0) {
                 userData.recordGrammarSession(op.topic, op.level, op.right.coerceIn(0, op.total), op.total, op.shown, at)
             }
+            // Study time in the web version: added to the day of the op's time, like the phone's own StudyTimer.
+            "time" -> StudyKind.of(op.study)?.let { userData.addStudyTime(dayOf(at), it.key, op.ms) }
         }
     }
 
@@ -217,10 +219,13 @@ data class WebOp(
     val right: Int = 0,
     val total: Int = 0,
     val shown: List<String> = emptyList(),
+    /** time: the «Время занятий» kind (StudyKind.key) and the ms spent. */
+    val study: String = "",
+    val ms: Long = 0,
 ) {
     companion object {
         /** = KINDS in pipeline/userstate.py (ProgressSyncTest checks it). */
-        val KINDS = listOf("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar")
+        val KINDS = listOf("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar", "time")
     }
 }
 

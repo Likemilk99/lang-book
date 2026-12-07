@@ -37,6 +37,9 @@ interface Backup {
  */
 export const GRAMMAR_OP_VERSION = 1610
 
+/** The first app version that applies `time` ops (study time in the web version); until then the time waits here. */
+export const TIME_OP_VERSION = 1611
+
 export interface CardDraft {
   key: string
   word: string
@@ -60,6 +63,7 @@ export type Op =
   | { kind: 'add_phrases'; at: number; phrases: { id: string; es: string; ru: string }[]; label: string }
   | { kind: 'delete_word'; at: number; key: string }
   | { kind: 'grammar'; at: number; topic: string; level: string; right: number; total: number; shown: string[] }
+  | { kind: 'time'; at: number; study: string; ms: number }
 
 type OpInput = Op extends infer T ? (T extends { at: number } ? Omit<T, 'at'> : never) : never
 
@@ -108,8 +112,8 @@ class Progress {
   }
 
   /** Record an action: apply it here and send it to the server for the phone. */
-  send(input: OpInput): void {
-    const op = { ...input, at: Date.now() } as Op
+  send(input: OpInput, at = Date.now()): void {
+    const op = { ...input, at } as Op
     this.apply(op)
     const box = [...outbox(), op]
     localStorage.setItem(OUTBOX, JSON.stringify(box))
@@ -159,6 +163,11 @@ class Progress {
   /** Grammar sessions can go to the phone: it has a snapshot and an app version that applies them. */
   get grammarSyncs(): boolean {
     return !this.empty && this.appVersion >= GRAMMAR_OP_VERSION
+  }
+
+  /** Study time can go to the phone (studyTimer.svelte.ts). */
+  get timeSyncs(): boolean {
+    return !this.empty && this.appVersion >= TIME_OP_VERSION
   }
 
   today(): DayStats {
@@ -237,6 +246,8 @@ class Progress {
         this.bump(at, (d) => ({ ...d, reviews: d.reviews + op.total, correct: d.correct + op.right }))
         break
       }
+      case 'time': // study time: only the phone shows it
+        break
     }
   }
 

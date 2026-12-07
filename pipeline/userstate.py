@@ -35,8 +35,11 @@ STATE_FILE = WORK / "state.json"
 
 # Op kinds the phone can apply (data/ProgressSync.kt WebOp). A new kind needs a new app version: an older phone stops
 # at an op it doesn't know (and applies it after the update), so the web version must not send it before that.
-KINDS = ("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar")
+KINDS = ("review", "practice", "free", "speaking", "read", "progress", "save_word", "add_phrases", "delete_word", "grammar", "time")
 GRAMMAR_LEVELS = ("A1", "A2", "B1", "B2")
+# «Время занятий» kinds = StudyKind keys in data/StudyTimer.kt (ProgressSyncTest checks it).
+STUDY_KINDS = ("review", "pairs", "grammar", "reading", "listening", "speaking", "chat")
+MAX_TIME_OP_MS = 6 * 3_600_000  # one op carries the time of one day and kind since the last send
 KEEP_APPLIED = 2000  # applied ops kept for checking what happened
 DAY_MS = 86_400_000
 
@@ -116,6 +119,11 @@ def clean_op(o: object, now_ms: int | None = None) -> dict | None:
             return None
         shown = [x for x in (_s(i, 120) for i in (o.get("shown") or [])[:20]) if x]
         out |= {"topic": topic, "level": level, "right": right, "total": total, "shown": shown}
+    elif kind == "time":
+        study, ms = o.get("study"), _int(o.get("ms"), 1, MAX_TIME_OP_MS)
+        if study not in STUDY_KINDS or ms is None:
+            return None
+        out |= {"study": study, "ms": ms}
     return out
 
 

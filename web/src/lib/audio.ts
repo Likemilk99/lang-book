@@ -65,6 +65,12 @@ export function say(text: string, gender = 'f', rate = 0.95): Promise<void> {
   })
 }
 
+/** A clip or the system voice is playing now (the study timer counts that time without clicks). */
+export function playing(): boolean {
+  const clip = !player.paused && !player.ended && player.src !== SILENCE
+  return clip || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)
+}
+
 /** Silence everything now. */
 export function stop(): void {
   player.pause()
